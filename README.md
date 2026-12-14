@@ -1,0 +1,51 @@
+# PanelPilot
+
+PanelPilot 是一个面向移动端的开源 1Panel 管理客户端，使用 Flutter 编写，通过 1Panel 官方公开的 HTTP / WebSocket API 与面板通信。
+
+> **声明**：本项目是独立的第三方开源项目，与 FIT2CLOUD 飞致云及 1Panel 官方无任何关联，未获得官方背书，也不包含 1Panel 的源代码、前端资源、Logo 或商标素材。"1Panel" 仅用于客观说明本客户端所兼容的面板软件。项目名称与图标均为独立设计。
+
+## 已实现功能（最小可用版）
+
+- 面板配置：保存面板地址与 API Key，自动测试连接
+- HMAC-SHA256 请求签名（`1Panel-Token` / `1Panel-Timestamp` / `1Panel-Signature-Version`）
+- 概览仪表盘：CPU、内存、交换分区、负载、运行时间、网络与磁盘 I/O、磁盘用量、资源计数，5 秒自动刷新
+- 容器：列表、搜索、状态筛选、启动/停止/重启/删除、详情与最近日志
+- 终端：本机终端、容器终端（WebSocket），支持会话重连、4410 自动续期、心跳、窗口大小同步、常用快捷键栏
+
+## 使用方式
+
+1. 在 1Panel 面板中生成 API Key：v2.2.1 及以上在左下角「用户信息 → API 接口」，旧版本在「面板设置 → API 接口」。
+2. 启用 API 接口，并把手机所在网络 IP 加入白名单（如临时测试可填 `0.0.0.0/0`；注意安全风险），设置合适的 Key 有效期。
+3. 打开 App，填入面板地址（例如 `http://1.2.3.4:12345`）和 API Key，点击「验证并保存」。
+
+> HTTP 明文连接仅适合内网或测试环境，公网建议为面板配置 HTTPS 并通过域名访问。
+
+## 技术栈
+
+- Flutter / Dart
+- `provider` 状态管理
+- `http` + `crypto`（HMAC-SHA256 签名）
+- `shared_preferences` 本地保存配置
+- `xterm` 终端渲染
+
+## 开发与构建
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --debug
+```
+
+APK 输出在 `build/app/outputs/flutter-apk/`。
+
+## 接口兼容性
+
+- 基于 1Panel v2 API（`/api/v2/...`），参考官方 API 文档与 Swagger：<https://docs.fit2cloud.com/1panel/dev_manual/api_manual>
+- 终端 WebSocket 协议：`/api/v2/hosts/terminal/local`、`/hosts/terminal/ssh`、`/hosts/terminal/container`
+
+## 许可证
+
+本项目以 [MIT License](LICENSE) 开源。
+
+本项目不包含任何 1Panel 源代码或资源。1Panel 本身采用 GPL-3.0 许可证，与本项目相互独立。

@@ -1,0 +1,183 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+
+import '../models/models.dart';
+
+class PanelApiException implements Exception {
+  final String message;
+  final int? code;
+
+  PanelApiException(this.message, {this.code});
+
+  @override
+  String toString() => message;
+}
+
+class PanelApi {
+  final PanelConfig config;
+  final http.Client _client;
+
+  PanelApi(this.config, {http.Client? client})
+      : _client = client ?? http.Client();
+
+  Map<String, String> buildAuthHeaders() {
+    final timestamp =
+        (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
+    final hmac = Hmac(sha256, utf8.encode(config.apiKey))
+        .convert(utf8.encode('1panel:$timestamp'));
+    return {
+      '1Panel-Token': hmac.toString(),
+      '1Panel-Timestamp': timestamp,
+      '1Panel-Signature-Version': 'hmac-sha256',
+      'Accept': 'application/json',
+    };
+  }
+
+  Map<String, String> authHeaders() => {
+        ...buildAuthHeaders(),
+        'Content-Type': 'application/json',
+      };
+
+  Uri _uri(String path, [Map<String, dynamic>? query]) {
+    final uri = Uri.parse('${config.baseUrl}$path');
+    if (query == null || query.isEmpty) return uri;
+    final params = <String, String>{};
+    query.forEach((key, value) {
+      if (value != null) params[key] = value.toString();
+    });
+    return uri.replace(queryParameters: params);
+  }
+
+  dynamic _parse(int statusCode, String body) {
+    dynamic decoded;
+    try {
+      decoded = body.isEmpty ? null : jsonDecode(body);
+    } catch (_) {
+      throw PanelApiException(
+        '面板返回了非 JSON 响应（HTTP $statusCode）',
+        code: statusCode,
+      );
+    }
+    if (decoded is Map && decoded.containsKey('code')) {
+      final code = decoded['code'] is num ? (decoded['code'] as num).toInt() : 0;
+      if (code == 200) return decoded['data'];
+      final message = decoded['message']?.toString();
+      throw PanelApiException(
+        (message == null || message.isEmpty)
+            ? '请求失败（code $code）'
+            : message,
+        code: code,
+      );
+    }
+    if (statusCode >= 400) {
+      throw PanelApiException('请求失败（HTTP $statusCode）', code: statusCode);
+    }
+    return decoded;
+  }
+
+  Future<dynamic> get(String path, {Map<String, dynamic>? query}) async {
+    try {
+      final response = await _client
+          .get(_uri(path, query), headers: authHeaders())
+          .timeout(const Duration(seconds: 20));
+      return _parse(response.statusCode, utf8.decode(response.bodyBytes));
+    } on PanelApiException {
+      rethrow;
+    } catch (e) {
+      throw PanelApiException(_describeError(e));
+    }
+  }
+
+  Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
+    try {
+      final response = await _client
+          .post(
+            _uri(path),
+            headers: authHeaders(),
+            body: jsonEncode(body ?? <String, dynamic>{}),
+          )
+          .timeout(const Duration(seconds: 30));
+      return _parse(response.statusCode, utf8.decode(response.bodyBytes));
+    } on PanelApiException {
+      rethrow;
+    } catch (e) {
+      throw PanelApiException(_describeError(e));
+    }
+  }
+
+  String _describeError(Object e) {
+    final text = e.toString();
+    if (text.contains('TimeoutException')) return '请求超时，请检查面板地址和网络';
+    if (text.contains('SocketException')) return '无法连接面板，请检查地址、端口和网络';
+    return '请求出错：$text';
+  }
+
+  Future<DashboardData> loadDashboard() async {
+    final data = await get('/api/v2/dashboard/base/all/all');
+    var map = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+    if (map['currentInfo'] == null) {
+      final current = await get('/api/v2/dashboard/current/all/all');
+      if (current is Map) {
+        map = {
+          ...map,
+          'currentInfo': Map<String, dynamic>.from(current),
+        };
+      }
+    }
+    return DashboardData.fromJson(map);
+  }
+
+  Future<List<ContainerItem>> loadContainers({
+    String name = '',
+    String state = 'all',
+    int page = 1,
+    int pageSize = 100,
+  }) async {
+    final data = await post('/api/v2/containers/search', {
+      'page': page,
+      'pageSize': pageSize,
+      'name': name,
+      'state': state,
+      'orderBy': 'name',
+      'order': 'null',
+      'filters': '',
+      'excludeAppStore': false,
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => ContainerItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> operateContainer(List<String> names, String operation) async {
+    await post('/api/v2/containers/operate', {
+      'names': names,
+      'operation': operation,
+    });
+  }
+
+  Future<String> loadContainerLog(String container, {int tail = 200}) async {
+    final data = await get('/api/v2/containers/search/log', query: {
+      'container': container,
+      'since': 'all',
+      'tail': tail,
+      'timestamp': false,
+      'containerType': 'container',
+    });
+    if (data is String) return data;
+    if (data is Map && data['result'] != null) return data['result'].toString();
+    return data?.toString() ?? '';
+  }
+
+  List<dynamic> _extractItems(dynamic data) {
+    if (data is List) return data;
+    if (data is Map) {
+      final items = data['items'] ?? data['list'] ?? data['data'];
+      if (items is List) return items;
+    }
+    return const [];
+  }
+}
