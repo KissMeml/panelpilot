@@ -182,6 +182,98 @@ class DiskData {
   }
 }
 
+class WebsiteItem {
+  final int id;
+  final String primaryDomain;
+  final String alias;
+  final String type;
+  final String protocol;
+  final String status;
+  final String remark;
+  final String sitePath;
+  final String appName;
+  final String runtimeName;
+  final String sslStatus;
+  final String createdAt;
+  final String expireDate;
+
+  const WebsiteItem({
+    required this.id,
+    required this.primaryDomain,
+    required this.alias,
+    required this.type,
+    required this.protocol,
+    required this.status,
+    required this.remark,
+    required this.sitePath,
+    required this.appName,
+    required this.runtimeName,
+    required this.sslStatus,
+    required this.createdAt,
+    required this.expireDate,
+  });
+
+  bool get isRunning => status == 'running';
+
+  String get typeLabel {
+    switch (type) {
+      case 'static':
+        return '静态';
+      case 'proxy':
+        return '反向代理';
+      case 'runtime':
+        return '运行环境';
+      case 'stream':
+        return 'TCP/UDP';
+      default:
+        return type;
+    }
+  }
+
+  factory WebsiteItem.fromJson(Map<String, dynamic> json) {
+    String s(dynamic v) => v == null ? '' : v.toString();
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse(s(v)) ?? 0;
+    return WebsiteItem(
+      id: i(json['id']),
+      primaryDomain: s(json['primaryDomain']),
+      alias: s(json['alias']),
+      type: s(json['type']),
+      protocol: s(json['protocol']),
+      status: s(json['status']),
+      remark: s(json['remark']),
+      sitePath: s(json['sitePath']),
+      appName: s(json['appName']),
+      runtimeName: s(json['runtimeName']),
+      sslStatus: s(json['sslStatus']),
+      createdAt: s(json['createdAt']),
+      expireDate: s(json['expireDate']),
+    );
+  }
+}
+
+class WebsiteLogResult {
+  final bool enable;
+  final String content;
+  final bool end;
+  final String path;
+
+  const WebsiteLogResult({
+    required this.enable,
+    required this.content,
+    required this.end,
+    required this.path,
+  });
+
+  factory WebsiteLogResult.fromJson(Map<String, dynamic> json) {
+    return WebsiteLogResult(
+      enable: json['enable'] == true,
+      content: json['content']?.toString() ?? '',
+      end: json['end'] == true,
+      path: json['path']?.toString() ?? '',
+    );
+  }
+}
+
 class ContainerItem {
   final String name;
   final String containerID;

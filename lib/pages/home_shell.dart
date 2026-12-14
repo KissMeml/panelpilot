@@ -4,6 +4,7 @@ import 'containers_page.dart';
 import 'overview_page.dart';
 import 'settings_page.dart';
 import 'terminal_page.dart';
+import 'websites_page.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -15,7 +16,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  static const _titles = ['概览', '容器', '设置'];
+  static const _titles = ['概览', '网站', '容器', '设置'];
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +41,7 @@ class _HomeShellState extends State<HomeShell> {
         index: _index,
         children: const [
           OverviewPage(),
+          WebsitesPage(),
           ContainersPage(),
           SettingsPage(),
         ],
@@ -52,6 +54,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard),
             label: '概览',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.language_outlined),
+            selectedIcon: Icon(Icons.language),
+            label: '网站',
           ),
           NavigationDestination(
             icon: Icon(Icons.widgets_outlined),

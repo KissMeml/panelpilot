@@ -152,6 +152,68 @@ class PanelApi {
         .toList();
   }
 
+  Future<List<WebsiteItem>> loadWebsites({
+    String name = '',
+    String type = '',
+    int page = 1,
+    int pageSize = 100,
+  }) async {
+    final data = await post('/api/v2/websites/search', {
+      'page': page,
+      'pageSize': pageSize,
+      'name': name,
+      'type': type,
+      'orderBy': 'createdAt',
+      'order': 'null',
+      'websiteGroupId': 0,
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => WebsiteItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> operateWebsite(int id, String operate) async {
+    await post('/api/v2/websites/operate', {
+      'id': id,
+      'operate': operate,
+    });
+  }
+
+  Future<void> deleteWebsite(int id) async {
+    await post('/api/v2/websites/del', {
+      'id': id,
+      'deleteApp': false,
+      'deleteBackup': false,
+      'forceDelete': false,
+      'deleteDB': false,
+    });
+  }
+
+  Future<WebsiteLogResult> loadWebsiteLog(
+    int id, {
+    String logType = 'access.log',
+    int page = 1,
+    int pageSize = 300,
+  }) async {
+    final data = await post('/api/v2/websites/log/search', {
+      'id': id,
+      'logType': logType,
+      'page': page,
+      'pageSize': pageSize,
+    });
+    if (data is Map) {
+      return WebsiteLogResult.fromJson(Map<String, dynamic>.from(data));
+    }
+    return const WebsiteLogResult(
+      enable: false,
+      content: '',
+      end: true,
+      path: '',
+    );
+  }
+
   Future<void> operateContainer(List<String> names, String operation) async {
     await post('/api/v2/containers/operate', {
       'names': names,
