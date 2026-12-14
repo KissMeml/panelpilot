@@ -152,6 +152,84 @@ class PanelApi {
         .toList();
   }
 
+  Future<FileListing> loadFiles({
+    String path = '/',
+    String search = '',
+    bool containSub = false,
+    int page = 1,
+    int pageSize = 200,
+  }) async {
+    final data = await post('/api/v2/files/search', {
+      'path': path,
+      'search': search,
+      'containSub': containSub,
+      'expand': false,
+      'dir': true,
+      'showHidden': true,
+      'page': page,
+      'pageSize': pageSize,
+      'sortBy': 'name',
+      'sortOrder': 'asc',
+      'isDetail': false,
+    });
+    if (data is Map) {
+      final map = Map<String, dynamic>.from(data);
+      if (map['path'] == null) map['path'] = path;
+      return FileListing.fromJson(map);
+    }
+    return FileListing(path: path, total: 0, items: const []);
+  }
+
+  Future<FileContent> loadFileContent(String path) async {
+    final data = await post('/api/v2/files/content', {
+      'path': path,
+      'isDetail': false,
+    });
+    if (data is Map) {
+      return FileContent.fromJson(Map<String, dynamic>.from(data));
+    }
+    return FileContent(path: path, content: '', size: 0);
+  }
+
+  Future<void> saveFileContent(String path, String content) async {
+    await post('/api/v2/files/save', {
+      'path': path,
+      'content': content,
+    });
+  }
+
+  Future<void> createFile({
+    required String path,
+    required bool isDir,
+    String content = '',
+  }) async {
+    await post('/api/v2/files', {
+      'path': path,
+      'content': content,
+      'isDir': isDir,
+      'mode': isDir ? 493 : 420,
+      'isLink': false,
+      'isSymlink': false,
+      'linkPath': '',
+      'sub': false,
+    });
+  }
+
+  Future<void> renameFile(String oldName, String newName) async {
+    await post('/api/v2/files/rename', {
+      'oldName': oldName,
+      'newName': newName,
+    });
+  }
+
+  Future<void> deleteFile(String path, {required bool isDir}) async {
+    await post('/api/v2/files/del', {
+      'path': path,
+      'isDir': isDir,
+      'forceDelete': false,
+    });
+  }
+
   Future<List<WebsiteItem>> loadWebsites({
     String name = '',
     String type = '',

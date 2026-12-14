@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'containers_page.dart';
+import 'files_page.dart';
 import 'overview_page.dart';
 import 'settings_page.dart';
 import 'terminal_page.dart';
@@ -16,7 +17,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  static const _titles = ['概览', '网站', '容器', '设置'];
+  static const _titles = ['概览', '网站', '容器', '文件', '设置'];
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +44,7 @@ class _HomeShellState extends State<HomeShell> {
           OverviewPage(),
           WebsitesPage(),
           ContainersPage(),
+          FilesPage(),
           SettingsPage(),
         ],
       ),
@@ -64,6 +66,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.widgets_outlined),
             selectedIcon: Icon(Icons.widgets),
             label: '容器',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.folder_outlined),
+            selectedIcon: Icon(Icons.folder),
+            label: '文件',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

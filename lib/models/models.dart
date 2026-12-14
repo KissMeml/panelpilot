@@ -182,6 +182,89 @@ class DiskData {
   }
 }
 
+class FileEntry {
+  final String name;
+  final String path;
+  final bool isDir;
+  final int size;
+  final String extension;
+  final String mode;
+  final String modTime;
+
+  const FileEntry({
+    required this.name,
+    required this.path,
+    required this.isDir,
+    required this.size,
+    required this.extension,
+    required this.mode,
+    required this.modTime,
+  });
+
+  factory FileEntry.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return FileEntry(
+      name: json['name']?.toString() ?? '',
+      path: json['path']?.toString() ?? '',
+      isDir: json['isDir'] == true,
+      size: i(json['size']),
+      extension: json['extension']?.toString() ?? '',
+      mode: json['mode']?.toString() ?? '',
+      modTime: json['modTime']?.toString() ?? '',
+    );
+  }
+}
+
+class FileListing {
+  final String path;
+  final int total;
+  final List<FileEntry> items;
+
+  const FileListing({
+    required this.path,
+    required this.total,
+    required this.items,
+  });
+
+  factory FileListing.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'];
+    final items = rawItems is List
+        ? rawItems
+            .whereType<Map>()
+            .map((e) => FileEntry.fromJson(Map<String, dynamic>.from(e)))
+            .toList()
+        : <FileEntry>[];
+    int total = (json['itemTotal'] is num)
+        ? (json['itemTotal'] as num).toInt()
+        : items.length;
+    return FileListing(
+      path: json['path']?.toString() ?? '',
+      total: total,
+      items: items,
+    );
+  }
+}
+
+class FileContent {
+  final String path;
+  final String content;
+  final int size;
+
+  const FileContent({
+    required this.path,
+    required this.content,
+    required this.size,
+  });
+
+  factory FileContent.fromJson(Map<String, dynamic> json) {
+    return FileContent(
+      path: json['path']?.toString() ?? '',
+      content: json['content']?.toString() ?? '',
+      size: (json['size'] is num) ? (json['size'] as num).toInt() : 0,
+    );
+  }
+}
+
 class WebsiteItem {
   final int id;
   final String primaryDomain;
