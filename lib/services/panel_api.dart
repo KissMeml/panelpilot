@@ -188,6 +188,74 @@ class PanelApi {
     });
   }
 
+  Future<List<SshCertItem>> loadSshCerts({int page = 1, int pageSize = 100}) async {
+    final data = await post('/api/v2/hosts/ssh/cert/search', {
+      'page': page,
+      'pageSize': pageSize,
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => SshCertItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> createSshCert({
+    required String name,
+    required String mode,
+    required String encryptionMode,
+    required String passPhrase,
+    required String privateKey,
+    required String publicKey,
+    required String description,
+  }) async {
+    String encode(String value) =>
+        value.isEmpty ? '' : base64Encode(utf8.encode(value));
+    await post('/api/v2/hosts/ssh/cert', {
+      'name': name,
+      'mode': mode,
+      'encryptionMode': encryptionMode,
+      'passPhrase': encode(passPhrase),
+      'privateKey': encode(privateKey),
+      'publicKey': encode(publicKey),
+      'description': description,
+    });
+  }
+
+  Future<void> deleteSshCerts(List<int> ids, {bool forceDelete = false}) async {
+    await post('/api/v2/hosts/ssh/cert/delete', {
+      'ids': ids,
+      'forceDelete': forceDelete,
+    });
+  }
+
+  Future<void> syncSshCerts() async {
+    await post('/api/v2/hosts/ssh/cert/sync', <String, dynamic>{});
+  }
+
+  Future<List<SshLogItem>> loadSshLogs({
+    String info = '',
+    String status = 'All',
+    int page = 1,
+    int pageSize = 100,
+  }) async {
+    final data = await post('/api/v2/hosts/ssh/log', {
+      'page': page,
+      'pageSize': pageSize,
+      'info': info,
+      'Status': status,
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => SshLogItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> cleanSshLogs() async {
+    await post('/api/v2/hosts/ssh/log/clean', <String, dynamic>{});
+  }
+
   Future<SshInfo> loadSshInfo() async {
     final data = await post('/api/v2/hosts/ssh/search', <String, dynamic>{});
     if (data is Map) {

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../ui/widgets.dart';
+import 'ssh_keys_logs_page.dart';
 
 class SshConfigPage extends StatefulWidget {
   const SshConfigPage({super.key});
@@ -251,6 +252,17 @@ class _SshConfigPageState extends State<SshConfigPage> {
       appBar: AppBar(
         title: const Text('SSH 配置'),
         actions: [
+          IconButton(
+            tooltip: 'SSH 密钥与登录日志',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SshKeysLogsPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.key),
+          ),
           IconButton(
             tooltip: '刷新',
             onPressed: _loading ? null : _load,

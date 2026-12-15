@@ -182,6 +182,69 @@ class DiskData {
   }
 }
 
+class SshCertItem {
+  final int id;
+  final String name;
+  final String encryptionMode;
+  final String description;
+  final String createdAt;
+
+  const SshCertItem({
+    required this.id,
+    required this.name,
+    required this.encryptionMode,
+    required this.description,
+    required this.createdAt,
+  });
+
+  factory SshCertItem.fromJson(Map<String, dynamic> json) {
+    return SshCertItem(
+      id: (json['id'] is num) ? (json['id'] as num).toInt() : 0,
+      name: json['name']?.toString() ?? '',
+      encryptionMode: json['encryptionMode']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      createdAt: json['createdAt']?.toString() ?? '',
+    );
+  }
+}
+
+class SshLogItem {
+  final String date;
+  final String area;
+  final String user;
+  final String authMode;
+  final String address;
+  final String port;
+  final String status;
+  final String message;
+
+  const SshLogItem({
+    required this.date,
+    required this.area,
+    required this.user,
+    required this.authMode,
+    required this.address,
+    required this.port,
+    required this.status,
+    required this.message,
+  });
+
+  factory SshLogItem.fromJson(Map<String, dynamic> json) {
+    return SshLogItem(
+      date: json['dateStr']?.toString().isNotEmpty == true
+          ? json['dateStr'].toString()
+          : json['date']?.toString() ?? '',
+      area: json['area']?.toString() ?? '',
+      user: json['user']?.toString() ?? '',
+      authMode: json['authMode']?.toString() ?? '',
+      address: json['address']?.toString() ?? '',
+      port: json['port']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+    );
+  }
+}
+
 class SshInfo {
   final bool isActive;
   final bool autoStart;
