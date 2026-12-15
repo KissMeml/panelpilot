@@ -1382,6 +1382,38 @@ class PanelApi {
     );
   }
 
+  Future<List<ImageItem>> loadImages({String name = ''}) async {
+    final data = await post('/api/v2/containers/image/search', {
+      'page': 1,
+      'pageSize': 200,
+      'name': name,
+      'orderBy': 'createdAt',
+      'order': 'descending',
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => ImageItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> pullImage(String imageName) async {
+    await post('/api/v2/containers/image/pull', {
+      'repoID': 0,
+      'imageName': [imageName],
+      'taskID': DateTime.now().millisecondsSinceEpoch.toString(),
+    });
+  }
+
+  Future<void> removeImage(ImageItem image) async {
+    final names = image.tags.isNotEmpty ? image.tags : [image.shortId];
+    await post('/api/v2/containers/image/remove', {
+      'names': names,
+      'taskID': DateTime.now().millisecondsSinceEpoch.toString(),
+      'force': false,
+    });
+  }
+
   Future<void> operateContainer(List<String> names, String operation) async {
     await post('/api/v2/containers/operate', {
       'names': names,

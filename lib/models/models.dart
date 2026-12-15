@@ -1361,6 +1361,48 @@ class WebsiteLogResult {
   }
 }
 
+class ImageItem {
+  final String id;
+  final List<String> tags;
+  final int size;
+  final String createdAt;
+  final bool isUsed;
+  final bool isPinned;
+  final String description;
+
+  const ImageItem({
+    required this.id,
+    required this.tags,
+    required this.size,
+    required this.createdAt,
+    required this.isUsed,
+    required this.isPinned,
+    required this.description,
+  });
+
+  String get displayName => tags.isEmpty ? shortId : tags.join(', ');
+
+  String get shortId {
+    final raw = id.startsWith('sha256:') ? id.substring(7) : id;
+    return raw.length > 12 ? raw.substring(0, 12) : raw;
+  }
+
+  factory ImageItem.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return ImageItem(
+      id: json['id']?.toString() ?? '',
+      tags: json['tags'] is List
+          ? (json['tags'] as List).map((e) => e.toString()).toList()
+          : const [],
+      size: i(json['size']),
+      createdAt: json['createdAt']?.toString() ?? '',
+      isUsed: json['isUsed'] == true,
+      isPinned: json['isPinned'] == true,
+      description: json['description']?.toString() ?? '',
+    );
+  }
+}
+
 class ContainerItem {
   final String name;
   final String containerID;

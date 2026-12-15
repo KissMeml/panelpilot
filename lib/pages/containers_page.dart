@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../ui/widgets.dart';
+import 'images_page.dart';
 import 'container_detail_page.dart';
 
 class ContainersPage extends StatefulWidget {
@@ -153,6 +154,33 @@ class _ContainersPageState extends State<ContainersPage> {
     final theme = Theme.of(context);
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '共 ${_items.length} 个容器',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ImagesPage(),
+                    ),
+                  );
+                  if (mounted) _load();
+                },
+                icon: const Icon(Icons.layers_outlined, size: 18),
+                label: const Text('镜像管理'),
+              ),
+            ],
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
           child: TextField(
