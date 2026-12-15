@@ -182,6 +182,128 @@ class DiskData {
   }
 }
 
+class AppStoreItem {
+  final int id;
+  final String name;
+  final String key;
+  final String description;
+  final String icon;
+  final String type;
+  final bool installed;
+  final List<String> tags;
+  final bool gpuSupport;
+
+  const AppStoreItem({
+    required this.id,
+    required this.name,
+    required this.key,
+    required this.description,
+    required this.icon,
+    required this.type,
+    required this.installed,
+    required this.tags,
+    required this.gpuSupport,
+  });
+
+  factory AppStoreItem.fromJson(Map<String, dynamic> json) {
+    return AppStoreItem(
+      id: (json['id'] is num) ? (json['id'] as num).toInt() : 0,
+      name: json['name']?.toString() ?? '',
+      key: json['key']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      icon: json['icon']?.toString() ?? '',
+      type: json['type']?.toString() ?? '',
+      installed: json['installed'] == true,
+      tags: json['tags'] is List
+          ? (json['tags'] as List).map((e) => e.toString()).toList()
+          : const [],
+      gpuSupport: json['gpuSupport'] == true,
+    );
+  }
+}
+
+class AppInstalledItem {
+  final int id;
+  final String name;
+  final String appName;
+  final String version;
+  final String status;
+  final String message;
+  final int httpPort;
+  final int httpsPort;
+  final bool canUpdate;
+  final String appKey;
+
+  const AppInstalledItem({
+    required this.id,
+    required this.name,
+    required this.appName,
+    required this.version,
+    required this.status,
+    required this.message,
+    required this.httpPort,
+    required this.httpsPort,
+    required this.canUpdate,
+    required this.appKey,
+  });
+
+  bool get isRunning => status.toLowerCase() == 'running';
+
+  factory AppInstalledItem.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return AppInstalledItem(
+      id: i(json['id']),
+      name: json['name']?.toString() ?? '',
+      appName: json['appName']?.toString() ?? '',
+      version: json['version']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+      httpPort: i(json['httpPort']),
+      httpsPort: i(json['httpsPort']),
+      canUpdate: json['canUpdate'] == true,
+      appKey: json['appKey']?.toString() ?? '',
+    );
+  }
+}
+
+class AppDetailData {
+  final int id;
+  final int appId;
+  final String version;
+  final String image;
+  final int memoryRequired;
+  final String architectures;
+  final bool gpuSupport;
+  final Map<String, dynamic> params;
+
+  const AppDetailData({
+    required this.id,
+    required this.appId,
+    required this.version,
+    required this.image,
+    required this.memoryRequired,
+    required this.architectures,
+    required this.gpuSupport,
+    required this.params,
+  });
+
+  factory AppDetailData.fromJson(Map<String, dynamic> json) {
+    final rawParams = json['params'];
+    return AppDetailData(
+      id: (json['id'] is num) ? (json['id'] as num).toInt() : 0,
+      appId: (json['appId'] is num) ? (json['appId'] as num).toInt() : 0,
+      version: json['version']?.toString() ?? '',
+      image: json['image']?.toString() ?? '',
+      memoryRequired: (json['memoryRequired'] is num)
+          ? (json['memoryRequired'] as num).toInt()
+          : 0,
+      architectures: json['architectures']?.toString() ?? '',
+      gpuSupport: json['gpuSupport'] == true,
+      params: rawParams is Map ? Map<String, dynamic>.from(rawParams) : {},
+    );
+  }
+}
+
 class FileEntry {
   final String name;
   final String path;

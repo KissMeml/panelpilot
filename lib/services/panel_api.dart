@@ -153,6 +153,104 @@ class PanelApi {
         .toList();
   }
 
+  Future<List<AppStoreItem>> loadAppStore({
+    String name = '',
+    int page = 1,
+    int pageSize = 100,
+  }) async {
+    final data = await post('/api/v2/apps/search', {
+      'page': page,
+      'pageSize': pageSize,
+      'name': name,
+      'tags': <String>[],
+      'type': '',
+      'recommend': false,
+      'resource': '',
+      'showCurrentArch': true,
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => AppStoreItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> loadAppByKey(String key) async {
+    final data = await get('/api/v2/apps/$key');
+    if (data is Map) return Map<String, dynamic>.from(data);
+    throw PanelApiException('应用信息格式异常');
+  }
+
+  Future<AppDetailData> loadAppDetail({
+    required int appId,
+    required String version,
+    required String type,
+  }) async {
+    final data = await get(
+      '/api/v2/apps/detail/$appId/$version/$type',
+    );
+    if (data is Map) {
+      return AppDetailData.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw PanelApiException('应用详情格式异常');
+  }
+
+  Future<void> installApp({
+    required int appDetailId,
+    required String name,
+    required Map<String, dynamic> params,
+  }) async {
+    await post('/api/v2/apps/install', {
+      'appDetailId': appDetailId,
+      'name': name,
+      'params': params,
+      'taskID': DateTime.now().millisecondsSinceEpoch.toString(),
+    });
+  }
+
+  Future<List<AppInstalledItem>> loadInstalledApps({
+    String name = '',
+    int page = 1,
+    int pageSize = 100,
+  }) async {
+    final data = await post('/api/v2/apps/installed/search', {
+      'page': page,
+      'pageSize': pageSize,
+      'name': name,
+      'type': '',
+      'tags': <String>[],
+      'update': false,
+      'unused': false,
+      'all': false,
+      'sync': false,
+      'checkUpdate': false,
+      'appStore': true,
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => AppInstalledItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> operateInstalledApp(
+    int installId,
+    String operate, {
+    bool forceDelete = false,
+  }) async {
+    await post('/api/v2/apps/installed/op', {
+      'installId': installId,
+      'operate': operate,
+      'forceDelete': forceDelete,
+      'deleteBackup': false,
+      'deleteDB': false,
+      'deleteImage': false,
+      'backup': false,
+      'pullImage': true,
+      'taskID': DateTime.now().millisecondsSinceEpoch.toString(),
+    });
+  }
+
   Future<FileListing> loadFiles({
     String path = '/',
     String search = '',
