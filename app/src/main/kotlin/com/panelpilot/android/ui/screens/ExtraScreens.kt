@@ -11,6 +11,8 @@ import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -307,7 +309,7 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                                 MiuixPill(item.status, statusColor)
                             }
                             Spacer(Modifier.height(10.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ActionButton(
                                     text = if (item.isRunning) "停止" else "启动",
                                     icon = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
@@ -721,7 +723,7 @@ private fun ChartCard(
                 fontWeight = FontWeight.SemiBold,
             )
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 legends.forEach { (text, color) ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(

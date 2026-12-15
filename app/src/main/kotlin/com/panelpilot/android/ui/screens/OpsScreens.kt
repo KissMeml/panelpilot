@@ -4,6 +4,8 @@ import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import top.yukonga.miuix.kmp.basic.Surface
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -200,7 +202,7 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                                 Text(if (item.isEnabled) "已启用，尚未执行" else "已禁用", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                             }
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ActionButton(text = "执行", icon = Icons.Rounded.PlayArrow, outlined = true, enabled = !operating, onClick = {
                                     operating = true
                                     scope.launch {
@@ -492,14 +494,40 @@ fun DatabasesScreen(api: PanelApi, onBack: () -> Unit) {
                                 MiuixIconBadge(icon = Icons.Rounded.Storage, size = 40.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(entry.name, style = MiuixTheme.textStyles.headline1)
-                                    Text("用户：${entry.username.ifEmpty { "-" }}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                                    Text("密码：${entry.password.ifEmpty { "-" }}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (entry.description.isNotEmpty()) Text(entry.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                                    Text(entry.name, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = listOf("用户 ${entry.username.ifEmpty { "-" }}", entry.description).filter { it.isNotEmpty() }.joinToString(" · "),
+                                        style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = MiuixTheme.colorScheme.secondaryContainer,
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("密码", style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = entry.password.ifEmpty { "未设置" },
+                                        style = MiuixTheme.textStyles.footnote1.copy(fontFamily = FontFamily.Monospace, color = MiuixTheme.colorScheme.onSurface),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ActionButton(text = "修改密码", outlined = true, onClick = { passwordTarget = entry })
                                 ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, onClick = { deleteTarget = entry })
                             }
@@ -932,7 +960,7 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ActionButton(text = "获取下载地址", outlined = true, onClick = {
                                     scope.launch {
                                         try { downloadUrl = api.downloadBackupRecord(record) } catch (e: Exception) { error = e.message ?: "获取失败" }

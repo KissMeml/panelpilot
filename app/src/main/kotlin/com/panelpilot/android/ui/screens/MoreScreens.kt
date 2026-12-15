@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -247,7 +248,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                                 Text("有可用更新", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = MiuixTheme.colorScheme.primary)
                             }
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ActionButton(
                                     text = if (item.isRunning) "停止" else "启动",
                                     icon = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
@@ -446,7 +447,7 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ActionButton(text = "终端", icon = Icons.Rounded.Terminal, onClick = { openTerminal(host) })
                                 ActionButton(text = "测试", outlined = true, onClick = {
                                     scope.launch {
@@ -630,7 +631,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                                     )
                                 }
                                 Spacer(Modifier.height(12.dp))
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf("start" to "启动", "restart" to "重启", "stop" to "停止").forEach { (op, label) ->
                                         ActionButton(text = label, outlined = true, enabled = !operating, onClick = {
                                             operating = true
@@ -674,7 +675,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                                 )
                             }
                             Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ActionButton(
                                     text = if (item.isRunning) "停止" else "启动",
                                     icon = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
@@ -1003,7 +1004,7 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ActionButton(text = if (current.isActive) "停止" else "启动", outlined = true, enabled = !operating, onClick = {
                                     operating = true
                                     scope.launch {
