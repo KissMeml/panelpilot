@@ -20,6 +20,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6.5.0
 
+      - name: Make wrapper executable
+        run: chmod +x gradlew
+
       - name: Build release APK
         run: ./gradlew :app:assembleRelease --no-daemon
 
