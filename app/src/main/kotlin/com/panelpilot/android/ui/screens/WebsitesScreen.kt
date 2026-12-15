@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Html
 import androidx.compose.material.icons.rounded.Lan
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -69,6 +70,7 @@ import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixSectionTitle
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
+import com.panelpilot.android.ui.components.MiuixTopBar
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -172,8 +174,9 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val runningCount = items.count { it.isRunning }
                     Text(
-                        text = "共 ${items.size} 个网站",
+                        text = "共 ${items.size} 个 · 运行中 $runningCount",
                         style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                         modifier = Modifier.weight(1f),
                     )
@@ -196,7 +199,7 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
                         item { ErrorBanner(errorMsg) }
                     }
                     if (filtered.isEmpty()) {
-                        item { EmptyCard("没有找到网站") }
+                        item { EmptyCard(if (items.isEmpty()) "还没有网站" else "没有找到匹配的网站") }
                     } else {
                         items(filtered, key = { it.id }) { item ->
                             WebsiteCard(
@@ -276,8 +279,15 @@ private fun WebsiteCard(
                         )
                     }
                 }
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(6.dp))
                 MiuixPill(text = if (item.isRunning) "运行中" else "已停止", color = statusColor)
+                Spacer(Modifier.width(2.dp))
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    modifier = Modifier.size(20.dp),
+                )
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -336,27 +346,24 @@ private fun WebsiteDetail(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixTheme.colorScheme.onSurface)
-            }
-            Text(
-                text = item.primaryDomain.ifEmpty { item.alias },
-                style = MiuixTheme.textStyles.headline1,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            IconButton(onClick = { loadLog() }) {
-                Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixTheme.colorScheme.onSurface)
-            }
-        }
-        Spacer(Modifier.height(6.dp))
+        MiuixTopBar(
+            title = item.primaryDomain.ifEmpty { item.alias },
+            onBack = onBack,
+            actions = {
+                IconButton(onClick = { loadLog() }) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixTheme.colorScheme.onSurface)
+                }
+            },
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
+        ) {
+        Spacer(Modifier.height(4.dp))
         val statusColor = if (item.isRunning) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceContainerVariant
         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -449,5 +456,6 @@ private fun WebsiteDetail(
                 else -> LogPanel(text = log?.content ?: "", maxHeight = 380)
             }
         }
+    }
     }
 }
