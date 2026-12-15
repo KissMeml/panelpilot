@@ -110,9 +110,9 @@ suspend fun PanelApi.loadWebsiteLog(id: Int, logType: String = "access.log"): We
 // Files & recycle bin
 suspend fun PanelApi.loadFiles(path: String = "/", search: String = ""): FileListing {
     val data = post("/api/v2/files/search", buildJsonObject {
-        put("path", path); put("search", search); put("containSub", false); put("expand", false)
-        put("dir", true); put("showHidden", true); put("page", 1); put("pageSize", 200)
-        put("sortBy", "name"); put("sortOrder", "asc"); put("isDetail", false)
+        put("path", path); put("search", search); put("containSub", false); put("expand", true)
+        put("showHidden", true); put("page", 1); put("pageSize", 200)
+        put("sortBy", "name"); put("sortOrder", "ascending"); put("isDetail", false)
     }).jsonObject
     val items = data.items().map {
         FileEntry(it.s("name"), it.s("path"), it.b("isDir"), it.l("size"), it.s("extension"), it.s("mode"))
