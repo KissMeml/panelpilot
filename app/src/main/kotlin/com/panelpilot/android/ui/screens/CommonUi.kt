@@ -90,12 +90,14 @@ fun ChipRow(
     onSelect: (String) -> Unit,
 ) {
     val selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    val longestLabel = options.maxOfOrNull { it.second.length } ?: 2
+    val compact = longestLabel <= 5
     TabRow(
         tabs = options.map { it.second },
         selectedTabIndex = selectedIndex,
         onTabSelected = { index -> options.getOrNull(index)?.let { onSelect(it.first) } },
-        minWidth = 120.dp,
-        maxWidth = 160.dp,
+        minWidth = if (compact) 76.dp else 112.dp,
+        maxWidth = if (compact) 98.dp else 160.dp,
     )
 }
 

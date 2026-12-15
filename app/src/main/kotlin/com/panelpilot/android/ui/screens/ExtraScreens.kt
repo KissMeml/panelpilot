@@ -1,4 +1,10 @@
 package com.panelpilot.android.ui.screens
+import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.graphics.Brush
 
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
@@ -50,6 +56,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -584,71 +591,104 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
                     Icon(
                         Icons.Rounded.Refresh,
                         "刷新",
-                        tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface,
+                        tint = MiuixTheme.colorScheme.onSurface,
                     )
                 }
             },
         )
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
-        ) {
-        ChipRow(ranges.mapIndexed { i, r -> i.toString() to r.second }, rangeIndex.toString()) { rangeIndex = it.toInt() }
-        Spacer(Modifier.height(12.dp))
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            ChipRow(ranges.mapIndexed { i, r -> i.toString() to r.second }, rangeIndex.toString()) { rangeIndex = it.toInt() }
+        }
         when {
             loading && points.isEmpty() -> MiuixLoadingView("正在读取监控数据…")
             error != null && points.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
-            points.isEmpty() -> EmptyCard("这段区间没有监控数据")
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                item {
-                    ChartCard(
-                        title = "CPU 与内存",
-                        legends = listOf("CPU ${fmtPercent(points.last().cpu)}" to MiuixTheme.colorScheme.primary, "内存 ${fmtPercent(points.last().memory)}" to MiuixTheme.colorScheme.onBackgroundVariant),
-                        series = listOf(
-                            points.map { it.cpu } to MiuixTheme.colorScheme.primary,
-                            points.map { it.memory } to MiuixTheme.colorScheme.onBackgroundVariant,
-                        ),
-                        maxY = 100.0,
-                    )
-                }
-                item {
-                    ChartCard(
-                        title = "网络",
-                        legends = listOf("上行 ${fmtBytes(points.last().netUp.toLong())}/s" to MiuixTheme.colorScheme.onBackgroundVariant, "下行 ${fmtBytes(points.last().netDown.toLong())}/s" to MiuixTheme.colorScheme.primary),
-                        series = listOf(
-                            points.map { it.netUp } to MiuixTheme.colorScheme.onBackgroundVariant,
-                            points.map { it.netDown } to MiuixTheme.colorScheme.primary,
-                        ),
-                    )
-                }
-                item {
-                    ChartCard(
-                        title = "磁盘 I/O",
-                        legends = listOf("读 ${fmtBytes(points.last().ioRead.toLong())}/s" to MiuixTheme.colorScheme.primary, "写 ${fmtBytes(points.last().ioWrite.toLong())}/s" to MiuixTheme.colorScheme.error),
-                        series = listOf(
-                            points.map { it.ioRead } to MiuixTheme.colorScheme.primary,
-                            points.map { it.ioWrite } to MiuixTheme.colorScheme.error,
-                        ),
-                    )
-                }
-                item {
-                    ChartCard(
-                        title = "系统负载",
-                        legends = listOf(
-                            "1 分钟 ${"%.2f".format(points.last().load1)}" to MiuixTheme.colorScheme.primary,
-                            "5 分钟 ${"%.2f".format(points.last().load5)}" to MiuixTheme.colorScheme.onBackgroundVariant,
-                            "15 分钟 ${"%.2f".format(points.last().load15)}" to MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        ),
-                        series = listOf(
-                            points.map { it.load1 } to MiuixTheme.colorScheme.primary,
-                            points.map { it.load5 } to MiuixTheme.colorScheme.onBackgroundVariant,
-                            points.map { it.load15 } to MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        ),
-                    )
+            points.isEmpty() -> Box(Modifier.padding(horizontal = 16.dp)) { EmptyCard("这段区间没有监控数据") }
+            else -> {
+                val times = points.map { it.timeMillis }
+                val last = points.last()
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item {
+                        ChartCard(
+                            title = "CPU 与内存",
+                            legends = listOf(
+                                "CPU ${fmtPercent(last.cpu)}" to MiuixTheme.colorScheme.primary,
+                                "内存 ${fmtPercent(last.memory)}" to MiuixTheme.colorScheme.onBackgroundVariant,
+                            ),
+                            series = listOf(
+                                points.map { it.cpu } to MiuixTheme.colorScheme.primary,
+                                points.map { it.memory } to MiuixTheme.colorScheme.onBackgroundVariant,
+                            ),
+                            times = times,
+                            maxY = 100.0,
+                            fillIndex = 0,
+                            yLabel = { "${it.toInt()}%" },
+                        )
+                    }
+                    item {
+                        ChartCard(
+                            title = "网络",
+                            legends = listOf(
+                                "上行 ${fmtBytes(last.netUp.toLong())}/s" to MiuixTheme.colorScheme.onBackgroundVariant,
+                                "下行 ${fmtBytes(last.netDown.toLong())}/s" to MiuixTheme.colorScheme.primary,
+                            ),
+                            series = listOf(
+                                points.map { it.netUp } to MiuixTheme.colorScheme.onBackgroundVariant,
+                                points.map { it.netDown } to MiuixTheme.colorScheme.primary,
+                            ),
+                            times = times,
+                            fillIndex = 1,
+                            yLabel = { fmtBytes(it.toLong()) },
+                        )
+                    }
+                    item {
+                        ChartCard(
+                            title = "磁盘 I/O",
+                            legends = listOf(
+                                "读 ${fmtBytes(last.ioRead.toLong())}/s" to MiuixTheme.colorScheme.primary,
+                                "写 ${fmtBytes(last.ioWrite.toLong())}/s" to MiuixTheme.colorScheme.error,
+                            ),
+                            series = listOf(
+                                points.map { it.ioRead } to MiuixTheme.colorScheme.primary,
+                                points.map { it.ioWrite } to MiuixTheme.colorScheme.error,
+                            ),
+                            times = times,
+                            fillIndex = 0,
+                            yLabel = { fmtBytes(it.toLong()) },
+                        )
+                    }
+                    item {
+                        ChartCard(
+                            title = "系统负载",
+                            legends = listOf(
+                                "1 分钟 ${"%.2f".format(last.load1)}" to MiuixTheme.colorScheme.primary,
+                                "5 分钟 ${"%.2f".format(last.load5)}" to MiuixTheme.colorScheme.onBackgroundVariant,
+                                "15 分钟 ${"%.2f".format(last.load15)}" to MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            ),
+                            series = listOf(
+                                points.map { it.load1 } to MiuixTheme.colorScheme.primary,
+                                points.map { it.load5 } to MiuixTheme.colorScheme.onBackgroundVariant,
+                                points.map { it.load15 } to MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            ),
+                            times = times,
+                            fillIndex = 0,
+                            yLabel = { "%.1f".format(it) },
+                        )
+                    }
+                    item {
+                        Text(
+                            text = "每 30 秒自动刷新",
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
                 }
             }
-        }
         }
     }
 }
@@ -658,11 +698,28 @@ private fun ChartCard(
     title: String,
     legends: List<Pair<String, Color>>,
     series: List<Pair<List<Double>, Color>>,
+    times: List<Long>,
     maxY: Double? = null,
+    fillIndex: Int = 0,
+    yLabel: (Double) -> String,
 ) {
+    val labelStyle = MiuixTheme.textStyles.footnote2.copy(
+        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+    )
+    val textMeasurer = rememberTextMeasurer()
+    val dataMax = series.flatMap { it.first }.filter { !it.isNaN() }.maxOrNull() ?: 1.0
+    val topValue = maxY ?: ((dataMax * 1.15).coerceAtLeast(1.0))
+    val timeFormat = remember(times.firstOrNull(), times.lastOrNull()) {
+        val span = ((times.lastOrNull() ?: 0L) - (times.firstOrNull() ?: 0L))
+        SimpleDateFormat(if (span > 48 * 3600_000L) "MM/dd" else "HH:mm", Locale.getDefault())
+    }
     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
         Column {
-            Text(title, style = MiuixTheme.textStyles.headline1)
+            Text(
+                text = title,
+                style = MiuixTheme.textStyles.headline1,
+                fontWeight = FontWeight.SemiBold,
+            )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 legends.forEach { (text, color) ->
@@ -674,38 +731,105 @@ private fun ChartCard(
                                 .background(color)
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(text, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(fontSize = 11.sp))
+                        Text(
+                            text = text,
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            val maxValue = maxY ?: (series.flatMap { it.first }.maxOrNull() ?: 1.0).coerceAtLeast(1.0)
-            val gridColor = MiuixTheme.colorScheme.surfaceContainerHighest
+            Spacer(Modifier.height(10.dp))
+            val gridColor = MiuixTheme.colorScheme.dividerLine
+            val axisWidth = 40.dp
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(148.dp)
             ) {
-                val w = size.width
-                val h = size.height
-                for (i in 0..4) {
-                    val y = h * i / 4f
-                    drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
+                val left = axisWidth.toPx()
+                val chartW = size.width - left
+                val chartH = size.height
+                val gridFractions = listOf(0f, 0.5f, 1f)
+                gridFractions.forEach { fraction ->
+                    val y = chartH * fraction
+                    drawLine(
+                        color = gridColor,
+                        start = Offset(left, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 1.dp.toPx(),
+                    )
+                    val label = yLabel(topValue * (1f - fraction))
+                    val layout = textMeasurer.measure(label, labelStyle)
+                    drawText(
+                        textLayoutResult = layout,
+                        topLeft = Offset(0f, (y - layout.size.height / 2f).coerceIn(0f, chartH - layout.size.height)),
+                    )
                 }
-                series.forEach { (values, color) ->
-                    if (values.size < 2) return@forEach
-                    val path = Path()
+                series.forEachIndexed { seriesIndex, (values, color) ->
+                    if (values.size < 2) return@forEachIndexed
                     val count = values.size
-                    values.forEachIndexed { index, value ->
-                        val x = w * index / (count - 1).toFloat()
-                        val y = h - (value.coerceIn(0.0, maxValue) / maxValue * h).toFloat()
-                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    val points = values.mapIndexed { index, value ->
+                        val x = left + chartW * index / (count - 1).toFloat()
+                        val y = chartH - (value.coerceIn(0.0, topValue) / topValue * chartH).toFloat()
+                        Offset(x, y)
+                    }
+                    val path = Path()
+                    path.moveTo(points.first().x, points.first().y)
+                    for (i in 1 until points.size) {
+                        val prev = points[i - 1]
+                        val cur = points[i]
+                        val midX = (prev.x + cur.x) / 2f
+                        path.cubicTo(midX, prev.y, midX, cur.y, cur.x, cur.y)
+                    }
+                    if (seriesIndex == fillIndex) {
+                        val fillPath = Path().apply {
+                            addPath(path)
+                            lineTo(points.last().x, chartH)
+                            lineTo(points.first().x, chartH)
+                            close()
+                        }
+                        drawPath(
+                            path = fillPath,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(color.copy(alpha = 0.22f), color.copy(alpha = 0f)),
+                                startY = 0f,
+                                endY = chartH,
+                            ),
+                        )
                     }
                     drawPath(
                         path = path,
                         color = color,
-                        style = Stroke(width = 4f, cap = StrokeCap.Round),
+                        style = Stroke(width = 2.2.dp.toPx(), cap = StrokeCap.Round),
                     )
+                    val endPoint = points.last()
+                    drawCircle(
+                        color = MiuixTheme.colorScheme.surfaceContainer,
+                        radius = 5.dp.toPx(),
+                        center = endPoint,
+                    )
+                    drawCircle(
+                        color = color,
+                        radius = 3.dp.toPx(),
+                        center = endPoint,
+                    )
+                }
+            }
+            if (times.size >= 2) {
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = axisWidth),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    val midTime = times[times.size / 2]
+                    listOf(times.first(), midTime, times.last()).forEach { t ->
+                        Text(
+                            text = timeFormat.format(Date(t)),
+                            style = MiuixTheme.textStyles.footnote2,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                    }
                 }
             }
         }
