@@ -18,27 +18,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: subosito/flutter-action@v2.24.0
-        with:
-          flutter-version: '3.50.1'
-          channel: stable
-          cache: true
-
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Analyze
-        run: flutter analyze
-
-      - name: Test
-        run: flutter test
+      - uses: gradle/actions/setup-gradle@v6.5.0
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: ./gradlew :app:assembleRelease --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: panelpilot-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: panelpilot-android-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error

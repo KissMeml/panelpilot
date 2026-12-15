@@ -1,0 +1,1033 @@
+package com.panelpilot.android.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.PeopleAlt
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.SettingsSuggest
+import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.Widgets
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.panelpilot.android.data.ContainerItem
+import com.panelpilot.android.data.DashboardData
+import com.panelpilot.android.data.DiskData
+import com.panelpilot.android.ui.AppViewModel
+import com.panelpilot.android.ui.components.MiuixCard
+import com.panelpilot.android.ui.components.MiuixErrorView
+import com.panelpilot.android.ui.components.MiuixGlassBottomBar
+import com.panelpilot.android.ui.components.MiuixGlassButton
+import com.panelpilot.android.ui.components.MiuixHeroCard
+import com.panelpilot.android.ui.components.MiuixIconBadge
+import com.panelpilot.android.ui.components.MiuixLoadingView
+import com.panelpilot.android.ui.components.MiuixNavItem
+import com.panelpilot.android.ui.components.MiuixPill
+import com.panelpilot.android.ui.components.MiuixSectionTitle
+import com.panelpilot.android.ui.components.MiuixSpinner
+import com.panelpilot.android.ui.theme.MiuixColors
+import kotlinx.coroutines.delay
+
+private val navItems = listOf(
+    MiuixNavItem("概览", Icons.Rounded.GridView, Icons.Rounded.GridView),
+    MiuixNavItem("网站", Icons.Rounded.Language, Icons.Rounded.Language),
+    MiuixNavItem("容器", Icons.Rounded.Widgets, Icons.Rounded.Widgets),
+    MiuixNavItem("文件", Icons.Rounded.Folder, Icons.Rounded.Folder),
+    MiuixNavItem("更多", Icons.Rounded.MoreHoriz, Icons.Rounded.MoreHoriz),
+)
+
+@Composable
+fun HomeScreen(viewModel: AppViewModel) {
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val titles = listOf("概览", "网站", "容器", "文件", "更多")
+    val config by viewModel.config.collectAsState()
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        topBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .height(64.dp)
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = titles[selectedTab],
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                MiuixGlassButton(
+                    icon = Icons.Rounded.Refresh,
+                    onClick = {
+                        when (selectedTab) {
+                            0 -> viewModel.loadDashboard()
+                            2 -> viewModel.loadContainers()
+                            else -> Unit
+                        }
+                    },
+                    contentDescription = "刷新",
+                )
+            }
+        },
+        bottomBar = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                MiuixGlassBottomBar(
+                    items = navItems,
+                    selectedIndex = selectedTab,
+                    onSelected = { selectedTab = it },
+                )
+            }
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            when (selectedTab) {
+                0 -> OverviewScreen(viewModel)
+                1 -> PlaceholderScreen(
+                    title = "网站管理",
+                    description = "原生版网站列表、启停与日志将在下一阶段实现。",
+                    icon = Icons.Rounded.Language,
+                )
+                2 -> ContainersScreen(viewModel)
+                3 -> PlaceholderScreen(
+                    title = "文件管理",
+                    description = "原生版文件浏览、编辑、上传下载将在下一阶段实现。",
+                    icon = Icons.Rounded.Folder,
+                )
+                4 -> MoreScreen(viewModel, config?.baseUrl ?: "-")
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlaceholderScreen(
+    title: String,
+    description: String,
+    icon: ImageVector,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        MiuixCard(
+            modifier = Modifier.fillMaxWidth(),
+            padding = PaddingValues(24.dp),
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                MiuixIconBadge(icon = icon, size = 56.dp, gradient = true)
+                Spacer(Modifier.height(14.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverviewScreen(viewModel: AppViewModel) {
+    val state by viewModel.dashboard.collectAsState()
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5000)
+            viewModel.loadDashboard(silent = true)
+        }
+    }
+
+    when {
+        state.data == null && state.loading -> MiuixLoadingView("正在读取面板信息…")
+        state.data == null && state.error != null -> MiuixErrorView(
+            message = state.error ?: "加载失败",
+            onRetry = { viewModel.loadDashboard() },
+        )
+        state.data == null -> MiuixLoadingView("正在读取面板信息…")
+        else -> {
+            val data = state.data!!
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                item {
+                    HeroCard(data)
+                    Spacer(Modifier.height(18.dp))
+                    MiuixSectionTitle("实时状态")
+                }
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        StatCard(
+                            modifier = Modifier.weight(1f),
+                            title = "CPU",
+                            value = formatPercent(data.currentInfo.cpuUsedPercent),
+                            subtitle = "${data.cpuCores} 核 · 负载 ${"%.2f".format(data.currentInfo.load1)}",
+                            icon = Icons.Rounded.Memory,
+                            progress = data.currentInfo.cpuUsedPercent / 100.0,
+                            accent = if (data.currentInfo.cpuUsedPercent > 85) MiuixColors.Danger else MiuixColors.Blue,
+                        )
+                        StatCard(
+                            modifier = Modifier.weight(1f),
+                            title = "内存",
+                            value = formatPercent(data.currentInfo.memoryUsedPercent),
+                            subtitle = "${formatBytes(data.currentInfo.memoryUsed)} / ${formatBytes(data.currentInfo.memoryTotal)}",
+                            icon = Icons.Rounded.Memory,
+                            progress = data.currentInfo.memoryUsedPercent / 100.0,
+                            accent = if (data.currentInfo.memoryUsedPercent > 85) MiuixColors.Danger else MiuixColors.Mint,
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        StatCard(
+                            modifier = Modifier.weight(1f),
+                            title = "交换分区",
+                            value = formatPercent(data.currentInfo.swapMemoryUsedPercent),
+                            subtitle = "${formatBytes(data.currentInfo.swapMemoryUsed)} / ${formatBytes(data.currentInfo.swapMemoryTotal)}",
+                            icon = Icons.Rounded.SwapHoriz,
+                            progress = data.currentInfo.swapMemoryUsedPercent / 100.0,
+                            accent = MiuixColors.BlueLight,
+                        )
+                        StatCard(
+                            modifier = Modifier.weight(1f),
+                            title = "运行时间",
+                            value = data.currentInfo.timeSinceUptime.ifEmpty { formatUptime(data.currentInfo.uptime) },
+                            subtitle = "进程 ${data.currentInfo.procs}",
+                            icon = Icons.Rounded.Schedule,
+                            progress = null,
+                            accent = MiuixColors.Blue,
+                        )
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    MiuixSectionTitle("资源计数")
+                    Spacer(Modifier.height(10.dp))
+                    MiuixCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        padding = PaddingValues(horizontal = 8.dp, vertical = 16.dp),
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            MiniStat(Icons.Rounded.Language, "网站", data.websiteNumber, Modifier.weight(1f))
+                            MiniStat(Icons.Rounded.Storage, "数据库", data.databaseNumber, Modifier.weight(1f))
+                            MiniStat(Icons.Rounded.Schedule, "计划任务", data.cronjobNumber, Modifier.weight(1f))
+                            MiniStat(Icons.Rounded.Apps, "应用", data.appInstalledNumber, Modifier.weight(1f))
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    MiuixSectionTitle("网络与磁盘 I/O")
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        IoCard(
+                            modifier = Modifier.weight(1f),
+                            title = "网络",
+                            rows = listOf(
+                                "发送" to formatBytes(data.currentInfo.netBytesSent),
+                                "接收" to formatBytes(data.currentInfo.netBytesRecv),
+                            ),
+                        )
+                        IoCard(
+                            modifier = Modifier.weight(1f),
+                            title = "磁盘 I/O",
+                            rows = listOf(
+                                "读" to formatBytes(data.currentInfo.ioReadBytes),
+                                "写" to formatBytes(data.currentInfo.ioWriteBytes),
+                            ),
+                        )
+                    }
+                    if (data.currentInfo.diskData.isNotEmpty()) {
+                        Spacer(Modifier.height(18.dp))
+                        MiuixSectionTitle("磁盘")
+                        Spacer(Modifier.height(10.dp))
+                        MiuixCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            padding = PaddingValues(16.dp),
+                        ) {
+                            Column {
+                                data.currentInfo.diskData.forEachIndexed { index, disk ->
+                                    if (index > 0) {
+                                        Spacer(Modifier.height(14.dp))
+                                    }
+                                    DiskRow(disk)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    Text(
+                        text = "每 5 秒自动刷新",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MiuixColors.InkSoft.copy(alpha = 0.75f),
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroCard(data: DashboardData) {
+    MiuixHeroCard(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.Top) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Dns,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(30.dp),
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = data.hostname.ifEmpty { "面板主机" },
+                    color = Color.White,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = listOf(
+                        data.prettyDistro,
+                        if (data.kernelVersion.isNotEmpty()) "Kernel ${data.kernelVersion}" else "",
+                    ).filter { it.isNotEmpty() }.joinToString(" · "),
+                    color = Color.White.copy(alpha = 0.86f),
+                    fontSize = 12.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (data.ipV4Addr.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color.White.copy(alpha = 0.18f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = "IP ${data.ipV4Addr}",
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatCard(
+    modifier: Modifier = Modifier,
+    title: String,
+    value: String,
+    subtitle: String,
+    icon: ImageVector,
+    progress: Double?,
+    accent: Color,
+) {
+    MiuixCard(
+        modifier = modifier.height(164.dp),
+        padding = PaddingValues(14.dp),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MiuixIconBadge(icon = icon, size = 28.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+            }
+            Column {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (progress != null) {
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(7.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFFE4EDFF))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(progress.coerceIn(0.0, 1.0).toFloat())
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(accent)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniStat(icon: ImageVector, label: String, value: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        MiuixIconBadge(icon = icon, size = 34.dp)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = value.toString(),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold,
+            ),
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(text = label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp))
+    }
+}
+
+@Composable
+private fun IoCard(modifier: Modifier = Modifier, title: String, rows: List<Pair<String, String>>) {
+    MiuixCard(
+        modifier = modifier,
+        padding = PaddingValues(14.dp),
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MiuixIconBadge(
+                    icon = if (title == "网络") Icons.Rounded.SwapHoriz else Icons.Rounded.Storage,
+                    size = 28.dp,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        color = MiuixColors.Ink,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                    ),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            rows.forEach { (label, value) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(label, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = MiuixColors.Ink,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DiskRow(disk: DiskData) {
+    val danger = disk.usedPercent > 90
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Rounded.Storage,
+                contentDescription = null,
+                tint = MiuixColors.Blue,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = disk.path.ifEmpty { disk.type },
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = formatPercent(disk.usedPercent),
+                color = if (danger) MiuixColors.Danger else MiuixColors.BlueDeep,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFFE4EDFF))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth((disk.usedPercent / 100.0).coerceIn(0.0, 1.0).toFloat())
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (danger) MiuixColors.Danger else MiuixColors.Blue
+                    )
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = "${formatBytes(disk.used)} / ${formatBytes(disk.total)}",
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+        )
+    }
+}
+
+@Composable
+private fun ContainersScreen(viewModel: AppViewModel) {
+    val state by viewModel.containers.collectAsState()
+    var filter by rememberSaveable { mutableStateOf("all") }
+
+    when {
+        state.items.isEmpty() && state.loading -> MiuixLoadingView("正在加载容器…")
+        state.items.isEmpty() && state.error != null -> MiuixErrorView(
+            message = state.error ?: "加载失败",
+            onRetry = { viewModel.loadContainers() },
+        )
+        else -> {
+            val filtered = state.items.filter { item ->
+                when (filter) {
+                    "running" -> item.isRunning
+                    "exited" -> item.state == "exited"
+                    else -> true
+                }
+            }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "共 ${state.items.size} 个容器",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (state.operating) {
+                            MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                        }
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChipItem("全部", filter == "all") { filter = "all" }
+                        FilterChipItem("运行中", filter == "running") { filter = "running" }
+                        FilterChipItem("已停止", filter == "exited") { filter = "exited" }
+                    }
+                }
+                state.error?.let { error ->
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xFFFFE8EB))
+                                .padding(12.dp)
+                        ) {
+                            Text(error, color = Color(0xFFB3263A), fontSize = 12.sp)
+                        }
+                    }
+                }
+                if (filtered.isEmpty()) {
+                    item {
+                        MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(24.dp)) {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text("没有找到容器", style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                } else {
+                    items(filtered, key = { it.containerID.ifEmpty { it.name } }) { item ->
+                        ContainerCard(
+                            item = item,
+                            operating = state.operating,
+                            onStartStop = {
+                                viewModel.operateContainer(
+                                    item.name,
+                                    if (item.isRunning) "stop" else "start",
+                                )
+                            },
+                            onRestart = { viewModel.operateContainer(item.name, "restart") },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilterChipItem(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) MiuixColors.BlueSoft else Color.White.copy(alpha = 0.78f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall.copy(
+                color = if (selected) MiuixColors.BlueDeep else MiuixColors.Ink,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun ContainerCard(
+    item: ContainerItem,
+    operating: Boolean,
+    onStartStop: () -> Unit,
+    onRestart: () -> Unit,
+) {
+    val stateColor = when (item.state) {
+        "running" -> MiuixColors.Mint
+        "paused" -> MiuixColors.Amber
+        "restarting", "created" -> MiuixColors.Blue
+        else -> MiuixColors.InkSoft
+    }
+    val stateLabel = when (item.state) {
+        "running" -> "运行中"
+        "exited" -> "已停止"
+        "paused" -> "已暂停"
+        "restarting" -> "重启中"
+        "created" -> "已创建"
+        else -> item.state
+    }
+    MiuixCard(
+        modifier = Modifier.fillMaxWidth(),
+        padding = PaddingValues(14.dp),
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(stateColor.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Widgets,
+                        contentDescription = null,
+                        tint = stateColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = item.imageName,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (item.ports.isNotEmpty()) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = item.ports.joinToString(", "),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = MiuixColors.Blue,
+                            ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                MiuixPill(text = stateLabel, color = stateColor)
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onStartStop,
+                    enabled = !operating,
+                    modifier = Modifier.height(36.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MiuixColors.Blue,
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(item.isRunning.let { if (it) "停止" else "启动" }, fontSize = 12.5.sp)
+                }
+                OutlinedButton(
+                    onClick = onRestart,
+                    enabled = !operating,
+                    modifier = Modifier.height(36.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    shape = RoundedCornerShape(999.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.RestartAlt,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text("重启", fontSize = 12.5.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoreScreen(viewModel: AppViewModel, baseUrl: String) {
+    var showLogoutDialog by remember { mutableStateOf(false) }
+    val planned = listOf(
+        Triple(Icons.Rounded.Apps, "应用商店", "浏览、安装和管理应用"),
+        Triple(Icons.Rounded.Storage, "数据库", "MySQL / PostgreSQL 数据库管理"),
+        Triple(Icons.Rounded.ShowChart, "系统监控", "CPU、内存、网络、磁盘 I/O 曲线"),
+        Triple(Icons.Rounded.Memory, "运行环境", "PHP / Node / Java / Go / Python / .NET"),
+        Triple(Icons.Rounded.SettingsSuggest, "Supervisor 进程", "进程守护配置、启停与日志"),
+        Triple(Icons.Rounded.Schedule, "计划任务", "Shell 脚本、启停、执行记录"),
+        Triple(Icons.Rounded.Backup, "备份管理", "备份账号与备份记录"),
+        Triple(Icons.Rounded.Security, "防火墙", "状态开关与端口规则"),
+        Triple(Icons.Rounded.Terminal, "SSH 配置", "SSH 服务启停、端口与登录方式"),
+        Triple(Icons.Rounded.Dns, "主机 SSH", "保存主机、测试连接与 SSH 终端"),
+        Triple(Icons.Rounded.PeopleAlt, "用户与权限", "当前账号、密码与资源分组"),
+        Triple(Icons.Rounded.Code, "本机终端", "打开面板所在服务器的终端"),
+    )
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+    ) {
+        item {
+            MiuixHeroCard(modifier = Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color.White.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Apps,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "PanelPilot",
+                            color = Color.White,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = "1Panel 移动管理台 · 原生 Android 版",
+                            color = Color.White.copy(alpha = 0.86f),
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            MiuixSectionTitle("已实现")
+            Spacer(Modifier.height(10.dp))
+            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
+                Column {
+                    ModuleRow(Icons.Rounded.GridView, "概览", "主机状态、资源计数、网络与磁盘", enabled = true)
+                    ModuleDivider()
+                    ModuleRow(Icons.Rounded.Widgets, "容器", "列表、筛选、启动/停止/重启", enabled = true)
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            MiuixSectionTitle("规划中")
+            Spacer(Modifier.height(10.dp))
+            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
+                Column {
+                    planned.forEachIndexed { index, item ->
+                        if (index > 0) ModuleDivider()
+                        ModuleRow(item.first, item.second, item.third, enabled = false)
+                    }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            MiuixSectionTitle("设置")
+            Spacer(Modifier.height(10.dp))
+            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
+                Column {
+                    Text("面板地址", style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = baseUrl,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedButton(
+                        onClick = { showLogoutDialog = true },
+                        modifier = Modifier.fillMaxWidth().height(44.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MiuixColors.Danger,
+                        ),
+                    ) {
+                        Text("清除配置并退出")
+                    }
+                }
+            }
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = "PanelPilot 1.0.0 · 独立开源项目，与 1Panel 官方无关",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = MiuixColors.InkSoft.copy(alpha = 0.7f),
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("清除配置") },
+            text = { Text("将删除本机保存的面板地址和 API Key，确定继续吗？") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showLogoutDialog = false
+                    viewModel.logout()
+                }) {
+                    Text("清除", color = MiuixColors.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("取消")
+                }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}
+
+@Composable
+private fun ModuleRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    enabled: Boolean,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MiuixIconBadge(
+            icon = icon,
+            size = 42.dp,
+            gradient = enabled,
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(
+                    color = if (enabled) MiuixColors.Ink else MiuixColors.Ink.copy(alpha = 0.65f),
+                ),
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (!enabled) {
+            Text(
+                text = "规划中",
+                style = MaterialTheme.typography.labelSmall,
+                color = MiuixColors.InkSoft.copy(alpha = 0.7f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ModuleDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 66.dp, end = 12.dp)
+            .height(1.dp)
+            .background(MiuixColors.Line.copy(alpha = 0.7f))
+    )
+}
+
+private fun formatBytes(bytes: Long): String {
+    if (bytes <= 0) return "0 B"
+    val units = listOf("B", "KB", "MB", "GB", "TB")
+    var value = bytes.toDouble()
+    var index = 0
+    while (value >= 1024 && index < units.lastIndex) {
+        value /= 1024
+        index++
+    }
+    val digits = if (index == 0) 0 else 1
+    return "%.${digits}f %s".format(value, units[index])
+}
+
+private fun formatPercent(value: Double): String {
+    if (value.isNaN() || value.isInfinite()) return "0%"
+    return "%.1f%%".format(value)
+}
+
+private fun formatUptime(seconds: Long): String {
+    if (seconds <= 0) return "-"
+    val days = seconds / 86400
+    val hours = (seconds % 86400) / 3600
+    val minutes = (seconds % 3600) / 60
+    return when {
+        days > 0 -> "$days 天 $hours 小时"
+        hours > 0 -> "$hours 小时 $minutes 分"
+        else -> "$minutes 分钟"
+    }
+}

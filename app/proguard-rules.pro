@@ -1,0 +1,1 @@
+# PanelPilot ProGuard rules

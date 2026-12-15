@@ -1,0 +1,173 @@
+package com.panelpilot.android.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.panelpilot.android.data.ConfigRepository
+import com.panelpilot.android.data.ContainerItem
+import com.panelpilot.android.data.DashboardData
+import com.panelpilot.android.data.PanelApi
+import com.panelpilot.android.data.PanelApiException
+import com.panelpilot.android.data.PanelConfig
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+data class SetupUiState(
+    val loading: Boolean = false,
+    val error: String? = null,
+    val success: String? = null,
+)
+
+data class DashboardUiState(
+    val data: DashboardData? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+)
+
+data class ContainersUiState(
+    val items: List<ContainerItem> = emptyList(),
+    val loading: Boolean = false,
+    val operating: Boolean = false,
+    val error: String? = null,
+)
+
+class AppViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = ConfigRepository(application)
+
+    private val _config = MutableStateFlow<PanelConfig?>(null)
+    val config: StateFlow<PanelConfig?> = _config.asStateFlow()
+
+    private val _configLoaded = MutableStateFlow(false)
+    val configLoaded: StateFlow<Boolean> = _configLoaded.asStateFlow()
+
+    private val _setupState = MutableStateFlow(SetupUiState())
+    val setupState: StateFlow<SetupUiState> = _setupState.asStateFlow()
+
+    private val _dashboard = MutableStateFlow(DashboardUiState())
+    val dashboard: StateFlow<DashboardUiState> = _dashboard.asStateFlow()
+
+    private val _containers = MutableStateFlow(ContainersUiState())
+    val containers: StateFlow<ContainersUiState> = _containers.asStateFlow()
+
+    private var api: PanelApi? = null
+
+    init {
+        viewModelScope.launch {
+            repository.configFlow.collect { config ->
+                _config.value = config
+                api = config?.let { PanelApi(it) }
+                _configLoaded.value = true
+                if (config != null) {
+                    loadDashboard()
+                    loadContainers()
+                }
+            }
+        }
+    }
+
+    fun saveAndTest(baseUrl: String, apiKey: String) {
+        val normalized = PanelConfig.normalizeUrl(baseUrl)
+        val key = apiKey.trim()
+        if (normalized.isEmpty() || key.isEmpty()) {
+            _setupState.value = SetupUiState(error = "请输入面板地址和 API Key")
+            return
+        }
+        _setupState.value = SetupUiState(loading = true)
+        viewModelScope.launch {
+            try {
+                val tempConfig = PanelConfig(normalized, key)
+                val data = PanelApi(tempConfig).loadDashboard()
+                repository.save(normalized, key)
+                _setupState.value = SetupUiState(
+                    success = "连接成功：${data.hostname.ifEmpty { "面板" }}",
+                )
+            } catch (e: Exception) {
+                _setupState.value = SetupUiState(
+                    error = (e as? PanelApiException)?.message ?: e.message ?: "连接失败",
+                )
+            }
+        }
+    }
+
+    fun clearSetupMessage() {
+        _setupState.value = SetupUiState()
+    }
+
+    fun loadDashboard(silent: Boolean = false) {
+        val client = api ?: return
+        if (!silent) {
+            _dashboard.value = _dashboard.value.copy(loading = true, error = null)
+        }
+        viewModelScope.launch {
+            try {
+                val data = client.loadDashboard()
+                _dashboard.value = DashboardUiState(data = data, loading = false, error = null)
+            } catch (e: Exception) {
+                val message = (e as? PanelApiException)?.message ?: e.message ?: "加载失败"
+                if (silent && _dashboard.value.data != null) {
+                    _dashboard.value = _dashboard.value.copy(error = message)
+                } else {
+                    _dashboard.value = DashboardUiState(
+                        data = _dashboard.value.data,
+                        loading = false,
+                        error = message,
+                    )
+                }
+            }
+        }
+    }
+
+    fun loadContainers(state: String = "all") {
+        val client = api ?: return
+        _containers.value = _containers.value.copy(loading = true, error = null)
+        viewModelScope.launch {
+            try {
+                val items = client.loadContainers(state = state)
+                _containers.value = _containers.value.copy(
+                    items = items,
+                    loading = false,
+                    error = null,
+                )
+            } catch (e: Exception) {
+                val message = (e as? PanelApiException)?.message ?: e.message ?: "加载失败"
+                _containers.value = _containers.value.copy(
+                    loading = false,
+                    error = message,
+                )
+            }
+        }
+    }
+
+    fun operateContainer(name: String, operation: String) {
+        val client = api ?: return
+        _containers.value = _containers.value.copy(operating = true)
+        viewModelScope.launch {
+            try {
+                client.operateContainer(listOf(name), operation)
+                _containers.value = _containers.value.copy(operating = false)
+                loadContainers()
+            } catch (e: Exception) {
+                val message = (e as? PanelApiException)?.message ?: e.message ?: "操作失败"
+                _containers.value = _containers.value.copy(
+                    operating = false,
+                    error = message,
+                )
+            }
+        }
+    }
+
+    fun clearContainersError() {
+        _containers.value = _containers.value.copy(error = null)
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            repository.clear()
+            _dashboard.value = DashboardUiState()
+            _containers.value = ContainersUiState()
+            _setupState.value = SetupUiState()
+        }
+    }
+}
