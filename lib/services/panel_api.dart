@@ -153,6 +153,57 @@ class PanelApi {
         .toList();
   }
 
+  Future<List<BackupAccountItem>> loadBackupAccounts() async {
+    final data = await post('/api/v2/backups/search', {
+      'page': 1,
+      'pageSize': 200,
+      'type': '',
+      'info': '',
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => BackupAccountItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<List<BackupRecordItem>> loadBackupRecords({
+    String type = '',
+    int page = 1,
+    int pageSize = 200,
+  }) async {
+    final data = await post('/api/v2/backups/record/search', {
+      'page': page,
+      'pageSize': pageSize,
+      'type': type,
+      'name': '',
+      'detailName': '',
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => BackupRecordItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> deleteBackupRecords(List<int> ids) async {
+    await post('/api/v2/backups/record/del', {'ids': ids});
+  }
+
+  Future<String> downloadBackupRecord(BackupRecordItem item) async {
+    final data = await post('/api/v2/backups/record/download', {
+      'downloadAccountID': item.downloadAccountID,
+      'fileDir': item.fileDir,
+      'fileName': item.fileName,
+    });
+    return data?.toString() ?? '';
+  }
+
+  Future<String> loadLocalBackupDir() async {
+    final data = await get('/api/v2/backups/local');
+    return data?.toString() ?? '';
+  }
+
   Future<String> loadRecycleBinStatus() async {
     final data = await get('/api/v2/files/recycle/status');
     return data?.toString() ?? '';

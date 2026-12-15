@@ -182,6 +182,115 @@ class DiskData {
   }
 }
 
+class BackupAccountItem {
+  final int id;
+  final String name;
+  final String type;
+  final String bucket;
+  final String backupPath;
+  final bool isPublic;
+  final String createdAt;
+
+  const BackupAccountItem({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.bucket,
+    required this.backupPath,
+    required this.isPublic,
+    required this.createdAt,
+  });
+
+  factory BackupAccountItem.fromJson(Map<String, dynamic> json) {
+    return BackupAccountItem(
+      id: (json['id'] is num) ? (json['id'] as num).toInt() : 0,
+      name: json['name']?.toString() ?? '',
+      type: json['type']?.toString() ?? '',
+      bucket: json['bucket']?.toString() ?? '',
+      backupPath: json['backupPath']?.toString() ?? '',
+      isPublic: json['isPublic'] == true,
+      createdAt: json['createdAt']?.toString() ?? '',
+    );
+  }
+
+  String get typeLabel {
+    switch (type) {
+      case 'LOCAL':
+      case 'local':
+        return '本地';
+      case 'S3':
+      case 's3':
+        return 'S3';
+      case 'ALIYUN':
+      case 'aliyun':
+      case 'oss':
+        return '阿里云 OSS';
+      case 'COS':
+      case 'cos':
+        return '腾讯云 COS';
+      case 'MINIO':
+      case 'minio':
+        return 'MinIO';
+      case 'SFTP':
+      case 'sftp':
+        return 'SFTP';
+      case 'UPYUN':
+      case 'upyun':
+        return '又拍云';
+      case 'OneDrive':
+      case 'onedrive':
+        return 'OneDrive';
+      case 'GoogleDrive':
+      case 'google':
+        return 'Google Drive';
+      default:
+        return type;
+    }
+  }
+}
+
+class BackupRecordItem {
+  final int id;
+  final String createdAt;
+  final String accountType;
+  final String accountName;
+  final int downloadAccountID;
+  final String fileDir;
+  final String fileName;
+  final String status;
+  final String message;
+  final String description;
+
+  const BackupRecordItem({
+    required this.id,
+    required this.createdAt,
+    required this.accountType,
+    required this.accountName,
+    required this.downloadAccountID,
+    required this.fileDir,
+    required this.fileName,
+    required this.status,
+    required this.message,
+    required this.description,
+  });
+
+  factory BackupRecordItem.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return BackupRecordItem(
+      id: i(json['id']),
+      createdAt: json['createdAt']?.toString() ?? '',
+      accountType: json['accountType']?.toString() ?? '',
+      accountName: json['accountName']?.toString() ?? '',
+      downloadAccountID: i(json['downloadAccountID']),
+      fileDir: json['fileDir']?.toString() ?? '',
+      fileName: json['fileName']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+    );
+  }
+}
+
 class RecycleBinItem {
   final String name;
   final int size;

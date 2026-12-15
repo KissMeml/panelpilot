@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'account_page.dart';
 import 'app_store_page.dart';
+import 'backups_page.dart';
 import 'cronjobs_page.dart';
 import 'databases_page.dart';
 import 'firewall_page.dart';
@@ -91,6 +92,20 @@ class MorePage extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const HostsPage(),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.backup_outlined),
+                title: const Text('备份管理'),
+                subtitle: const Text('备份账号与备份记录'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const BackupsPage(),
                     ),
                   );
                 },
