@@ -19,6 +19,19 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+// media_store_plus still compiles against android-33, which fails the
+// AAR metadata check with newer AndroidX dependencies. Force it to the
+// same compile SDK as the app.
+subprojects {
+    afterEvaluate {
+        if (name == "media_store_plus") {
+            extensions.configure<com.android.build.gradle.LibraryExtension> {
+                compileSdk = 36
+            }
+        }
+    }
+}
+
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
