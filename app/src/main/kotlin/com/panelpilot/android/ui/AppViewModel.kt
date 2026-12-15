@@ -9,6 +9,9 @@ import com.panelpilot.android.data.DashboardData
 import com.panelpilot.android.data.PanelApi
 import com.panelpilot.android.data.PanelApiException
 import com.panelpilot.android.data.PanelConfig
+import com.panelpilot.android.data.UpdateInfo
+import com.panelpilot.android.data.UpdateManager
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,8 +36,19 @@ data class ContainersUiState(
     val error: String? = null,
 )
 
+data class UpdateUiState(
+    val checking: Boolean = false,
+    val info: UpdateInfo? = null,
+    val downloading: Boolean = false,
+    val progress: Int = 0,
+    val downloadedFile: File? = null,
+    val error: String? = null,
+    val message: String? = null,
+)
+
 class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = ConfigRepository(application)
+    private val updateManager = UpdateManager(application)
 
     private val _config = MutableStateFlow<PanelConfig?>(null)
     val config: StateFlow<PanelConfig?> = _config.asStateFlow()
@@ -51,11 +65,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _containers = MutableStateFlow(ContainersUiState())
     val containers: StateFlow<ContainersUiState> = _containers.asStateFlow()
 
+    private val _updateState = MutableStateFlow(UpdateUiState())
+    val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
+
     private var api: PanelApi? = null
 
     val apiOrNull: PanelApi? get() = api
 
     init {
+        checkUpdate(silent = true)
         viewModelScope.launch {
             repository.configFlow.collect { config ->
                 _config.value = config
@@ -171,5 +189,79 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             _containers.value = ContainersUiState()
             _setupState.value = SetupUiState()
         }
+    }
+
+    fun appVersionName(): String = updateManager.installedVersionName()
+
+    fun checkUpdate(silent: Boolean = false) {
+        val current = _updateState.value
+        if (current.checking || current.downloading) return
+        _updateState.value = current.copy(
+            checking = true,
+            error = null,
+            message = null,
+            info = if (silent) current.info else null,
+        )
+        viewModelScope.launch {
+            try {
+                val info = updateManager.checkForUpdate()
+                _updateState.value = _updateState.value.copy(
+                    checking = false,
+                    info = info,
+                    error = null,
+                    message = if (info == null && !silent) "当前已是最新版本" else null,
+                )
+            } catch (e: Exception) {
+                val message = (e as? PanelApiException)?.message ?: e.message ?: "检查更新失败"
+                _updateState.value = _updateState.value.copy(
+                    checking = false,
+                    error = if (silent) null else message,
+                )
+            }
+        }
+    }
+
+    fun downloadUpdate() {
+        val info = _updateState.value.info ?: return
+        if (_updateState.value.downloading) return
+        _updateState.value = _updateState.value.copy(
+            downloading = true,
+            progress = 0,
+            downloadedFile = null,
+            error = null,
+            message = null,
+        )
+        viewModelScope.launch {
+            try {
+                val file = updateManager.downloadApk(info) { progress ->
+                    _updateState.value = _updateState.value.copy(progress = progress)
+                }
+                _updateState.value = _updateState.value.copy(
+                    downloading = false,
+                    progress = 100,
+                    downloadedFile = file,
+                )
+            } catch (e: Exception) {
+                val message = (e as? PanelApiException)?.message ?: e.message ?: "下载失败"
+                _updateState.value = _updateState.value.copy(
+                    downloading = false,
+                    error = message,
+                )
+            }
+        }
+    }
+
+    fun installDownloadedUpdate(): Boolean {
+        val file = _updateState.value.downloadedFile ?: return false
+        return try {
+            updateManager.installApk(file)
+        } catch (e: Exception) {
+            _updateState.value = _updateState.value.copy(error = e.message ?: "无法启动安装")
+            false
+        }
+    }
+
+    fun clearUpdateError() {
+        _updateState.value = _updateState.value.copy(error = null)
     }
 }

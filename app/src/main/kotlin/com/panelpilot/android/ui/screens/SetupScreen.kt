@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Login
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import top.yukonga.miuix.kmp.basic.Button
@@ -63,6 +64,27 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     var url by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
     var obscureKey by remember { mutableStateOf(true) }
+    var showScanner by remember { mutableStateOf(false) }
+    var scanError by remember { mutableStateOf<String?>(null) }
+
+    if (showScanner) {
+        QrScannerScreen(
+            onBack = { showScanner = false },
+            onScanned = { raw ->
+                val config = parsePanelQr(raw)
+                if (config != null) {
+                    url = config.url
+                    if (config.apiKey.isNotEmpty()) apiKey = config.apiKey
+                    viewModel.clearSetupMessage()
+                    scanError = null
+                } else {
+                    scanError = "无法识别二维码内容"
+                }
+                showScanner = false
+            },
+        )
+        return
+    }
 
     Box(
         modifier = modifier
@@ -120,6 +142,26 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 radius = 30.dp,
             ) {
                 Column {
+                    Button(
+                        onClick = { showScanner = true },
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        cornerRadius = 16.dp,
+                        minHeight = 40.dp,
+                        colors = ButtonDefaults.buttonColors(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.QrCodeScanner,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("扫码导入面板配置", fontWeight = FontWeight.SemiBold)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    scanError?.let {
+                        ErrorBanner(it)
+                        Spacer(Modifier.height(10.dp))
+                    }
                     MiuixTextField(
                         value = url,
                         onValueChange = {

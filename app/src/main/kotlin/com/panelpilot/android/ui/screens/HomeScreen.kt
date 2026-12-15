@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.sp
 import com.panelpilot.android.data.ContainerItem
 import com.panelpilot.android.data.DashboardData
 import com.panelpilot.android.data.DiskData
+import com.panelpilot.android.data.UpdateInfo
 import com.panelpilot.android.ui.AppViewModel
 import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixErrorView
@@ -111,6 +112,8 @@ fun HomeScreen(viewModel: AppViewModel) {
     var terminalRoute by remember { mutableStateOf<TerminalRoute?>(null) }
     val titles = listOf("概览", "网站", "容器", "文件", "更多")
     val config by viewModel.config.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
+    var showUpdateDialog by remember { mutableStateOf(false) }
     val api = viewModel.apiOrNull
 
     if (api != null) {
@@ -200,29 +203,180 @@ fun HomeScreen(viewModel: AppViewModel) {
             }
         },
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (selectedTab) {
-                0 -> OverviewScreen(viewModel)
-                1 -> if (api != null) WebsitesScreen(api, onDetailChanged = { websiteDetailOpen = it }) else MiuixLoadingView()
-                2 -> ContainersScreen(viewModel, onOpenImages = { openModule = "images" })
-                3 -> if (api != null) FilesScreen(api) else MiuixLoadingView()
-                4 -> MoreScreen(
-                    viewModel = viewModel,
-                    baseUrl = config?.baseUrl ?: "-",
-                    onOpenModule = { openModule = it },
-                    onOpenTerminal = {
-                        terminalRoute = TerminalRoute(
-                            title = "本机终端",
-                            path = "/api/v2/hosts/terminal/local",
-                            query = emptyMap(),
-                        )
-                    },
+            updateState.info?.let { info ->
+                UpdateBanner(
+                    info = info,
+                    downloading = updateState.downloading,
+                    progress = updateState.progress,
+                    onOpen = { showUpdateDialog = true },
                 )
             }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (selectedTab) {
+                    0 -> OverviewScreen(viewModel)
+                    1 -> if (api != null) WebsitesScreen(api, onDetailChanged = { websiteDetailOpen = it }) else MiuixLoadingView()
+                    2 -> ContainersScreen(viewModel, onOpenImages = { openModule = "images" })
+                    3 -> if (api != null) FilesScreen(api) else MiuixLoadingView()
+                    4 -> MoreScreen(
+                        viewModel = viewModel,
+                        baseUrl = config?.baseUrl ?: "-",
+                        onOpenModule = { openModule = it },
+                        onOpenUpdate = {
+                            showUpdateDialog = true
+                            viewModel.checkUpdate()
+                        },
+                        onOpenTerminal = {
+                            terminalRoute = TerminalRoute(
+                                title = "本机终端",
+                                path = "/api/v2/hosts/terminal/local",
+                                query = emptyMap(),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    if (showUpdateDialog) {
+        val info = updateState.info
+        MiuixDialog(
+            onDismissRequest = { if (!updateState.downloading) showUpdateDialog = false },
+            title = {
+                Text(
+                    text = if (info != null) "发现新版本 v${info.versionName}" else "检查更新",
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Column {
+                    when {
+                        updateState.checking -> {
+                            Text(
+                                text = "正在检查更新…",
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            )
+                        }
+                        updateState.error != null -> {
+                            ErrorBanner(updateState.error ?: "检查更新失败")
+                        }
+                        info != null -> {
+                            Text(
+                                text = info.notes.ifEmpty { "包含最新功能与修复" },
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            )
+                            if (updateState.downloading) {
+                                Spacer(Modifier.height(12.dp))
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    progress = updateState.progress / 100f,
+                                    height = 6.dp,
+                                    colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                        foregroundColor = MiuixTheme.colorScheme.primary,
+                                    ),
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = "正在下载 ${updateState.progress}%",
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                )
+                            }
+                            if (updateState.downloadedFile != null) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    text = "下载完成，点击安装完成更新",
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                        else -> {
+                            Text(
+                                text = updateState.message ?: "当前已是最新版本",
+                                style = MiuixTheme.textStyles.body2,
+                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (info != null) {
+                    MiuixTextButton(
+                        enabled = !updateState.downloading && !updateState.checking,
+                        onClick = {
+                            if (updateState.downloadedFile != null) {
+                                viewModel.installDownloadedUpdate()
+                            } else {
+                                viewModel.downloadUpdate()
+                            }
+                        },
+                    ) {
+                        Text(
+                            text = if (updateState.downloadedFile != null) "安装" else "立即更新",
+                            color = MiuixTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                MiuixTextButton(
+                    enabled = !updateState.downloading,
+                    onClick = { showUpdateDialog = false },
+                ) {
+                    Text(if (info != null) "稍后" else "关闭")
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun UpdateBanner(
+    info: UpdateInfo,
+    downloading: Boolean,
+    progress: Int,
+    onOpen: () -> Unit,
+) {
+    MiuixCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+        padding = PaddingValues(12.dp),
+        onClick = onOpen,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MiuixIconBadge(icon = Icons.Rounded.Refresh, size = 36.dp, gradient = true)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = "发现新版本 v${info.versionName}",
+                    style = MiuixTheme.textStyles.headline1,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (downloading) "正在下载 $progress%" else "点击查看并更新",
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                )
+            }
+            Text(
+                text = "更新",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold,
+            )
         }
     }
 }
@@ -842,6 +996,7 @@ private fun MoreScreen(
     viewModel: AppViewModel,
     baseUrl: String,
     onOpenModule: (String) -> Unit,
+    onOpenUpdate: () -> Unit,
     onOpenTerminal: () -> Unit,
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
@@ -931,6 +1086,16 @@ private fun MoreScreen(
                             .height(1.dp)
                             .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.7f))
                     )
+                    IconActionRow(Icons.Rounded.Refresh, "检查更新", "当前版本 v${viewModel.appVersionName()}") {
+                        onOpenUpdate()
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 66.dp, end = 12.dp)
+                            .height(1.dp)
+                            .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.7f))
+                    )
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                         Text("面板地址", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                         Spacer(Modifier.height(4.dp))
@@ -953,7 +1118,7 @@ private fun MoreScreen(
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = "PanelPilot 1.0.0 · 独立开源项目，与 1Panel 官方无关",
+                text = "PanelPilot ${viewModel.appVersionName()} · 独立开源项目，与 1Panel 官方无关",
                 style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant.copy(alpha = 0.7f)),
                 modifier = Modifier.fillMaxWidth(),
             )
