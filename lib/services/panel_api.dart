@@ -222,6 +222,28 @@ class PanelApi {
     });
   }
 
+  Future<void> updateSshCert({
+    required int id,
+    required String name,
+    required String passPhrase,
+    required String privateKey,
+    required String publicKey,
+    required String description,
+  }) async {
+    String encode(String value) =>
+        value.isEmpty ? '' : base64Encode(utf8.encode(value));
+    await post('/api/v2/hosts/ssh/cert/update', {
+      'id': id,
+      'name': name,
+      'mode': 'input',
+      'encryptionMode': '',
+      'passPhrase': encode(passPhrase),
+      'privateKey': encode(privateKey),
+      'publicKey': encode(publicKey),
+      'description': description,
+    });
+  }
+
   Future<void> deleteSshCerts(List<int> ids, {bool forceDelete = false}) async {
     await post('/api/v2/hosts/ssh/cert/delete', {
       'ids': ids,
@@ -254,6 +276,19 @@ class PanelApi {
 
   Future<void> cleanSshLogs() async {
     await post('/api/v2/hosts/ssh/log/clean', <String, dynamic>{});
+  }
+
+  Future<String> exportSshLogs({
+    String info = '',
+    String status = 'All',
+  }) async {
+    final data = await post('/api/v2/hosts/ssh/log/export', {
+      'page': 1,
+      'pageSize': 1000,
+      'info': info,
+      'Status': status,
+    });
+    return data?.toString() ?? '';
   }
 
   Future<SshInfo> loadSshInfo() async {

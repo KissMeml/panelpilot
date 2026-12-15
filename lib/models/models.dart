@@ -188,6 +188,9 @@ class SshCertItem {
   final String encryptionMode;
   final String description;
   final String createdAt;
+  final String passPhrase;
+  final String privateKey;
+  final String publicKey;
 
   const SshCertItem({
     required this.id,
@@ -195,6 +198,9 @@ class SshCertItem {
     required this.encryptionMode,
     required this.description,
     required this.createdAt,
+    required this.passPhrase,
+    required this.privateKey,
+    required this.publicKey,
   });
 
   factory SshCertItem.fromJson(Map<String, dynamic> json) {
@@ -204,6 +210,9 @@ class SshCertItem {
       encryptionMode: json['encryptionMode']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
       createdAt: json['createdAt']?.toString() ?? '',
+      passPhrase: json['passPhrase']?.toString() ?? '',
+      privateKey: json['privateKey']?.toString() ?? '',
+      publicKey: json['publicKey']?.toString() ?? '',
     );
   }
 }

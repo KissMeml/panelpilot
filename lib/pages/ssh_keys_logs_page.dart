@@ -1,4 +1,8 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
@@ -282,6 +286,144 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
     }
   }
 
+  String _decode(String value) {
+    if (value.isEmpty) return '';
+    try {
+      return utf8.decode(base64Decode(value));
+    } catch (_) {
+      return value;
+    }
+  }
+
+  Future<void> _editCert(SshCertItem cert) async {
+    final nameController = TextEditingController(text: cert.name);
+    final privateController =
+        TextEditingController(text: _decode(cert.privateKey));
+    final publicController =
+        TextEditingController(text: _decode(cert.publicKey));
+    var pass = _decode(cert.passPhrase);
+    if (pass == '<UN-SET>') pass = '';
+    final passController = TextEditingController(text: pass);
+    final descController = TextEditingController(text: cert.description);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('编辑密钥 · ${cert.name}'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: '名称',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: privateController,
+                  maxLines: 4,
+                  minLines: 3,
+                  style:
+                      const TextStyle(fontFamily: 'monospace', fontSize: 11),
+                  decoration: const InputDecoration(
+                    labelText: '私钥',
+                    alignLabelWithHint: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: publicController,
+                  maxLines: 3,
+                  minLines: 2,
+                  style:
+                      const TextStyle(fontFamily: 'monospace', fontSize: 11),
+                  decoration: const InputDecoration(
+                    labelText: '公钥',
+                    alignLabelWithHint: true,
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: passController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: '私钥口令（可选）',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: descController,
+                  decoration: const InputDecoration(
+                    labelText: '备注（可选）',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+    final name = nameController.text.trim();
+    final privateKey = privateController.text.trim();
+    final publicKey = publicController.text.trim();
+    final passPhrase = passController.text;
+    final description = descController.text.trim();
+    nameController.dispose();
+    privateController.dispose();
+    publicController.dispose();
+    passController.dispose();
+    descController.dispose();
+    if (saved != true || !mounted) return;
+    if (name.isEmpty || privateKey.isEmpty || publicKey.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('名称、私钥和公钥不能为空')),
+      );
+      return;
+    }
+    setState(() => _operating = true);
+    try {
+      final api = context.read<AppState>().api!;
+      await api.updateSshCert(
+        id: cert.id,
+        name: name,
+        passPhrase: passPhrase,
+        privateKey: privateKey,
+        publicKey: publicKey,
+        description: description,
+      );
+      if (!mounted) return;
+      setState(() => _operating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('密钥已更新')),
+      );
+      _loadCerts();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _operating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('保存失败：$e')),
+      );
+    }
+  }
+
   Future<void> _deleteCert(SshCertItem cert) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -313,6 +455,48 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
       setState(() => _operating = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('删除失败：$e')),
+      );
+    }
+  }
+
+  Future<void> _exportLogs() async {
+    setState(() => _operating = true);
+    try {
+      final api = context.read<AppState>().api!;
+      final remotePath = await api.exportSshLogs(
+        info: _logKeyword,
+        status: _logStatus,
+      );
+      if (remotePath.isEmpty) {
+        throw Exception('没有可导出的日志');
+      }
+      final fileName = remotePath.split('/').last;
+      final tempDir = await getTemporaryDirectory();
+      final tempPath = '${tempDir.path}/$fileName';
+      await api.downloadFile(remotePath, tempPath);
+      var savedName = fileName;
+      try {
+        const channel = MethodChannel('com.panelpilot/downloads');
+        final saved = await channel.invokeMapMethod<String, dynamic>(
+          'saveToDownloads',
+          {
+            'tempPath': tempPath,
+            'fileName': fileName,
+            'mimeType': 'text/csv',
+          },
+        );
+        savedName = saved?['name']?.toString() ?? fileName;
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() => _operating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('日志已导出到 Download/$savedName')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _operating = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('导出失败：$e')),
       );
     }
   }
@@ -475,13 +659,24 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                                           cert.createdAt,
                                       ].join(' · '),
                                     ),
-                                    trailing: IconButton(
-                                      tooltip: '删除',
-                                      icon:
-                                          const Icon(Icons.delete_outline),
-                                      onPressed: _operating
-                                          ? null
-                                          : () => _deleteCert(cert),
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        IconButton(
+                                          tooltip: '编辑',
+                                          icon: const Icon(Icons.edit_outlined),
+                                          onPressed: _operating
+                                              ? null
+                                              : () => _editCert(cert),
+                                        ),
+                                        IconButton(
+                                          tooltip: '删除',
+                                          icon: const Icon(Icons.delete_outline),
+                                          onPressed: _operating
+                                              ? null
+                                              : () => _deleteCert(cert),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 );
@@ -519,6 +714,11 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                 tooltip: '刷新',
                 onPressed: _loadingLogs ? null : _loadLogs,
                 icon: const Icon(Icons.refresh),
+              ),
+              IconButton(
+                tooltip: '导出日志',
+                onPressed: _operating ? null : _exportLogs,
+                icon: const Icon(Icons.file_download_outlined),
               ),
               IconButton(
                 tooltip: '清理日志',
