@@ -4,6 +4,7 @@ import 'app_store_page.dart';
 import 'cronjobs_page.dart';
 import 'databases_page.dart';
 import 'firewall_page.dart';
+import 'monitor_page.dart';
 import 'settings_page.dart';
 import 'terminal_page.dart';
 
@@ -46,6 +47,20 @@ class MorePage extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const DatabasesPage(),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.show_chart),
+                title: const Text('系统监控'),
+                subtitle: const Text('CPU、内存、网络、磁盘 I/O 曲线'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const MonitorPage(),
                     ),
                   );
                 },

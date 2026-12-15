@@ -153,6 +153,59 @@ class PanelApi {
         .toList();
   }
 
+  Future<List<MonitorPoint>> loadMonitor({
+    required DateTime start,
+    required DateTime end,
+  }) async {
+    final data = await post('/api/v2/hosts/monitor/search', {
+      'param': 'all',
+      'io': '',
+      'network': '',
+      'startTime': start.toUtc().toIso8601String(),
+      'endTime': end.toUtc().toIso8601String(),
+    });
+    if (data is! List) return const [];
+    final buckets = <int, _MonitorAccumulator>{};
+    for (final entry in data) {
+      if (entry is! Map) continue;
+      final param = entry['param']?.toString() ?? '';
+      final dates = entry['date'];
+      final values = entry['value'];
+      if (dates is! List || values is! List) continue;
+      final count = dates.length < values.length ? dates.length : values.length;
+      for (var i = 0; i < count; i++) {
+        final time = DateTime.tryParse(dates[i].toString());
+        final value = values[i];
+        if (time == null || value is! Map) continue;
+        final acc = buckets.putIfAbsent(
+          time.millisecondsSinceEpoch,
+          () => _MonitorAccumulator(time),
+        );
+        double num_(dynamic v) => (v is num) ? v.toDouble() : 0;
+        switch (param) {
+          case 'base':
+            acc.cpu = num_(value['cpu']);
+            acc.memory = num_(value['memory']);
+            acc.load1 = num_(value['cpuLoad1']);
+            acc.load5 = num_(value['cpuLoad5']);
+            acc.load15 = num_(value['cpuLoad15']);
+            break;
+          case 'io':
+            acc.ioRead += num_(value['read']);
+            acc.ioWrite += num_(value['write']);
+            break;
+          case 'network':
+            acc.netUp += num_(value['up']);
+            acc.netDown += num_(value['down']);
+            break;
+        }
+      }
+    }
+    final points = buckets.values.map((acc) => acc.toPoint()).toList()
+      ..sort((a, b) => a.time.compareTo(b.time));
+    return points;
+  }
+
   Future<FirewallBaseData> loadFirewallBase() async {
     final data = await post('/api/v2/hosts/firewall/base', {'name': 'system'});
     if (data is Map) {
@@ -834,4 +887,32 @@ class PanelApi {
     }
     return const [];
   }
+}
+
+class _MonitorAccumulator {
+  final DateTime time;
+  double cpu = 0;
+  double memory = 0;
+  double load1 = 0;
+  double load5 = 0;
+  double load15 = 0;
+  double netUp = 0;
+  double netDown = 0;
+  double ioRead = 0;
+  double ioWrite = 0;
+
+  _MonitorAccumulator(this.time);
+
+  MonitorPoint toPoint() => MonitorPoint(
+        time: time,
+        cpu: cpu,
+        memory: memory,
+        load1: load1,
+        load5: load5,
+        load15: load15,
+        netUp: netUp,
+        netDown: netDown,
+        ioRead: ioRead,
+        ioWrite: ioWrite,
+      );
 }

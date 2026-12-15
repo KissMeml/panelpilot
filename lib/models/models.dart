@@ -182,6 +182,32 @@ class DiskData {
   }
 }
 
+class MonitorPoint {
+  final DateTime time;
+  final double cpu;
+  final double memory;
+  final double load1;
+  final double load5;
+  final double load15;
+  final double netUp;
+  final double netDown;
+  final double ioRead;
+  final double ioWrite;
+
+  const MonitorPoint({
+    required this.time,
+    required this.cpu,
+    required this.memory,
+    required this.load1,
+    required this.load5,
+    required this.load15,
+    required this.netUp,
+    required this.netDown,
+    required this.ioRead,
+    required this.ioWrite,
+  });
+}
+
 class FirewallBaseData {
   final String name;
   final String backend;
