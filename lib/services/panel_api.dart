@@ -153,6 +153,60 @@ class PanelApi {
         .toList();
   }
 
+  Future<UserAccount> loadCurrentUser() async {
+    final data = await get('/api/v2/core/auth/current');
+    if (data is Map) {
+      return UserAccount.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw PanelApiException('用户信息格式异常');
+  }
+
+  Future<void> updateCurrentUser({
+    required String name,
+    String? newPassword,
+    String? oldPassword,
+  }) async {
+    final body = <String, dynamic>{'name': name};
+    if (newPassword != null && newPassword.isNotEmpty) {
+      body['password'] = newPassword;
+      body['oldPassword'] = oldPassword ?? '';
+    }
+    await post('/api/v2/core/auth/current/update', body);
+  }
+
+  Future<List<GroupItem>> loadGroups(String type) async {
+    final data = await post('/api/v2/core/groups/search', {'type': type});
+    if (data is List) {
+      return data
+          .whereType<Map>()
+          .map((e) => GroupItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<void> createGroup({required String name, required String type}) async {
+    await post('/api/v2/core/groups', {'name': name, 'type': type});
+  }
+
+  Future<void> updateGroup({
+    required int id,
+    required String name,
+    required String type,
+    required bool isDefault,
+  }) async {
+    await post('/api/v2/core/groups/update', {
+      'id': id,
+      'name': name,
+      'type': type,
+      'isDefault': isDefault,
+    });
+  }
+
+  Future<void> deleteGroup(int id) async {
+    await post('/api/v2/core/groups/del', {'id': id});
+  }
+
   Future<List<MonitorPoint>> loadMonitor({
     required DateTime start,
     required DateTime end,

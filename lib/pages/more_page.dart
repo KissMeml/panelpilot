@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'account_page.dart';
 import 'app_store_page.dart';
 import 'cronjobs_page.dart';
 import 'databases_page.dart';
@@ -115,6 +116,20 @@ class MorePage extends StatelessWidget {
           margin: EdgeInsets.zero,
           child: Column(
             children: [
+              ListTile(
+                leading: const Icon(Icons.people_outline),
+                title: const Text('用户与权限'),
+                subtitle: const Text('当前账号、密码与资源分组'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AccountPage(),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.settings_outlined),
                 title: const Text('设置'),

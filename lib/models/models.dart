@@ -182,6 +182,56 @@ class DiskData {
   }
 }
 
+class UserAccount {
+  final String name;
+  final String role;
+  final String mfaStatus;
+  final String authSource;
+  final int apiKeyValidityTime;
+
+  const UserAccount({
+    required this.name,
+    required this.role,
+    required this.mfaStatus,
+    required this.authSource,
+    required this.apiKeyValidityTime,
+  });
+
+  factory UserAccount.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return UserAccount(
+      name: json['name']?.toString() ?? '',
+      role: json['role']?.toString() ?? '',
+      mfaStatus: json['mfaStatus']?.toString() ?? '',
+      authSource: json['authSource']?.toString() ?? '',
+      apiKeyValidityTime: i(json['apiKeyValidityTime']),
+    );
+  }
+}
+
+class GroupItem {
+  final int id;
+  final String name;
+  final String type;
+  final bool isDefault;
+
+  const GroupItem({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.isDefault,
+  });
+
+  factory GroupItem.fromJson(Map<String, dynamic> json) {
+    return GroupItem(
+      id: (json['id'] is num) ? (json['id'] as num).toInt() : 0,
+      name: json['name']?.toString() ?? '',
+      type: json['type']?.toString() ?? '',
+      isDefault: json['isDefault'] == true,
+    );
+  }
+}
+
 class MonitorPoint {
   final DateTime time;
   final double cpu;
