@@ -66,7 +66,8 @@ class MiuixIconBadge extends StatelessWidget {
   }
 }
 
-/// Frosted glass surface used for hero panels, nav bars and floating headers.
+/// Solid MIUI X surface used for hero panels and floating header buttons.
+/// Liquid-glass blur is intentionally reserved for [MiuixBottomNav].
 class MiuixGlass extends StatelessWidget {
   final Widget child;
   final BorderRadiusGeometry? borderRadius;
@@ -92,62 +93,37 @@ class MiuixGlass extends StatelessWidget {
     final radius = shape == BoxShape.circle
         ? null
         : (borderRadius ?? BorderRadius.circular(28));
-    final surface = BoxDecoration(
-      shape: shape,
-      borderRadius: radius,
-      gradient: gradient ??
-          LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Colors.white.withValues(alpha: 0.86),
-              (tint ?? const Color(0xFFEDF5FF)).withValues(alpha: 0.62),
-            ],
+    final hasCustomGradient = gradient != null;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        shape: shape,
+        borderRadius: radius,
+        gradient: gradient ??
+            LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                Colors.white,
+                tint ?? const Color(0xFFEAF2FF),
+              ],
+            ),
+        border: Border.all(
+          color: hasCustomGradient
+              ? Colors.white.withValues(alpha: 0.38)
+              : const Color(0xFFE3EDFF),
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: MiuixColors.blue.withValues(alpha: 0.1),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
-      border: Border.all(
-        color: Colors.white.withValues(alpha: 0.92),
-        width: 1.2,
+        ],
       ),
-      boxShadow: [
-        BoxShadow(
-          color: MiuixColors.blue.withValues(alpha: 0.13),
-          blurRadius: 30,
-          offset: const Offset(0, 12),
-        ),
-      ],
+      child: child,
     );
-    // Backdrop blur must wrap the translucent surface, while the outer shadow
-    // stays outside the clip so it isn't cut off.
-    final BoxDecoration shadowDecoration = BoxDecoration(
-      borderRadius: radius,
-      boxShadow: surface.boxShadow,
-    );
-    final blurred = ClipRRect(
-      borderRadius: radius ?? BorderRadius.circular(0),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-        child: Container(
-          padding: padding,
-          decoration: BoxDecoration(
-            shape: shape,
-            borderRadius: radius,
-            gradient: surface.gradient,
-            border: surface.border,
-          ),
-          child: child,
-        ),
-      ),
-    );
-    if (shape == BoxShape.circle) {
-      return Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: surface.boxShadow,
-        ),
-        child: ClipOval(child: blurred),
-      );
-    }
-    return Container(decoration: shadowDecoration, child: blurred);
   }
 }
 
