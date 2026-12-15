@@ -1,5 +1,7 @@
 package com.panelpilot.android.ui.screens
 
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -61,25 +65,36 @@ fun TerminalScreen(
     var reconnectKey by remember { mutableIntStateOf(0) }
     var clientRef by remember { mutableStateOf<TerminalClient?>(null) }
     val scrollState = rememberScrollState()
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
     DisposableEffect(reconnectKey) {
+        var disposed = false
         val client = TerminalClient(
             api = api,
             path = path,
             query = query,
             onOutput = { chunk ->
-                rawOutput = (rawOutput + chunk).let {
-                    if (it.length > 200_000) it.takeLast(150_000) else it
+                mainHandler.post {
+                    if (!disposed) {
+                        rawOutput = (rawOutput + chunk).let {
+                            if (it.length > 200_000) it.takeLast(150_000) else it
+                        }
+                    }
                 }
             },
             onState = { s, msg ->
-                state = s
-                stateMessage = msg
+                mainHandler.post {
+                    if (!disposed) {
+                        state = s
+                        stateMessage = msg
+                    }
+                }
             },
         )
         clientRef = client
         client.connect()
         onDispose {
+            disposed = true
             client.close()
             if (clientRef === client) clientRef = null
         }
@@ -112,6 +127,8 @@ fun TerminalScreen(
             .fillMaxSize()
             .background(Color(0xFF141E30))
             .statusBarsPadding()
+            .navigationBarsPadding()
+            .imePadding()
     ) {
         Row(
             modifier = Modifier

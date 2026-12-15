@@ -1,7 +1,10 @@
 package com.panelpilot.android.ui.screens
 
+import android.Manifest
 import android.util.Base64
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -80,6 +84,7 @@ import com.panelpilot.android.data.createSshCert
 import com.panelpilot.android.data.deleteGroup
 import com.panelpilot.android.data.deleteHost
 import com.panelpilot.android.data.deleteSshCert
+import com.panelpilot.android.data.hasLegacyStoragePermission
 import com.panelpilot.android.data.installApp
 import com.panelpilot.android.data.loadAppByKey
 import com.panelpilot.android.data.loadAppDetail
@@ -151,6 +156,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
     var keyword by remember { mutableStateOf("") }
     var detailApp by remember { mutableStateOf<AppStoreItem?>(null) }
     var operating by remember { mutableStateOf(false) }
+    var deleteAppTarget by remember { mutableStateOf<AppInstalledItem?>(null) }
 
     fun loadStore() {
         loading = true
@@ -269,9 +275,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                                     })
                                 }
                                 ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, onClick = {
-                                    scope.launch {
-                                        try { api.operateInstalledApp(item.id, "delete"); loadInstalled() } catch (e: Exception) { error = e.message ?: "删除失败" }
-                                    }
+                                    deleteAppTarget = item
                                 })
                             }
                         }
@@ -286,6 +290,27 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
             detailApp = null
             loadStore()
         })
+    }
+
+    deleteAppTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteAppTarget = null },
+            title = { Text("删除应用") },
+            text = { Text("确定删除已安装应用「${target.appName.ifEmpty { target.name }}」吗？\n仅删除应用容器和配置，备份、数据库和镜像默认保留。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteAppTarget = null
+                    operating = true
+                    scope.launch {
+                        try { api.operateInstalledApp(target.id, "delete"); loadInstalled() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                        operating = false
+                    }
+                }) { Text("删除", color = MiuixColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { deleteAppTarget = null }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
     }
 }
 
@@ -541,6 +566,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
     var operating by remember { mutableStateOf(false) }
     var editTarget by remember { mutableStateOf<SupervisorProcessItem?>(null) }
     var showAdd by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<SupervisorProcessItem?>(null) }
     var logTarget by remember { mutableStateOf<SupervisorProcessItem?>(null) }
     var logFile by remember { mutableStateOf("out.log") }
     var logContent by remember { mutableStateOf("") }
@@ -667,9 +693,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                                     }
                                 })
                                 ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, onClick = {
-                                    scope.launch {
-                                        try { api.operateSupervisorProcess("delete", item.name); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
-                                    }
+                                    deleteTarget = item
                                 })
                             }
                         }
@@ -742,7 +766,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
 
     configTarget?.let { target ->
         var text by remember(target.name, processConfigText) { mutableStateOf(processConfigText) }
-        var err by remember { mutableStateOf<String?>(null) }
+        var err by remember(target.name) { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { configTarget = null },
             title = { Text("进程配置 · ${target.name}") },
@@ -768,6 +792,25 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                 }) { Text("保存") }
             },
             dismissButton = { TextButton(onClick = { configTarget = null }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("删除进程") },
+            text = { Text("确定删除 Supervisor 进程「${target.name}」吗？") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteTarget = null
+                    scope.launch {
+                        try { api.operateSupervisorProcess("delete", target.name); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                    }
+                }) { Text("删除", color = MiuixColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -851,6 +894,8 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
     var rootDialog by remember { mutableStateOf(false) }
     var certDialog by remember { mutableStateOf(false) }
     var editCert by remember { mutableStateOf<SshCertItem?>(null) }
+    var deleteCert by remember { mutableStateOf<SshCertItem?>(null) }
+    var confirmClean by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var logStatus by remember { mutableStateOf("All") }
     val context = LocalContext.current
@@ -864,15 +909,37 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
     }
     fun loadCerts() {
         loading = true
+        error = null
         scope.launch {
             try { certs = api.loadSshCerts(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
         }
     }
     fun loadLogs() {
         loading = true
+        error = null
         scope.launch {
             try { logs = api.loadSshLogs(logStatus); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
         }
+    }
+
+    fun exportLogs() {
+        notice = null
+        error = null
+        scope.launch {
+            try {
+                val remote = api.exportSshLogs(logStatus)
+                if (remote.isEmpty()) throw Exception("没有可导出的日志")
+                val name = remote.substringAfterLast('/').substringBefore('?')
+                val saved = api.downloadFileToDownloads(context, remote, name, "text/csv")
+                notice = "日志已导出到 $saved"
+            } catch (e: Exception) { error = e.message ?: "导出失败" }
+        }
+    }
+
+    val exportPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) exportLogs() else error = "未授予存储权限，无法导出日志"
     }
 
     LaunchedEffect(tab, logStatus) {
@@ -995,9 +1062,9 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                             IconButton(onClick = { editCert = cert }) {
                                 Icon(Icons.Rounded.Edit, "编辑", tint = MiuixColors.InkSoft)
                             }
-                            IconButton(onClick = {
-                                scope.launch { try { api.deleteSshCert(cert.id); loadCerts() } catch (e: Exception) { error = e.message ?: "删除失败" } }
-                            }) { Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.Danger) }
+                            IconButton(onClick = { deleteCert = cert }) {
+                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.Danger)
+                            }
                         }
                     }
                 }
@@ -1018,24 +1085,19 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("共 ${logs.size} 条登录日志", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         ActionButton(text = "导出", icon = Icons.Rounded.FileDownload, outlined = true, onClick = {
-                            notice = null
-                            scope.launch {
-                                try {
-                                    val remote = api.exportSshLogs(logStatus)
-                                    if (remote.isEmpty()) throw Exception("没有可导出的日志")
-                                    val name = remote.substringAfterLast('/')
-                                    val saved = api.downloadFileToDownloads(context, remote, name, "text/csv")
-                                    notice = "日志已导出到 $saved"
-                                } catch (e: Exception) { error = e.message ?: "导出失败" }
+                            if (!hasLegacyStoragePermission(context)) {
+                                exportPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            } else {
+                                exportLogs()
                             }
                         })
                         ActionButton(text = "清理", outlined = true, danger = true, onClick = {
-                            scope.launch { try { api.cleanSshLogs(); loadLogs() } catch (e: Exception) { error = e.message ?: "清理失败" } }
+                            confirmClean = true
                         })
                     }
                 }
                 if (logs.isEmpty()) item { EmptyCard("暂无登录日志") }
-                items(logs, key = { it.date + it.address + it.user + it.status }) { log ->
+                itemsIndexed(logs) { _, log ->
                     val color = if (log.status == "Success") MiuixColors.Mint else MiuixColors.Danger
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Column {
@@ -1214,6 +1276,44 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
             shape = RoundedCornerShape(28.dp),
         )
     }
+
+    deleteCert?.let { cert ->
+        AlertDialog(
+            onDismissRequest = { deleteCert = null },
+            title = { Text("删除 SSH 密钥") },
+            text = { Text("确定删除密钥「${cert.name}」吗？") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteCert = null
+                    scope.launch {
+                        try { api.deleteSshCert(cert.id); loadCerts() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                    }
+                }) { Text("删除", color = MiuixColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { deleteCert = null }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+
+    if (confirmClean) {
+        AlertDialog(
+            onDismissRequest = { confirmClean = false },
+            title = { Text("清理登录日志") },
+            text = { Text("确定清理全部 SSH 登录日志吗？此操作不可恢复。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClean = false
+                    scope.launch {
+                        try { api.cleanSshLogs(); loadLogs() } catch (e: Exception) { error = e.message ?: "清理失败" }
+                    }
+                }) { Text("清理", color = MiuixColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClean = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
 }
 
 @Composable
@@ -1227,13 +1327,16 @@ fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var editDialog by remember { mutableStateOf(false) }
     var addGroupDialog by remember { mutableStateOf(false) }
+    var deleteGroupTarget by remember { mutableStateOf<GroupItem?>(null) }
 
     fun loadUser() {
         loading = true
+        error = null
         scope.launch { try { user = api.loadCurrentUser(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false } }
     }
     fun loadGroups() {
         loading = true
+        error = null
         scope.launch { try { groups = api.loadGroups(groupType); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false } }
     }
 
@@ -1302,9 +1405,9 @@ fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
                                 Text(group.name, style = MaterialTheme.typography.titleSmall)
                                 if (group.isDefault) Text("默认分组", style = MaterialTheme.typography.bodySmall, color = MiuixColors.Blue)
                             }
-                            IconButton(onClick = {
-                                scope.launch { try { api.deleteGroup(group.id); loadGroups() } catch (e: Exception) { error = e.message ?: "删除失败" } }
-                            }) { Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.Danger) }
+                            IconButton(onClick = { deleteGroupTarget = group }) {
+                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.Danger)
+                            }
                         }
                     }
                 }
@@ -1361,6 +1464,25 @@ fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
                 }) { Text("创建") }
             },
             dismissButton = { TextButton(onClick = { addGroupDialog = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+
+    deleteGroupTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteGroupTarget = null },
+            title = { Text("删除分组") },
+            text = { Text("确定删除分组「${target.name}」吗？") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteGroupTarget = null
+                    scope.launch {
+                        try { api.deleteGroup(target.id); loadGroups() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                    }
+                }) { Text("删除", color = MiuixColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { deleteGroupTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )

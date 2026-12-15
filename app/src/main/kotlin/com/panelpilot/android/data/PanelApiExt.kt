@@ -21,18 +21,24 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
-private fun JsonObject.s(key: String): String = this[key]?.jsonPrimitive?.contentOrNull ?: ""
-private fun JsonObject.i(key: String): Int = this[key]?.jsonPrimitive?.intOrNull ?: 0
-private fun JsonObject.l(key: String): Long = this[key]?.jsonPrimitive?.longOrNull ?: 0L
-private fun JsonObject.d(key: String): Double = this[key]?.jsonPrimitive?.doubleOrNull ?: 0.0
-private fun JsonObject.b(key: String): Boolean = this[key]?.jsonPrimitive?.booleanOrNull ?: false
+private fun JsonObject.s(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull ?: ""
+private fun JsonObject.i(key: String): Int = (this[key] as? JsonPrimitive)?.intOrNull ?: 0
+private fun JsonObject.l(key: String): Long = (this[key] as? JsonPrimitive)?.longOrNull ?: 0L
+private fun JsonObject.d(key: String): Double = (this[key] as? JsonPrimitive)?.doubleOrNull ?: 0.0
+private fun JsonObject.b(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false
 private fun JsonObject.o(key: String): JsonObject? = this[key] as? JsonObject
 private fun JsonObject.arr(key: String): List<JsonObject> =
     (this[key] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
 private fun JsonObject.strList(key: String): List<String> =
-    (this[key] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull } ?: emptyList()
+    (this[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
 private fun JsonObject.items(): List<JsonObject> = arr("items")
 private val apiJson = Json { ignoreUnknownKeys = true; isLenient = true }
+private val secureRandom = java.security.SecureRandom()
+
+fun randomPassword(length: Int = 16): String {
+    val chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    return (1..length).map { chars[secureRandom.nextInt(chars.length)] }.joinToString("")
+}
 
 private fun b64(value: String): String =
     Base64.encodeToString(value.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
@@ -43,11 +49,28 @@ private fun isoUtc(millis: Long): String {
     return fmt.format(Date(millis))
 }
 
+private val isoDateRegex = Regex("""^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$""")
+
 private fun parseUtcDate(text: String): Long? {
-    val normalized = text.substringBefore('.').substringBefore('Z')
-    val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+    val match = isoDateRegex.matchEntire(text.trim()) ?: return null
+    val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
     fmt.timeZone = TimeZone.getTimeZone("UTC")
-    return try { fmt.parse(normalized)?.time } catch (_: Exception) { null }
+    val base = try {
+        fmt.parse("${match.groupValues[1]} ${match.groupValues[2]}")?.time
+    } catch (_: Exception) {
+        null
+    } ?: return null
+    val zone = match.groupValues[3]
+    val offsetMs = if (zone.isEmpty() || zone == "Z") {
+        0L
+    } else {
+        val sign = if (zone.startsWith("-")) -1 else 1
+        val digits = zone.substring(1).replace(":", "")
+        val hours = digits.take(2).toIntOrNull() ?: 0
+        val minutes = digits.drop(2).toIntOrNull() ?: 0
+        sign * (hours * 60 + minutes) * 60_000L
+    }
+    return base - offsetMs
 }
 
 // Websites
@@ -242,20 +265,34 @@ suspend fun PanelApi.loadCronjobs(info: String = ""): List<CronjobItem> {
         CronjobItem(
             it.i("id"), it.s("name"), it.s("type"), it.s("spec"), it.s("status"),
             it.s("script"), it.s("lastRecordStatus"), it.s("lastRecordTime"),
+            raw = it.toString(),
         )
     }
 }
 
 suspend fun PanelApi.saveCronjob(
-    id: Int? = null, name: String, spec: String, script: String, type: String = "shell",
+    id: Int? = null, name: String, spec: String, script: String, type: String = "shell", originalRaw: String = "",
 ) {
-    val body = buildJsonObject {
-        if (id != null) put("id", id)
-        put("name", name); put("type", type); put("groupID", 0); put("specCustom", false); put("spec", spec)
-        put("executor", "bash"); put("scriptMode", "custom"); put("script", script)
-        put("command", ""); put("containerName", ""); put("user", "")
-        put("retainCopies", 1); put("retryTimes", 0); put("timeout", 3600); put("ignoreErr", false)
-        put("compressType", ""); put("secret", ""); put("args", ""); put("alertCount", 0); put("alertTriggerMode", "")
+    val original = originalRaw.takeIf { it.isNotEmpty() }
+        ?.let { runCatching { apiJson.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+        ?.takeIf { id != null }
+    val body = if (original != null) {
+        buildJsonObject {
+            original.forEach { (key, value) -> put(key, value) }
+            put("id", id ?: original.i("id"))
+            put("name", name)
+            put("spec", spec)
+            if (type == "shell") put("script", script)
+        }
+    } else {
+        buildJsonObject {
+            if (id != null) put("id", id)
+            put("name", name); put("type", type); put("groupID", 0); put("specCustom", false); put("spec", spec)
+            put("executor", "bash"); put("scriptMode", "custom"); put("script", script)
+            put("command", ""); put("containerName", ""); put("user", "")
+            put("retainCopies", 1); put("retryTimes", 0); put("timeout", 3600); put("ignoreErr", false)
+            put("compressType", ""); put("secret", ""); put("args", ""); put("alertCount", 0); put("alertTriggerMode", "")
+        }
     }
     post(if (id == null) "/api/v2/cronjobs" else "/api/v2/cronjobs/update", body)
 }
@@ -685,7 +722,10 @@ suspend fun PanelApi.loadCurrentUser(): UserAccount {
 suspend fun PanelApi.updateCurrentUser(name: String, newPassword: String = "", oldPassword: String = "") {
     post("/api/v2/core/auth/current/update", buildJsonObject {
         put("name", name)
-        if (newPassword.isNotEmpty()) { put("password", newPassword); put("oldPassword", oldPassword) }
+        if (newPassword.isNotEmpty()) {
+            put("password", b64(newPassword))
+            put("oldPassword", b64(oldPassword))
+        }
     })
 }
 
@@ -742,14 +782,13 @@ suspend fun PanelApi.loadAppDetail(appId: Int, version: String, type: String): A
     val data = get("/api/v2/apps/detail/$appId/$version/$type").jsonObject
     val params = mutableMapOf<String, String>()
     val formFields = data.o("params")?.arr("formFields") ?: emptyList()
-    val chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
     for (field in formFields) {
         val envKey = field.s("envKey")
         if (envKey.isEmpty()) continue
         var value = field.s("default")
         if (value.isEmpty()) {
             when (field.s("type")) {
-                "password" -> value = (1..16).map { chars.random() }.joinToString("")
+                "password" -> value = randomPassword(16)
                 "select", "service" -> value = field.arr("values").firstOrNull()?.s("value") ?: ""
             }
         }

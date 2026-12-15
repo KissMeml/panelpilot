@@ -93,6 +93,7 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
     var keyword by remember { mutableStateOf("") }
     var showPull by remember { mutableStateOf(false) }
     var operating by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<ImageItem?>(null) }
 
     fun load() {
         loading = true
@@ -149,13 +150,9 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
                                 Text(listOf(fmtBytes(image.size), image.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                             }
                             if (image.isUsed) MiuixPill("使用中", MiuixColors.Mint)
-                            IconButton(onClick = {
-                                operating = true
-                                scope.launch {
-                                    try { api.removeImage(image); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
-                                    operating = false
-                                }
-                            }) { Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.Danger, modifier = Modifier.size(20.dp)) }
+                            IconButton(onClick = { deleteTarget = image }) {
+                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.Danger, modifier = Modifier.size(20.dp))
+                            }
                         }
                     }
                 }
@@ -182,6 +179,27 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
                 }) { Text("拉取") }
             },
             dismissButton = { TextButton(onClick = { showPull = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("删除镜像") },
+            text = { Text("确定删除镜像「${target.displayName}」吗？") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteTarget = null
+                    operating = true
+                    scope.launch {
+                        try { api.removeImage(target); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                        operating = false
+                    }
+                }) { Text("删除", color = MiuixColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -349,6 +367,7 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
 
     fun load() {
         loading = true
+        error = null
         scope.launch {
             try { items = api.loadNodeModules(runtime.id); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
         }
@@ -440,6 +459,7 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
 
     fun load() {
         loading = true
+        error = null
         scope.launch {
             try { data = api.loadPhpExtensions(runtime.id); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
         }

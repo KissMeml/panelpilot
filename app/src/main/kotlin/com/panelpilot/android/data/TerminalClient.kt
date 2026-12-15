@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -38,11 +39,11 @@ class TerminalClient(
         .pingInterval(30, TimeUnit.SECONDS)
         .build()
 
-    private var socket: WebSocket? = null
-    private var sessionId: String? = null
-    private var manuallyClosed = false
-    private var revalidating = false
-    private var reconnecting = false
+    @Volatile private var socket: WebSocket? = null
+    @Volatile private var sessionId: String? = null
+    @Volatile private var manuallyClosed = false
+    @Volatile private var revalidating = false
+    @Volatile private var reconnecting = false
     private var reconnectAttempts = 0
     private var heartbeatJob: Job? = null
     private var reconnectJob: Job? = null
@@ -67,6 +68,10 @@ class TerminalClient(
         }.build()
         socket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (webSocket !== socket) {
+                    webSocket.close(1000, "stale")
+                    return
+                }
                 if (manuallyClosed) {
                     webSocket.close(1000, "closed")
                     return
@@ -76,6 +81,7 @@ class TerminalClient(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                if (webSocket !== socket) return
                 try {
                     val msg = json.parseToJsonElement(text) as? JsonObject ?: return
                     when (msg["type"]?.jsonPrimitive?.contentOrNull) {
@@ -106,15 +112,18 @@ class TerminalClient(
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                if (webSocket !== socket) return
+                // Only answer the close frame here; handleClose runs once in onClosed.
                 webSocket.close(1000, null)
-                handleClose(code, reason)
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (webSocket !== socket) return
                 handleClose(code, reason)
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (webSocket !== socket) return
                 if (manuallyClosed) return
                 stopHeartbeat()
                 scheduleReconnect("连接失败：${t.message ?: "网络错误"}")
@@ -145,7 +154,12 @@ class TerminalClient(
             }
             4410 -> {
                 revalidating = true
-                if (!manuallyClosed && !sessionId.isNullOrEmpty()) open()
+                if (!manuallyClosed && !sessionId.isNullOrEmpty()) {
+                    open()
+                } else {
+                    revalidating = false
+                    onState(TerminalState.EXPIRED, reason.ifEmpty { "会话已失效" })
+                }
             }
             else -> scheduleReconnect(reason.ifEmpty { "连接已断开" })
         }
@@ -218,11 +232,18 @@ class TerminalClient(
         stopHeartbeat()
         reconnectJob?.cancel()
         sessionId = null
+        val current = socket
+        socket = null
         try {
-            socket?.close(1000, "closed by user")
+            current?.close(1000, "closed by user")
         } catch (_: Exception) {
         }
-        socket = null
+        scope.cancel()
+        try {
+            client.dispatcher.executorService.shutdown()
+            client.connectionPool.evictAll()
+        } catch (_: Exception) {
+        }
     }
 
     companion object {

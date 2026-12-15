@@ -1,7 +1,9 @@
 package com.panelpilot.android.data
 
 import java.io.IOException
+import java.io.InputStream
 import java.net.SocketTimeoutException
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -21,11 +23,23 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
+import okio.source
+
+data class UploadPart(
+    val name: String,
+    val mimeType: String,
+    val size: Long,
+    val open: () -> InputStream?,
+)
 
 class PanelApi(val config: PanelConfig) {
     private val json = Json {
@@ -175,21 +189,36 @@ class PanelApi(val config: PanelConfig) {
     fun webSocketUrl(path: String, query: Map<String, String> = emptyMap()): String {
         val base = "${config.wsBaseUrl}$path"
         if (query.isEmpty()) return base
-        val params = query.entries.joinToString("&") { "${it.key}=${it.value}" }
+        val params = query.entries.joinToString("&") {
+            val key = URLEncoder.encode(it.key, "UTF-8")
+            val value = URLEncoder.encode(it.value, "UTF-8")
+            "$key=$value"
+        }
         return "$base?$params"
     }
 
-    suspend fun uploadFiles(targetDir: String, files: List<Pair<String, ByteArray>>): JsonElement =
+    suspend fun uploadFiles(
+        targetDir: String,
+        files: List<UploadPart>,
+        overwrite: Boolean = false,
+    ): JsonElement =
         withContext(Dispatchers.IO) {
             try {
                 val builder = MultipartBody.Builder().setType(MultipartBody.FORM)
                 builder.addFormDataPart("path", targetDir)
-                builder.addFormDataPart("overwrite", "true")
-                files.forEach { (name, bytes) ->
-                    builder.addFormDataPart(
-                        "file", name,
-                        bytes.toRequestBody("application/octet-stream".toMediaType()),
-                    )
+                builder.addFormDataPart("overwrite", overwrite.toString())
+                files.forEach { part ->
+                    val body = object : RequestBody() {
+                        override fun contentType(): MediaType? = part.mimeType.toMediaTypeOrNull()
+                        override fun contentLength(): Long = part.size
+                        override fun writeTo(sink: BufferedSink) {
+                            val stream = part.open() ?: throw IOException("无法读取 ${part.name}")
+                            stream.use { input ->
+                                sink.writeAll(input.source())
+                            }
+                        }
+                    }
+                    builder.addFormDataPart("file", part.name, body)
                 }
                 val request = Request.Builder()
                     .url(buildUrl("/api/v2/files/upload"))

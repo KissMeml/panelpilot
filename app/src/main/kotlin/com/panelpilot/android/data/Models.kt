@@ -236,6 +236,7 @@ data class CronjobItem(
     val script: String,
     val lastRecordStatus: String,
     val lastRecordTime: String,
+    val raw: String = "",
 ) {
     val isEnabled: Boolean get() = status == "Enable"
     val typeLabel: String

@@ -35,7 +35,7 @@ PanelPilot 的原生 Android 版本，使用 Kotlin + Jetpack Compose 编写，�
 ## 技术栈
 
 - Kotlin + Jetpack Compose（Material 3）
-- OkHttp 5 + kotlinx.serialization
+- OkHttp 4.12 + kotlinx.serialization
 - DataStore Preferences
 - ViewModel + StateFlow
 

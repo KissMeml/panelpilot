@@ -80,6 +80,7 @@ import com.panelpilot.android.data.loadFirewallBase
 import com.panelpilot.android.data.loadFirewallRules
 import com.panelpilot.android.data.loadLocalBackupDir
 import com.panelpilot.android.data.operateFirewall
+import com.panelpilot.android.data.randomPassword
 import com.panelpilot.android.data.runCronjobOnce
 import com.panelpilot.android.data.saveCronjob
 import com.panelpilot.android.data.setCronjobStatus
@@ -309,6 +310,7 @@ private fun CronjobEditDialog(
                             spec = spec.trim(),
                             script = if (isShell) script else (item?.script ?: ""),
                             type = item?.type ?: "shell",
+                            originalRaw = item?.raw ?: "",
                         )
                         onSaved()
                     } catch (e: Exception) {
@@ -337,6 +339,7 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
 
     fun load() {
         loading = true
+        error = null
         scope.launch {
             try { records = api.loadCronjobRecords(job.id); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
         }
@@ -513,7 +516,7 @@ fun DatabasesScreen(api: PanelApi, onBack: () -> Unit) {
 
     if (showCreate && selected != null) {
         var name by remember { mutableStateOf("") }
-        var password by remember { mutableStateOf((1..16).map { "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".random() }.joinToString("")) }
+        var password by remember { mutableStateOf(randomPassword(16)) }
         var err by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { showCreate = false },
@@ -545,7 +548,7 @@ fun DatabasesScreen(api: PanelApi, onBack: () -> Unit) {
     }
 
     passwordTarget?.let { target ->
-        var password by remember { mutableStateOf((1..16).map { "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".random() }.joinToString("")) }
+        var password by remember { mutableStateOf(randomPassword(16)) }
         AlertDialog(
             onDismissRequest = { passwordTarget = null },
             title = { Text("修改 ${target.name} 的密码") },
@@ -821,6 +824,7 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
 
     fun loadAccounts() {
         loading = true
+        error = null
         scope.launch {
             try {
                 accounts = api.loadBackupAccounts()

@@ -1,5 +1,6 @@
 package com.panelpilot.android.ui.screens
 
+import android.Manifest
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -68,10 +70,12 @@ import androidx.compose.ui.unit.sp
 import com.panelpilot.android.data.FileEntry
 import com.panelpilot.android.data.PanelApi
 import com.panelpilot.android.data.RecycleBinItem
+import com.panelpilot.android.data.UploadPart
 import com.panelpilot.android.data.clearRecycleBin
 import com.panelpilot.android.data.createFile
 import com.panelpilot.android.data.deleteFile
 import com.panelpilot.android.data.downloadFileToDownloads
+import com.panelpilot.android.data.hasLegacyStoragePermission
 import com.panelpilot.android.data.loadFileContent
 import com.panelpilot.android.data.loadFiles
 import com.panelpilot.android.data.loadRecycleBin
@@ -86,7 +90,9 @@ import com.panelpilot.android.ui.components.MiuixLoadingView
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
 import com.panelpilot.android.ui.theme.MiuixColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private fun fileIcon(entry: FileEntry): ImageVector {
     if (entry.isDir) return Icons.Rounded.Folder
@@ -114,15 +120,19 @@ fun FilesScreen(api: PanelApi) {
     var actionLoading by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
+    val loadToken = remember { intArrayOf(0) }
     fun load(target: String = path, search: String = keyword) {
+        val token = ++loadToken[0]
         loading = true
         error = null
         scope.launch {
             try {
                 val listing = api.loadFiles(target, search)
+                if (token != loadToken[0]) return@launch
                 items = listing.items.sortedWith(compareBy<FileEntry> { !it.isDir }.thenBy { it.name.lowercase() })
                 loading = false
             } catch (e: Exception) {
+                if (token != loadToken[0]) return@launch
                 error = e.message ?: "加载失败"
                 loading = false
             }
@@ -131,20 +141,52 @@ fun FilesScreen(api: PanelApi) {
 
     LaunchedEffect(Unit) { load() }
 
+    fun startDownload(entry: FileEntry) {
+        actionLoading = true
+        notice = null
+        scope.launch {
+            try {
+                val saved = api.downloadFileToDownloads(
+                    context, entry.path, entry.name, mimeFor(entry.name)
+                )
+                notice = "已保存到 $saved"
+            } catch (e: Exception) {
+                error = e.message ?: "下载失败"
+            }
+            actionLoading = false
+        }
+    }
+
+    var pendingDownload by remember { mutableStateOf<FileEntry?>(null) }
+    val storagePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val target = pendingDownload
+        pendingDownload = null
+        if (target != null) {
+            if (granted) startDownload(target) else error = "未授予存储权限，无法保存到 Download 目录"
+        }
+    }
+
     val uploadLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.GetMultipleContents()
     ) { uris ->
         if (uris.isNotEmpty()) {
             actionLoading = true
             notice = null
+            error = null
             scope.launch {
                 try {
-                    val files = uris.map { uri ->
-                        val name = queryDisplayName(context, uri)
-                        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
-                        name to bytes
+                    val files = withContext(Dispatchers.IO) {
+                        uris.map { uri ->
+                            val name = queryDisplayName(context, uri)
+                            val size = queryDisplaySize(context, uri)
+                            UploadPart(name, mimeFor(name), size) {
+                                context.contentResolver.openInputStream(uri)
+                            }
+                        }
                     }
-                    api.uploadFiles(path, files)
+                    api.uploadFiles(path, files, overwrite = false)
                     notice = "已上传 ${files.size} 个文件到 $path"
                     actionLoading = false
                     load()
@@ -278,17 +320,11 @@ fun FilesScreen(api: PanelApi) {
                                 }
                                 if (!entry.isDir) {
                                     IconButton(onClick = {
-                                        actionLoading = true
-                                        scope.launch {
-                                            try {
-                                                val saved = api.downloadFileToDownloads(
-                                                    context, entry.path, entry.name, mimeFor(entry.name)
-                                                )
-                                                notice = "已保存到 $saved"
-                                            } catch (e: Exception) {
-                                                error = e.message ?: "下载失败"
-                                            }
-                                            actionLoading = false
+                                        if (!hasLegacyStoragePermission(context)) {
+                                            pendingDownload = entry
+                                            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                                        } else {
+                                            startDownload(entry)
                                         }
                                     }) {
                                         Icon(Icons.Rounded.Download, contentDescription = "下载", tint = MiuixColors.Blue, modifier = Modifier.size(18.dp))
@@ -414,6 +450,7 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
     var content by remember { mutableStateOf("") }
     var original by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
+    var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
@@ -423,6 +460,8 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
             val file = api.loadFileContent(entry.path)
             content = file.content
             original = file.content
+            loaded = true
+            error = null
             loading = false
         } catch (e: Exception) {
             error = e.message ?: "无法以文本方式打开"
@@ -469,19 +508,25 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         when {
             loading -> MiuixLoadingView("正在打开文件…")
-            error != null -> MiuixErrorView(error ?: "无法打开")
-            else -> MiuixCard(modifier = Modifier.fillMaxSize(), padding = PaddingValues(10.dp)) {
-                MiuixTextField(
-                    value = content,
-                    onValueChange = { content = it },
-                    modifier = Modifier.fillMaxSize(),
-                    singleLine = false,
-                    minLines = 12,
-                    textStyle = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 12.sp,
-                    ),
-                )
+            !loaded -> MiuixErrorView(error ?: "无法打开")
+            else -> Column(Modifier.fillMaxSize()) {
+                error?.let {
+                    ErrorBanner(it)
+                    Spacer(Modifier.height(8.dp))
+                }
+                MiuixCard(modifier = Modifier.fillMaxSize(), padding = PaddingValues(10.dp)) {
+                    MiuixTextField(
+                        value = content,
+                        onValueChange = { content = it },
+                        modifier = Modifier.fillMaxSize(),
+                        singleLine = false,
+                        minLines = 12,
+                        textStyle = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 12.sp,
+                        ),
+                    )
+                }
             }
         }
     }
@@ -498,6 +543,7 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
 
     fun load() {
         loading = true
+        error = null
         scope.launch {
             try {
                 status = api.loadRecycleStatus()
@@ -546,7 +592,7 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
             ) {
                 error?.let { item { ErrorBanner(it) } }
                 if (items.isEmpty()) item { EmptyCard("回收站为空") }
-                items(items, key = { it.rName + it.name }) { entry ->
+                itemsIndexed(items) { _, entry ->
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             MiuixIconBadge(
@@ -622,6 +668,22 @@ private fun queryDisplayName(context: Context, uri: Uri): String {
         name = uri.lastPathSegment?.substringAfterLast('/') ?: name
     }
     return name
+}
+
+private fun queryDisplaySize(context: Context, uri: Uri): Long {
+    try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.SIZE)
+                if (index >= 0 && !cursor.isNull(index)) {
+                    val size = cursor.getLong(index)
+                    if (size >= 0) return size
+                }
+            }
+        }
+    } catch (_: Exception) {
+    }
+    return -1L
 }
 
 private fun mimeFor(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
