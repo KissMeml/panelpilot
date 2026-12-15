@@ -4,6 +4,18 @@ PanelPilot 的原生 Android 版本，使用 Kotlin + Jetpack Compose 编写，�
 
 > **声明**：本项目是独立的第三方开源项目，与 FIT2CLOUD 飞致云及 1Panel 官方无任何关联，不包含 1Panel 的源代码、前端资源、Logo 或商标素材。
 
+## 界面预览
+
+| 概览 | 网站 | 容器 |
+| --- | --- | --- |
+| ![概览](docs/screenshots/02_overview.png) | ![网站](docs/screenshots/03_websites.png) | ![容器](docs/screenshots/05_containers.png) |
+
+| 文件 | 系统监控 | 防火墙 |
+| --- | --- | --- |
+| ![文件](docs/screenshots/06_files.png) | ![系统监控](docs/screenshots/08_monitor.png) | ![防火墙](docs/screenshots/09_firewall.png) |
+
+更多截图见 [docs/screenshots](docs/screenshots)。
+
 ## 已实现功能
 
 - 面板配置：面板地址 + API Key，使用 DataStore 本地保存，保存前自动测试连接
