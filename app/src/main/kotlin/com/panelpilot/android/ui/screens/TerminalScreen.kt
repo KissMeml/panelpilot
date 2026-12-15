@@ -3,6 +3,9 @@ package com.panelpilot.android.ui.screens
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Refresh
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
@@ -132,8 +136,8 @@ fun TerminalScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 8.dp),
+                .height(58.dp)
+                .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
@@ -144,20 +148,28 @@ fun TerminalScreen(
                     text = title,
                     color = Color.White,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = stateLabel,
-                    color = stateColor,
-                    fontSize = 11.sp,
-                )
-            }
-            if (state == TerminalState.CONNECTED) {
-                MiuixPill("已连接", MiuixTheme.colorScheme.primary)
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(if (stateColor == MiuixTheme.colorScheme.error) Color(0xFFFF6B6B) else stateColor)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                    Text(
+                        text = stateLabel,
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 11.sp,
+                    )
+                }
             }
             IconButton(onClick = { reconnectKey++ }) {
-                Text("重连", color = Color.White, fontSize = 12.sp)
+                Icon(Icons.Rounded.Refresh, contentDescription = "重新连接", tint = Color.White.copy(alpha = 0.8f))
             }
         }
         MiuixCard(
@@ -184,18 +196,16 @@ fun TerminalScreen(
                     ActionButton(text = "重新连接", onClick = { reconnectKey++ })
                 }
             } else {
-                val display = TerminalClient.stripAnsi(rawOutput)
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .verticalScroll(scrollState)
                 ) {
-                    Text(
-                        text = display.ifEmpty { "等待终端输出…" },
+                    AnsiLogText(
+                        text = rawOutput.ifEmpty { "等待终端输出…" },
                         color = Color(0xFFE6E6E6),
                         fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        fontFamily = FontFamily.Monospace,
+                        lineHeight = 19.sp,
                     )
                 }
             }
@@ -203,17 +213,18 @@ fun TerminalScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf("Ctrl+C" to "\u0003", "Tab" to "\t", "Esc" to "\u001b", "↑" to "\u001b[A", "↓" to "\u001b[B").forEach { (label, data) ->
                 MiuixCard(
-                    padding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    padding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
                     radius = 10.dp,
-                    color = Color(0xFF333333),
+                    color = Color(0xFF1E252F),
                     onClick = { clientRef?.sendInput(data) },
                 ) {
-                    Text(label, color = Colors.white70, fontSize = 11.sp)
+                    Text(label, color = Colors.white70, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }

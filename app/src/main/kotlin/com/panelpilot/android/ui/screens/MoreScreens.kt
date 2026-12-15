@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Terminal
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
@@ -181,10 +184,43 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
             ChipRow(listOf("store" to "应用商店", "installed" to "已安装"), tab) { tab = it }
             if (tab == "store") {
                 Spacer(Modifier.height(8.dp))
-                MiuixTextField(value = keyword, onValueChange = { keyword = it }, placeholder = "搜索应用名称")
+                MiuixTextField(
+                    value = keyword,
+                    onValueChange = { keyword = it },
+                    placeholder = "搜索应用名称",
+                    trailingIcon = if (keyword.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { keyword = "" }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Clear,
+                                    contentDescription = "清空搜索",
+                                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val summary = if (tab == "store") {
+                    val count = apps.count { keyword.isBlank() || it.name.contains(keyword, true) || it.description.contains(keyword, true) }
+                    "共 $count 个应用"
+                } else {
+                    "共 ${installed.size} 个 · 可更新 ${installed.count { it.canUpdate }}"
+                }
+                Text(
+                    text = summary,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                if (operating) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         when {
             loading && (if (tab == "store") apps.isEmpty() else installed.isEmpty()) -> MiuixLoadingView("正在加载应用…")
             error != null && (if (tab == "store") apps.isEmpty() else installed.isEmpty()) -> MiuixErrorView(error ?: "加载失败", onRetry = { if (tab == "store") loadStore() else loadInstalled() })
@@ -196,23 +232,45 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     error?.let { item { ErrorBanner(it) } }
-                    if (filtered.isEmpty()) item { EmptyCard("没有找到应用") }
+                    if (filtered.isEmpty()) item { EmptyCard(if (apps.isEmpty()) "还没有应用" else "没有找到匹配的应用") }
                     items(filtered, key = { it.id }) { app ->
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp), onClick = { detailApp = app }) {
-                            Row(verticalAlignment = Alignment.Top) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
                                 MiuixIconBadge(icon = Icons.Rounded.Apps, size = 42.dp, gradient = app.installed)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(app.name, style = MiuixTheme.textStyles.headline1, modifier = Modifier.weight(1f))
+                                        Text(
+                                            text = app.name,
+                                            style = MiuixTheme.textStyles.headline1,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
                                         if (app.installed) MiuixPill("已安装", MiuixTheme.colorScheme.primary)
                                     }
                                     Spacer(Modifier.height(3.dp))
                                     Text(app.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     if (app.tags.isNotEmpty()) {
-                                        Text(app.tags.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = MiuixTheme.colorScheme.primary)
+                                        Spacer(Modifier.height(6.dp))
+                                        Row(
+                                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        ) {
+                                            app.tags.take(4).forEach { tag ->
+                                                MiuixPill(tag, MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                                            }
+                                        }
                                     }
                                 }
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                    modifier = Modifier.size(20.dp),
+                                )
                             }
                         }
                     }
@@ -235,24 +293,37 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                MiuixIconBadge(icon = Icons.Rounded.Apps, size = 40.dp)
+                                Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(item.appName.ifEmpty { item.name }, style = MiuixTheme.textStyles.headline1)
+                                    Text(
+                                        text = item.appName.ifEmpty { item.name },
+                                        style = MiuixTheme.textStyles.headline1,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Spacer(Modifier.height(2.dp))
                                     Text(
                                         listOf("实例 ${item.name}", if (item.version.isNotEmpty()) "v${item.version}" else "", if (item.httpPort > 0) "端口 ${item.httpPort}" else "").filter { it.isNotEmpty() }.joinToString(" · "),
                                         style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
+                                    if (item.canUpdate) {
+                                        Spacer(Modifier.height(5.dp))
+                                        MiuixPill("有可用更新", MiuixTheme.colorScheme.primary)
+                                    }
                                 }
+                                Spacer(Modifier.width(8.dp))
                                 MiuixPill(item.status, color)
-                            }
-                            if (item.canUpdate) {
-                                Text("有可用更新", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = MiuixTheme.colorScheme.primary)
                             }
                             Spacer(Modifier.height(8.dp))
                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 ActionButton(
                                     text = if (item.isRunning) "停止" else "启动",
                                     icon = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                                    outlined = true, enabled = !operating,
+                                    outlined = item.isRunning, enabled = !operating,
                                     onClick = {
                                         operating = true
                                         scope.launch {
@@ -349,8 +420,29 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
                     error != null -> ErrorBanner(error ?: "")
                     detail != null -> {
                         val d = detail!!
-                        Text("版本 ${d.version}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                        if (d.image.isNotEmpty()) Text("镜像 ${d.image}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            MiuixPill("版本 ${d.version}", MiuixTheme.colorScheme.primary)
+                            if (app.installed) MiuixPill("已安装", MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                        }
+                        if (d.image.isNotEmpty()) {
+                            Spacer(Modifier.height(8.dp))
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                color = MiuixTheme.colorScheme.secondaryContainer,
+                            ) {
+                                Text(
+                                    text = d.image,
+                                    style = MiuixTheme.textStyles.footnote2.copy(
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(8.dp))
                         Text("使用版本默认参数安装，空密码会自动生成。", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                     }
