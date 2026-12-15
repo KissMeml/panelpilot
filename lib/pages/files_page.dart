@@ -1,4 +1,9 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../models/models.dart';
@@ -19,6 +24,7 @@ class _FilesPageState extends State<FilesPage> {
   List<FileEntry> _items = const [];
   String? _error;
   bool _loading = true;
+  bool _uploading = false;
   final _searchController = TextEditingController();
 
   @override
@@ -216,6 +222,81 @@ class _FilesPageState extends State<FilesPage> {
     return result;
   }
 
+  Future<void> _upload() async {
+    final files = await FilePicker.pickFiles();
+    if (files.isEmpty || !mounted) return;
+    setState(() => _uploading = true);
+    try {
+      final api = context.read<AppState>().api!;
+      final paths = <String>[];
+      final tempDir = await getTemporaryDirectory();
+      for (final file in files) {
+        if (file.path != null && file.path!.isNotEmpty) {
+          paths.add(file.path!);
+        } else {
+          final tempFile = File('${tempDir.path}/${file.name}');
+          await tempFile.writeAsBytes(await file.xFile.readAsBytes());
+          paths.add(tempFile.path);
+        }
+      }
+      if (paths.isEmpty) {
+        throw Exception('没有可上传的文件');
+      }
+      await api.uploadFiles(paths, _path);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已上传 ${paths.length} 个文件到 $_path')),
+      );
+      _load();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('上传失败：$e')),
+      );
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
+  Future<void> _download(FileEntry entry) async {
+    final api = context.read<AppState>().api!;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        content: Row(
+          children: [
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            const SizedBox(width: 16),
+            Expanded(child: Text('正在下载 ${entry.name}…')),
+          ],
+        ),
+      ),
+    );
+    try {
+      final dir = await getTemporaryDirectory();
+      final savePath = '${dir.path}/${entry.name}';
+      await api.downloadFile(entry.path, savePath);
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      await OpenFilex.open(savePath);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已下载到：$savePath')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('下载失败：$e')),
+      );
+    }
+  }
+
   Future<void> _openFile(FileEntry entry) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -293,6 +374,21 @@ class _FilesPageState extends State<FilesPage> {
                 onPressed: _load,
                 icon: const Icon(Icons.refresh),
               ),
+              if (_uploading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              else
+                IconButton(
+                  tooltip: '上传文件',
+                  onPressed: _upload,
+                  icon: const Icon(Icons.upload_file),
+                ),
               PopupMenuButton<String>(
                 tooltip: '新建',
                 icon: const Icon(Icons.add),
@@ -389,18 +485,29 @@ class _FilesPageState extends State<FilesPage> {
                                   trailing: PopupMenuButton<String>(
                                     icon: const Icon(Icons.more_vert, size: 20),
                                     onSelected: (value) {
-                                      if (value == 'rename') {
-                                        _rename(entry);
-                                      } else {
-                                        _delete(entry);
+                                      switch (value) {
+                                        case 'download':
+                                          _download(entry);
+                                          break;
+                                        case 'rename':
+                                          _rename(entry);
+                                          break;
+                                        case 'delete':
+                                          _delete(entry);
+                                          break;
                                       }
                                     },
-                                    itemBuilder: (context) => const [
-                                      PopupMenuItem(
+                                    itemBuilder: (context) => [
+                                      if (!entry.isDir)
+                                        const PopupMenuItem(
+                                          value: 'download',
+                                          child: Text('下载'),
+                                        ),
+                                      const PopupMenuItem(
                                         value: 'rename',
                                         child: Text('重命名'),
                                       ),
-                                      PopupMenuItem(
+                                      const PopupMenuItem(
                                         value: 'delete',
                                         child: Text('删除'),
                                       ),

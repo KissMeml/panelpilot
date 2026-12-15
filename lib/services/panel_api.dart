@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
@@ -228,6 +229,50 @@ class PanelApi {
       'isDir': isDir,
       'forceDelete': false,
     });
+  }
+
+  Future<void> uploadFiles(List<String> filePaths, String targetDir) async {
+    if (filePaths.isEmpty) return;
+    final request = http.MultipartRequest(
+      'POST',
+      _uri('/api/v2/files/upload'),
+    );
+    request.headers.addAll(buildAuthHeaders());
+    request.fields['path'] = targetDir;
+    request.fields['overwrite'] = 'true';
+    for (final path in filePaths) {
+      request.files.add(await http.MultipartFile.fromPath('file', path));
+    }
+    final streamed = await request.send().timeout(const Duration(minutes: 10));
+    final response = await http.Response.fromStream(streamed);
+    _parse(response.statusCode, utf8.decode(response.bodyBytes));
+  }
+
+  Future<String> downloadFile(String remotePath, String savePath) async {
+    final request = http.Request(
+      'GET',
+      _uri('/api/v2/files/download', {'path': remotePath}),
+    );
+    request.headers.addAll(buildAuthHeaders());
+    final streamed = await _client.send(request).timeout(
+          const Duration(minutes: 10),
+        );
+    if (streamed.statusCode != 200) {
+      final body = await streamed.stream.bytesToString();
+      String message = '下载失败（HTTP ${streamed.statusCode}）';
+      try {
+        final decoded = jsonDecode(body);
+        if (decoded is Map && decoded['message'] != null) {
+          message = decoded['message'].toString();
+        }
+      } catch (_) {}
+      throw PanelApiException(message, code: streamed.statusCode);
+    }
+    final file = File(savePath);
+    await file.parent.create(recursive: true);
+    final sink = file.openWrite();
+    await streamed.stream.pipe(sink).timeout(const Duration(minutes: 10));
+    return savePath;
   }
 
   Future<List<WebsiteItem>> loadWebsites({
