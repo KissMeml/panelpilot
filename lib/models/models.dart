@@ -182,6 +182,117 @@ class DiskData {
   }
 }
 
+class SupervisorStatus {
+  final String status;
+  final String version;
+  final bool isExist;
+  final bool init;
+  final String msg;
+  final String configPath;
+
+  const SupervisorStatus({
+    required this.status,
+    required this.version,
+    required this.isExist,
+    required this.init,
+    required this.msg,
+    required this.configPath,
+  });
+
+  bool get isRunning => status.toLowerCase() == 'running';
+
+  factory SupervisorStatus.fromJson(Map<String, dynamic> json) {
+    return SupervisorStatus(
+      status: json['status']?.toString() ?? '',
+      version: json['version']?.toString() ?? '',
+      isExist: json['isExist'] == true,
+      init: json['init'] == true,
+      msg: json['msg']?.toString() ?? '',
+      configPath: json['configPath']?.toString() ?? '',
+    );
+  }
+}
+
+class SupervisorProcessStatus {
+  final String name;
+  final String status;
+  final String pid;
+  final String uptime;
+  final String msg;
+
+  const SupervisorProcessStatus({
+    required this.name,
+    required this.status,
+    required this.pid,
+    required this.uptime,
+    required this.msg,
+  });
+
+  factory SupervisorProcessStatus.fromJson(Map<String, dynamic> json) {
+    return SupervisorProcessStatus(
+      name: json['name']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      pid: json['PID']?.toString() ?? json['pid']?.toString() ?? '',
+      uptime: json['uptime']?.toString() ?? '',
+      msg: json['msg']?.toString() ?? '',
+    );
+  }
+}
+
+class SupervisorProcessItem {
+  final String name;
+  final String command;
+  final String user;
+  final String dir;
+  final String numprocs;
+  final String autoRestart;
+  final String autoStart;
+  final String environment;
+  final String msg;
+  final List<SupervisorProcessStatus> statuses;
+
+  const SupervisorProcessItem({
+    required this.name,
+    required this.command,
+    required this.user,
+    required this.dir,
+    required this.numprocs,
+    required this.autoRestart,
+    required this.autoStart,
+    required this.environment,
+    required this.msg,
+    required this.statuses,
+  });
+
+  bool get isRunning =>
+      statuses.isNotEmpty && statuses.every((s) => s.status == 'RUNNING');
+
+  factory SupervisorProcessItem.fromJson(Map<String, dynamic> json) {
+    final rawStatus = json['status'];
+    return SupervisorProcessItem(
+      name: json['name']?.toString() ?? '',
+      command: json['command']?.toString() ?? '',
+      user: json['user']?.toString() ?? '',
+      dir: json['dir']?.toString() ?? '',
+      numprocs: json['numprocs']?.toString() ?? '1',
+      autoRestart: json['autoRestart']?.toString() ?? 'true',
+      autoStart: json['autoStart']?.toString() ?? 'true',
+      environment: json['environment']?.toString() ?? '',
+      msg: json['msg']?.toString() ?? '',
+      statuses: rawStatus is List
+          ? rawStatus
+              .whereType<Map>()
+              .map(
+                (e) => SupervisorProcessStatus.fromJson(
+                  Map<String, dynamic>.from(e),
+                ),
+              )
+              .toList()
+          : const [],
+    );
+  }
+}
+
 class PhpSupportExtension {
   final String name;
   final String description;

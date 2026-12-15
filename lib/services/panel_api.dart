@@ -188,6 +188,68 @@ class PanelApi {
     });
   }
 
+  Future<SupervisorStatus> loadSupervisorStatus() async {
+    final data = await post('/api/v2/hosts/tool/status', {'type': 'supervisord'});
+    if (data is Map) {
+      return SupervisorStatus.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw PanelApiException('Supervisor 状态格式异常');
+  }
+
+  Future<void> operateSupervisor(String operate) async {
+    await post('/api/v2/hosts/tool/operate', {
+      'type': 'supervisord',
+      'operate': operate,
+    });
+  }
+
+  Future<List<SupervisorProcessItem>> loadSupervisorProcesses() async {
+    final data = await get('/api/v2/hosts/tool/supervisor/process');
+    if (data is List) {
+      return data
+          .whereType<Map>()
+          .map(
+            (e) => SupervisorProcessItem.fromJson(
+              Map<String, dynamic>.from(e),
+            ),
+          )
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<void> operateSupervisorProcess({
+    required String operate,
+    required String name,
+    String command = '',
+    String user = '',
+    String dir = '',
+    String numprocs = '1',
+    String autoRestart = 'true',
+    String autoStart = 'true',
+    String environment = '',
+  }) async {
+    await post('/api/v2/hosts/tool/supervisor/process', {
+      'operate': operate,
+      'name': name,
+      'command': command,
+      'user': user,
+      'dir': dir,
+      'numprocs': numprocs,
+      'autoRestart': autoRestart,
+      'autoStart': autoStart,
+      'environment': environment,
+    });
+  }
+
+  Future<String> loadSupervisorProcessFile(String name, String file) async {
+    final data = await post('/api/v2/hosts/tool/supervisor/process/file/get', {
+      'name': name,
+      'file': file,
+    });
+    return data?.toString() ?? '';
+  }
+
   Future<PhpExtensionsData> loadPhpExtensions(int runtimeId) async {
     final data = await get('/api/v2/runtimes/php/$runtimeId/extensions');
     if (data is Map) {
