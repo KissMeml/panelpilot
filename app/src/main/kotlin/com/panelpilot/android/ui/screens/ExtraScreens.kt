@@ -1,5 +1,7 @@
 package com.panelpilot.android.ui.screens
 
+import com.panelpilot.android.ui.components.MiuixDialog
+import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,12 +30,10 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -112,12 +112,12 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
     LaunchedEffect(Unit) { load() }
 
     Column(Modifier.fillMaxSize()) {
-        if (onBack != null && !embedded) {
-            Row(Modifier.padding(start = 8.dp, top = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, null, tint = MiuixColors.Ink) }
-                Text("容器镜像", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                ActionButton(text = "拉取", icon = Icons.Rounded.Download, onClick = { showPull = true })
-            }
+        if (!embedded) {
+            com.panelpilot.android.ui.components.MiuixTopBar(
+                title = "容器镜像",
+                onBack = onBack,
+                actions = { ActionButton(text = "拉取", icon = Icons.Rounded.Download, onClick = { showPull = true }) },
+            )
         } else {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("共 ${items.size} 个镜像", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
@@ -162,12 +162,12 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
 
     if (showPull) {
         var imageName by remember { mutableStateOf("") }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { showPull = false },
             title = { Text("拉取镜像") },
             text = { MiuixTextField(value = imageName, onValueChange = { imageName = it }, label = "镜像名称", placeholder = "例如 nginx:latest") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     if (imageName.trim().isNotEmpty()) {
                         showPull = false
                         operating = true
@@ -178,19 +178,19 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
                     }
                 }) { Text("拉取") }
             },
-            dismissButton = { TextButton(onClick = { showPull = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { showPull = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { deleteTarget = null },
             title = { Text("删除镜像") },
             text = { Text("确定删除镜像「${target.displayName}」吗？") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     deleteTarget = null
                     operating = true
                     scope.launch {
@@ -199,7 +199,7 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
                     }
                 }) { Text("删除", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -244,18 +244,22 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 8.dp, top = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, null, tint = MiuixColors.Ink) }
-            Text("运行环境", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            IconButton(onClick = {
-                operating = true
-                scope.launch {
-                    try { api.syncRuntimes(); load() } catch (e: Exception) { error = e.message ?: "同步失败" }
-                    operating = false
+        com.panelpilot.android.ui.components.MiuixTopBar(
+            title = "运行环境",
+            onBack = onBack,
+            actions = {
+                IconButton(onClick = {
+                    operating = true
+                    scope.launch {
+                        try { api.syncRuntimes(); load() } catch (e: Exception) { error = e.message ?: "同步失败" }
+                        operating = false
+                    }
+                }) { Icon(Icons.Rounded.Sync, "同步", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface) }
+                IconButton(onClick = { load() }) {
+                    Icon(Icons.Rounded.Refresh, "刷新", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface)
                 }
-            }) { Icon(Icons.Rounded.Sync, "同步", tint = MiuixColors.Ink) }
-            IconButton(onClick = { load() }) { Icon(Icons.Rounded.Refresh, "刷新", tint = MiuixColors.Ink) }
-        }
+            },
+        )
         Column(Modifier.padding(horizontal = 16.dp)) {
             ChipRow(
                 options = listOf("" to "全部", "php" to "PHP", "node" to "Node.js", "java" to "Java", "go" to "Go", "python" to "Python", "dotnet" to ".NET"),
@@ -337,19 +341,19 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { deleteTarget = null },
             title = { Text("删除运行环境") },
             text = { Text("确定删除「${target.name}」吗？\n会删除运行环境及其容器，代码目录和镜像默认保留。") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     deleteTarget = null
                     scope.launch {
                         try { api.deleteRuntime(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
                 }) { Text("删除", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -376,11 +380,11 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
     LaunchedEffect(Unit) { load() }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 8.dp, top = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, null, tint = MiuixColors.Ink) }
-            Text("Node 模块 · ${runtime.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            ActionButton(text = "安装", onClick = { showInstall = true })
-        }
+        com.panelpilot.android.ui.components.MiuixTopBar(
+            title = "Node 模块 · ${runtime.name}",
+            onBack = onBack,
+            actions = { ActionButton(text = "安装", onClick = { showInstall = true }) },
+        )
         Spacer(Modifier.height(8.dp))
         when {
             loading && items.isEmpty() -> MiuixLoadingView()
@@ -400,12 +404,12 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
                                 if (module.version.isNotEmpty()) Text(module.version, style = MaterialTheme.typography.bodySmall, color = MiuixColors.Blue)
                                 if (module.description.isNotEmpty()) Text(module.description, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                             }
-                            TextButton(onClick = {
+                            MiuixTextButton(onClick = {
                                 scope.launch {
                                     try { api.operateNodeModule(runtime.id, "update", module.name); load() } catch (e: Exception) { error = e.message ?: "更新失败" }
                                 }
                             }) { Text("更新") }
-                            TextButton(onClick = {
+                            MiuixTextButton(onClick = {
                                 scope.launch {
                                     try { api.operateNodeModule(runtime.id, "uninstall", module.name); load() } catch (e: Exception) { error = e.message ?: "卸载失败" }
                                 }
@@ -420,7 +424,7 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
     if (showInstall) {
         var name by remember { mutableStateOf("") }
         var pkgManager by remember { mutableStateOf("npm") }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { showInstall = false },
             title = { Text("安装 Node 模块") },
             text = {
@@ -431,7 +435,7 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     if (name.trim().isNotEmpty()) {
                         showInstall = false
                         operating = true
@@ -442,7 +446,7 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
                     }
                 }) { Text("安装") }
             },
-            dismissButton = { TextButton(onClick = { showInstall = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { showInstall = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -468,11 +472,15 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
     LaunchedEffect(Unit) { load() }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 8.dp, top = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, null, tint = MiuixColors.Ink) }
-            Text("PHP 扩展 · ${runtime.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconButton(onClick = { load() }) { Icon(Icons.Rounded.Refresh, "刷新", tint = MiuixColors.Ink) }
-        }
+        com.panelpilot.android.ui.components.MiuixTopBar(
+            title = "PHP 扩展 · ${runtime.name}",
+            onBack = onBack,
+            actions = {
+                IconButton(onClick = { load() }) {
+                    Icon(Icons.Rounded.Refresh, "刷新", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface)
+                }
+            },
+        )
         Spacer(Modifier.height(6.dp))
         when {
             loading && data == null -> MiuixLoadingView()
@@ -568,17 +576,25 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, null, tint = MiuixColors.Ink) }
-            Text("系统监控", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            IconButton(onClick = { load() }) { Icon(Icons.Rounded.Refresh, "刷新", tint = MiuixColors.Ink) }
-        }
-        Spacer(Modifier.height(6.dp))
+    Column(Modifier.fillMaxSize()) {
+        com.panelpilot.android.ui.components.MiuixTopBar(
+            title = "系统监控",
+            onBack = onBack,
+            actions = {
+                IconButton(onClick = { load() }) {
+                    Icon(
+                        Icons.Rounded.Refresh,
+                        "刷新",
+                        tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface,
+                    )
+                }
+            },
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+        ) {
         ChipRow(ranges.mapIndexed { i, r -> i.toString() to r.second }, rangeIndex.toString()) { rangeIndex = it.toInt() }
         Spacer(Modifier.height(12.dp))
         when {
@@ -633,6 +649,7 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
                     )
                 }
             }
+        }
         }
     }
 }

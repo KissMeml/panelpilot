@@ -1,5 +1,7 @@
 package com.panelpilot.android.ui.screens
 
+import com.panelpilot.android.ui.components.MiuixDialog
+import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,16 +47,17 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Widgets
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
+import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -123,77 +126,71 @@ fun HomeScreen(viewModel: AppViewModel) {
         }
         val module = openModule
         if (module != null) {
-            when (module) {
-                "images" -> ImagesScreen(api, onBack = { openModule = null })
-                "apps" -> AppStoreScreen(api, onBack = { openModule = null })
-                "databases" -> DatabasesScreen(api, onBack = { openModule = null })
-                "monitor" -> MonitorScreen(api, onBack = { openModule = null })
-                "runtimes" -> RuntimesScreen(api, onBack = { openModule = null })
-                "supervisor" -> SupervisorScreen(api, onBack = { openModule = null })
-                "cronjobs" -> CronjobsScreen(api, onBack = { openModule = null })
-                "backups" -> BackupsScreen(api, onBack = { openModule = null })
-                "firewall" -> FirewallScreen(api, onBack = { openModule = null })
-                "ssh" -> SshConfigScreen(api, onBack = { openModule = null })
-                "hosts" -> HostsScreen(
-                    api = api,
-                    onBack = { openModule = null },
-                    openTerminal = { host ->
-                        terminalRoute = TerminalRoute(
-                            title = "${host.name} · SSH",
-                            path = "/api/v2/hosts/terminal/ssh",
-                            query = mapOf("id" to host.id.toString()),
-                        )
-                    },
-                )
-                "account" -> AccountScreen(api, onBack = { openModule = null })
-                else -> openModule = null
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+            ) {
+                when (module) {
+                    "images" -> ImagesScreen(api, onBack = { openModule = null })
+                    "apps" -> AppStoreScreen(api, onBack = { openModule = null })
+                    "databases" -> DatabasesScreen(api, onBack = { openModule = null })
+                    "monitor" -> MonitorScreen(api, onBack = { openModule = null })
+                    "runtimes" -> RuntimesScreen(api, onBack = { openModule = null })
+                    "supervisor" -> SupervisorScreen(api, onBack = { openModule = null })
+                    "cronjobs" -> CronjobsScreen(api, onBack = { openModule = null })
+                    "backups" -> BackupsScreen(api, onBack = { openModule = null })
+                    "firewall" -> FirewallScreen(api, onBack = { openModule = null })
+                    "ssh" -> SshConfigScreen(api, onBack = { openModule = null })
+                    "hosts" -> HostsScreen(
+                        api = api,
+                        onBack = { openModule = null },
+                        openTerminal = { host ->
+                            terminalRoute = TerminalRoute(
+                                title = "${host.name} · SSH",
+                                path = "/api/v2/hosts/terminal/ssh",
+                                query = mapOf("id" to host.id.toString()),
+                            )
+                        },
+                    )
+                    "account" -> AccountScreen(api, onBack = { openModule = null })
+                    else -> openModule = null
+                }
             }
             return
         }
     }
 
     Scaffold(
-        containerColor = Color.Transparent,
+        containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .height(64.dp)
-                    .padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = titles[selectedTab],
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                MiuixGlassButton(
-                    icon = Icons.Rounded.Refresh,
-                    onClick = {
-                        when (selectedTab) {
-                            0 -> viewModel.loadDashboard()
-                            2 -> viewModel.loadContainers()
-                            else -> Unit
+            TopAppBar(
+                title = titles[selectedTab],
+                actions = {
+                    IconButton(
+                        onClick = {
+                            when (selectedTab) {
+                                0 -> viewModel.loadDashboard()
+                                2 -> viewModel.loadContainers()
+                                else -> Unit
+                            }
                         }
-                    },
-                    contentDescription = "刷新",
-                )
-            }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "刷新",
+                            tint = MiuixTheme.colorScheme.onSurface,
+                        )
+                    }
+                },
+            )
         },
         bottomBar = {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-            ) {
-                MiuixGlassBottomBar(
-                    items = navItems,
-                    selectedIndex = selectedTab,
-                    onSelected = { selectedTab = it },
-                )
-            }
+            MiuixGlassBottomBar(
+                items = navItems,
+                selectedIndex = selectedTab,
+                onSelected = { selectedTab = it },
+            )
         },
     ) { innerPadding ->
         Box(
@@ -514,21 +511,12 @@ private fun StatCard(
                 )
                 if (progress != null) {
                     Spacer(Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(7.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(MiuixColors.SecondaryVariant)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(progress.coerceIn(0.0, 1.0).toFloat())
-                                .height(7.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(accent)
-                        )
-                    }
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        progress = progress.coerceIn(0.0, 1.0).toFloat(),
+                        height = 7.dp,
+                        colors = ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = accent),
+                    )
                 }
             }
         }
@@ -624,23 +612,14 @@ private fun DiskRow(disk: DiskData) {
             )
         }
         Spacer(Modifier.height(8.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MiuixColors.SecondaryVariant)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth((disk.usedPercent / 100.0).coerceIn(0.0, 1.0).toFloat())
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        if (danger) MiuixColors.Danger else MiuixColors.Blue
-                    )
-            )
-        }
+        LinearProgressIndicator(
+            modifier = Modifier.fillMaxWidth(),
+            progress = (disk.usedPercent / 100.0).coerceIn(0.0, 1.0).toFloat(),
+            height = 8.dp,
+            colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                foregroundColor = if (danger) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
+            ),
+        )
         Spacer(Modifier.height(6.dp))
         Text(
             text = "${formatBytes(disk.used)} / ${formatBytes(disk.total)}",
@@ -829,12 +808,10 @@ private fun ContainerCard(
                     onClick = onStartStop,
                     enabled = !operating,
                     modifier = Modifier.height(36.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
-                    shape = RoundedCornerShape(999.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MiuixColors.Blue,
-                        contentColor = Color.White,
-                    ),
+                    cornerRadius = 16.dp,
+                    minHeight = 36.dp,
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                    insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 ) {
                     Icon(
                         imageVector = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
@@ -844,12 +821,14 @@ private fun ContainerCard(
                     Spacer(Modifier.width(4.dp))
                     Text(if (item.isRunning) "停止" else "启动", fontSize = 12.5.sp)
                 }
-                OutlinedButton(
+                Button(
                     onClick = onRestart,
                     enabled = !operating,
                     modifier = Modifier.height(36.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp),
-                    shape = RoundedCornerShape(999.dp),
+                    cornerRadius = 16.dp,
+                    minHeight = 36.dp,
+                    colors = ButtonDefaults.buttonColors(),
+                    insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.RestartAlt,
@@ -968,11 +947,15 @@ private fun MoreScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(baseUrl, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                         Spacer(Modifier.height(12.dp))
-                        OutlinedButton(
+                        Button(
                             onClick = { showLogoutDialog = true },
                             modifier = Modifier.fillMaxWidth().height(44.dp),
-                            shape = RoundedCornerShape(999.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MiuixColors.Danger),
+                            cornerRadius = 16.dp,
+                            minHeight = 36.dp,
+                            colors = ButtonDefaults.buttonColors(
+                                color = MiuixTheme.colorScheme.errorContainer,
+                                contentColor = MiuixTheme.colorScheme.error,
+                            ),
                         ) {
                             Text("清除配置并退出")
                         }
@@ -989,17 +972,17 @@ private fun MoreScreen(
     }
 
     if (showLogoutDialog) {
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { showLogoutDialog = false },
             title = { Text("清除配置") },
             text = { Text("将删除本机保存的面板地址和 API Key，确定继续吗？") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     showLogoutDialog = false
                     viewModel.logout()
                 }) { Text("清除", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { showLogoutDialog = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { showLogoutDialog = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )

@@ -1,5 +1,7 @@
 package com.panelpilot.android.ui.screens
 
+import com.panelpilot.android.ui.components.MiuixDialog
+import com.panelpilot.android.ui.components.MiuixTextButton
 import android.Manifest
 import android.content.Context
 import android.net.Uri
@@ -44,12 +46,10 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -270,8 +270,8 @@ fun FilesScreen(api: PanelApi) {
                     text = "新建：",
                     style = MaterialTheme.typography.bodySmall,
                 )
-                TextButton(onClick = { createDir = true }) { Text("文件夹") }
-                TextButton(onClick = { createDir = false }) { Text("文件") }
+                MiuixTextButton(onClick = { createDir = true }) { Text("文件夹") }
+                MiuixTextButton(onClick = { createDir = false }) { Text("文件") }
                 Spacer(Modifier.weight(1f))
                 if (actionLoading) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
             }
@@ -391,12 +391,12 @@ fun FilesScreen(api: PanelApi) {
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { deleteTarget = null },
             title = { Text("删除") },
             text = { Text("确定删除「${target.name}」吗？${if (target.isDir) "\n文件夹内的内容会一起删除。" else ""}") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     deleteTarget = null
                     actionLoading = true
                     scope.launch {
@@ -411,7 +411,7 @@ fun FilesScreen(api: PanelApi) {
                     }
                 }) { Text("删除", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -427,18 +427,18 @@ private fun NameDialog(
     onConfirm: (String) -> Unit,
 ) {
     var value by remember { mutableStateOf(initial) }
-    AlertDialog(
+    MiuixDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             MiuixTextField(value = value, onValueChange = { value = it }, label = "名称")
         },
         confirmButton = {
-            TextButton(onClick = { if (value.trim().isNotEmpty()) onConfirm(value.trim()) }) {
+            MiuixTextButton(onClick = { if (value.trim().isNotEmpty()) onConfirm(value.trim()) }) {
                 Text(confirmText)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { MiuixTextButton(onClick = onDismiss) { Text("取消") } },
         containerColor = Color.White,
         shape = RoundedCornerShape(28.dp),
     )
@@ -570,7 +570,7 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
             }
             Text("回收站", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (items.isNotEmpty()) {
-                TextButton(onClick = { confirmClear = true }) {
+                MiuixTextButton(onClick = { confirmClear = true }) {
                     Text("清空", color = MiuixColors.Danger)
                 }
             }
@@ -628,12 +628,12 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
     }
 
     if (confirmClear) {
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text("清空回收站") },
             text = { Text("确定永久删除回收站里的所有文件吗？此操作不可恢复。") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     confirmClear = false
                     scope.launch {
                         try {
@@ -645,7 +645,7 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
                     }
                 }) { Text("清空", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { confirmClear = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )

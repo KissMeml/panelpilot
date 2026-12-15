@@ -1,5 +1,7 @@
 package com.panelpilot.android.ui.screens
 
+import com.panelpilot.android.ui.components.MiuixDialog
+import com.panelpilot.android.ui.components.MiuixTextButton
 import android.Manifest
 import android.util.Base64
 
@@ -40,13 +42,11 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SettingsSuggest
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Terminal
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.Switch
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -128,21 +128,22 @@ import kotlinx.serialization.json.jsonPrimitive
 
 @Composable
 private fun HeaderRow(title: String, onBack: (() -> Unit)?, onRefresh: (() -> Unit)? = null, action: (@Composable () -> Unit)? = null) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 8.dp, end = 8.dp, top = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, null, tint = MiuixColors.Ink) }
-        }
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        action?.invoke()
-        if (onRefresh != null) {
-            IconButton(onClick = onRefresh) { Icon(Icons.Rounded.Refresh, "刷新", tint = MiuixColors.Ink) }
-        }
-    }
+    com.panelpilot.android.ui.components.MiuixTopBar(
+        title = title,
+        onBack = onBack,
+        actions = {
+            action?.invoke()
+            if (onRefresh != null) {
+                IconButton(onClick = onRefresh) {
+                    Icon(
+                        Icons.Rounded.Refresh,
+                        "刷新",
+                        tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+        },
+    )
 }
 
 @Composable
@@ -293,12 +294,12 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
     }
 
     deleteAppTarget?.let { target ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { deleteAppTarget = null },
             title = { Text("删除应用") },
             text = { Text("确定删除已安装应用「${target.appName.ifEmpty { target.name }}」吗？\n仅删除应用容器和配置，备份、数据库和镜像默认保留。") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     deleteAppTarget = null
                     operating = true
                     scope.launch {
@@ -307,7 +308,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                     }
                 }) { Text("删除", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { deleteAppTarget = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { deleteAppTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -336,7 +337,7 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
         }
     }
 
-    AlertDialog(
+    MiuixDialog(
         onDismissRequest = onDismiss,
         title = { Text(app.name) },
         text = {
@@ -357,9 +358,9 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
             }
         },
         confirmButton = {
-            TextButton(enabled = detail != null && !loading, onClick = { showInstall = true }) { Text("安装") }
+            MiuixTextButton(enabled = detail != null && !loading, onClick = { showInstall = true }) { Text("安装") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+        dismissButton = { MiuixTextButton(onClick = onDismiss) { Text("关闭") } },
         containerColor = Color.White,
         shape = RoundedCornerShape(28.dp),
     )
@@ -368,7 +369,7 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
         var name by remember { mutableStateOf(app.key) }
         var installing by remember { mutableStateOf(false) }
         var installError by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { if (!installing) showInstall = false },
             title = { Text("安装 ${app.name}") },
             text = {
@@ -378,8 +379,8 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
                 }
             },
             confirmButton = {
-                TextButton(enabled = !installing, onClick = {
-                    if (name.trim().isEmpty()) { installError = "实例名称不能为空"; return@TextButton }
+                MiuixTextButton(enabled = !installing, onClick = {
+                    if (name.trim().isEmpty()) { installError = "实例名称不能为空"; return@MiuixTextButton }
                     installing = true
                     scope.launch {
                         try {
@@ -389,7 +390,7 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
                     }
                 }) { if (installing) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("安装") }
             },
-            dismissButton = { TextButton(enabled = !installing, onClick = { showInstall = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(enabled = !installing, onClick = { showInstall = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -468,19 +469,19 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { deleteTarget = null },
             title = { Text("删除主机") },
             text = { Text("确定删除主机「${target.name}」吗？") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     deleteTarget = null
                     scope.launch {
                         try { api.deleteHost(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
                 }) { Text("删除", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -502,7 +503,7 @@ private fun HostEditDialog(api: PanelApi, host: HostItem?, onDismiss: () -> Unit
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    MiuixDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (host == null) "添加主机" else "编辑主机") },
         text = {
@@ -535,11 +536,11 @@ private fun HostEditDialog(api: PanelApi, host: HostItem?, onDismiss: () -> Unit
             }
         },
         confirmButton = {
-            TextButton(enabled = !saving, onClick = {
+            MiuixTextButton(enabled = !saving, onClick = {
                 val portVal = port.trim().toIntOrNull()
                 if (name.trim().isEmpty() || addr.trim().isEmpty() || user.trim().isEmpty() || portVal == null) {
                     error = "名称、地址、端口和用户名不能为空"
-                    return@TextButton
+                    return@MiuixTextButton
                 }
                 saving = true
                 scope.launch {
@@ -550,7 +551,7 @@ private fun HostEditDialog(api: PanelApi, host: HostItem?, onDismiss: () -> Unit
                 }
             }) { if (saving) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("保存") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { MiuixTextButton(onClick = onDismiss) { Text("取消") } },
         containerColor = Color.White,
         shape = RoundedCornerShape(28.dp),
     )
@@ -708,7 +709,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
     }
 
     logTitle?.let { title ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { logTitle = null; logTarget = null },
             title = { Text(title) },
             text = {
@@ -726,7 +727,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                     LogPanel(text = logContent, maxHeight = 300)
                 }
             },
-            confirmButton = { TextButton(onClick = { logTitle = null; logTarget = null }) { Text("关闭") } },
+            confirmButton = { MiuixTextButton(onClick = { logTitle = null; logTarget = null }) { Text("关闭") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -734,7 +735,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
     if (serviceConfigDialog) {
         var text by remember(serviceConfigText) { mutableStateOf(serviceConfigText) }
         var err by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { serviceConfigDialog = false },
             title = { Text("Supervisor 服务配置") },
             text = {
@@ -748,7 +749,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     scope.launch {
                         try {
                             api.updateSupervisorServiceConfig(text)
@@ -758,7 +759,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                     }
                 }) { Text("保存") }
             },
-            dismissButton = { TextButton(onClick = { serviceConfigDialog = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { serviceConfigDialog = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -767,7 +768,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
     configTarget?.let { target ->
         var text by remember(target.name, processConfigText) { mutableStateOf(processConfigText) }
         var err by remember(target.name) { mutableStateOf<String?>(null) }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { configTarget = null },
             title = { Text("进程配置 · ${target.name}") },
             text = {
@@ -781,7 +782,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     scope.launch {
                         try {
                             api.updateSupervisorProcessConfig(target.name, text)
@@ -791,26 +792,26 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                     }
                 }) { Text("保存") }
             },
-            dismissButton = { TextButton(onClick = { configTarget = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { configTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { deleteTarget = null },
             title = { Text("删除进程") },
             text = { Text("确定删除 Supervisor 进程「${target.name}」吗？") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     deleteTarget = null
                     scope.launch {
                         try { api.operateSupervisorProcess("delete", target.name); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
                 }) { Text("删除", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -831,7 +832,7 @@ private fun SupervisorEditDialog(api: PanelApi, item: SupervisorProcessItem?, on
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    MiuixDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (item == null) "添加进程" else "编辑进程") },
         text = {
@@ -859,10 +860,10 @@ private fun SupervisorEditDialog(api: PanelApi, item: SupervisorProcessItem?, on
             }
         },
         confirmButton = {
-            TextButton(enabled = !saving, onClick = {
+            MiuixTextButton(enabled = !saving, onClick = {
                 if (name.trim().isEmpty() || command.trim().isEmpty() || dir.trim().isEmpty() || user.trim().isEmpty()) {
                     error = "名称、命令、目录、用户必填"
-                    return@TextButton
+                    return@MiuixTextButton
                 }
                 saving = true
                 scope.launch {
@@ -873,7 +874,7 @@ private fun SupervisorEditDialog(api: PanelApi, item: SupervisorProcessItem?, on
                 }
             }) { if (saving) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("保存") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { MiuixTextButton(onClick = onDismiss) { Text("取消") } },
         containerColor = Color.White,
         shape = RoundedCornerShape(28.dp),
     )
@@ -1117,20 +1118,20 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
     if (portDialog && info != null) {
         var port by remember(info!!.port) { mutableStateOf(info!!.port) }
         var err by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { portDialog = false },
             title = { Text("修改 SSH 端口") },
             text = { Column { MiuixTextField(value = port, onValueChange = { port = it }, label = "端口"); err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) } } },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     val valid = port.split(',').all { (it.trim().toIntOrNull() ?: 0) in 1..65535 } && port.isNotBlank()
-                    if (!valid) { err = "端口需为 1-65535 的数字"; return@TextButton }
+                    if (!valid) { err = "端口需为 1-65535 的数字"; return@MiuixTextButton }
                     scope.launch {
                         try { api.updateSshSetting("Port", port.trim()); portDialog = false; loadConfig() } catch (e: Exception) { err = e.message ?: "更新失败" }
                     }
                 }) { Text("保存") }
             },
-            dismissButton = { TextButton(onClick = { portDialog = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { portDialog = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -1138,13 +1139,13 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
 
     if (rootDialog && info != null) {
         val options = listOf("yes" to "允许 root 密码和密钥登录", "no" to "禁止 root 登录", "without-password" to "仅允许 root 使用密钥登录", "forced-commands-only" to "仅允许 root 执行指定命令")
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { rootDialog = false },
             title = { Text("Root 登录方式") },
             text = {
                 Column {
                     options.forEach { (value, label) ->
-                        TextButton(onClick = {
+                        MiuixTextButton(onClick = {
                             rootDialog = false
                             scope.launch {
                                 try { api.updateSshSetting("PermitRootLogin", value); loadConfig() } catch (e: Exception) { error = e.message ?: "更新失败" }
@@ -1155,7 +1156,7 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { rootDialog = false }) { Text("关闭") } },
+            confirmButton = { MiuixTextButton(onClick = { rootDialog = false }) { Text("关闭") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -1170,7 +1171,7 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
         var publicKey by remember { mutableStateOf("") }
         var description by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { certDialog = false },
             title = { Text("新建 SSH 密钥") },
             text = {
@@ -1198,10 +1199,10 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (name.trim().isEmpty()) { err = "名称不能为空"; return@TextButton }
+                MiuixTextButton(onClick = {
+                    if (name.trim().isEmpty()) { err = "名称不能为空"; return@MiuixTextButton }
                     if (mode == "input" && (privateKey.trim().isEmpty() || publicKey.trim().isEmpty())) {
-                        err = "导入密钥需要填写私钥和公钥"; return@TextButton
+                        err = "导入密钥需要填写私钥和公钥"; return@MiuixTextButton
                     }
                     scope.launch {
                         try {
@@ -1220,7 +1221,7 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                     }
                 }) { Text("保存") }
             },
-            dismissButton = { TextButton(onClick = { certDialog = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { certDialog = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -1239,7 +1240,7 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
         }
         var description by remember(cert.id) { mutableStateOf(cert.description) }
         var err by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { editCert = null },
             title = { Text("编辑密钥 · ${cert.name}") },
             text = {
@@ -1257,9 +1258,9 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     if (name.trim().isEmpty() || privateKey.trim().isEmpty() || publicKey.trim().isEmpty()) {
-                        err = "名称、私钥和公钥不能为空"; return@TextButton
+                        err = "名称、私钥和公钥不能为空"; return@MiuixTextButton
                     }
                     scope.launch {
                         try {
@@ -1271,45 +1272,45 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                     }
                 }) { Text("保存") }
             },
-            dismissButton = { TextButton(onClick = { editCert = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { editCert = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
     }
 
     deleteCert?.let { cert ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { deleteCert = null },
             title = { Text("删除 SSH 密钥") },
             text = { Text("确定删除密钥「${cert.name}」吗？") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     deleteCert = null
                     scope.launch {
                         try { api.deleteSshCert(cert.id); loadCerts() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
                 }) { Text("删除", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { deleteCert = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { deleteCert = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
     }
 
     if (confirmClean) {
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { confirmClean = false },
             title = { Text("清理登录日志") },
             text = { Text("确定清理全部 SSH 登录日志吗？此操作不可恢复。") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     confirmClean = false
                     scope.launch {
                         try { api.cleanSshLogs(); loadLogs() } catch (e: Exception) { error = e.message ?: "清理失败" }
                     }
                 }) { Text("清理", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { confirmClean = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { confirmClean = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -1420,7 +1421,7 @@ fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
         var oldPassword by remember { mutableStateOf("") }
         var newPassword by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { editDialog = false },
             title = { Text("修改账号") },
             text = {
@@ -1434,15 +1435,15 @@ fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (name.trim().isEmpty()) { err = "用户名不能为空"; return@TextButton }
-                    if (newPassword.isNotEmpty() && newPassword.length < 8) { err = "新密码至少 8 位"; return@TextButton }
+                MiuixTextButton(onClick = {
+                    if (name.trim().isEmpty()) { err = "用户名不能为空"; return@MiuixTextButton }
+                    if (newPassword.isNotEmpty() && newPassword.length < 8) { err = "新密码至少 8 位"; return@MiuixTextButton }
                     scope.launch {
                         try { api.updateCurrentUser(name.trim(), newPassword, oldPassword); editDialog = false; loadUser() } catch (e: Exception) { err = e.message ?: "更新失败" }
                     }
                 }) { Text("保存") }
             },
-            dismissButton = { TextButton(onClick = { editDialog = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { editDialog = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -1451,38 +1452,38 @@ fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
     if (addGroupDialog) {
         var name by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { addGroupDialog = false },
             title = { Text("新建分组") },
             text = { Column { MiuixTextField(value = name, onValueChange = { name = it }, label = "分组名称"); err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) } } },
             confirmButton = {
-                TextButton(onClick = {
-                    if (name.trim().isEmpty()) { err = "名称不能为空"; return@TextButton }
+                MiuixTextButton(onClick = {
+                    if (name.trim().isEmpty()) { err = "名称不能为空"; return@MiuixTextButton }
                     scope.launch {
                         try { api.createGroup(name.trim(), groupType); addGroupDialog = false; loadGroups() } catch (e: Exception) { err = e.message ?: "创建失败" }
                     }
                 }) { Text("创建") }
             },
-            dismissButton = { TextButton(onClick = { addGroupDialog = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { addGroupDialog = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
     }
 
     deleteGroupTarget?.let { target ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { deleteGroupTarget = null },
             title = { Text("删除分组") },
             text = { Text("确定删除分组「${target.name}」吗？") },
             confirmButton = {
-                TextButton(onClick = {
+                MiuixTextButton(onClick = {
                     deleteGroupTarget = null
                     scope.launch {
                         try { api.deleteGroup(target.id); loadGroups() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
                 }) { Text("删除", color = MiuixColors.Danger) }
             },
-            dismissButton = { TextButton(onClick = { deleteGroupTarget = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(onClick = { deleteGroupTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )

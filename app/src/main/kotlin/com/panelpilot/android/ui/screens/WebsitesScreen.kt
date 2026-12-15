@@ -1,5 +1,7 @@
 package com.panelpilot.android.ui.screens
 
+import com.panelpilot.android.ui.components.MiuixDialog
+import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,12 +32,10 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -211,17 +211,17 @@ fun WebsitesScreen(api: PanelApi) {
     }
 
     confirmDelete?.let { target ->
-        AlertDialog(
+        MiuixDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text("删除网站") },
             text = { Text("确定删除网站「${target.primaryDomain}」吗？\n仅删除网站配置，关联应用、数据库和备份不会一并删除。") },
             confirmButton = {
-                TextButton(onClick = { delete(target) }) {
+                MiuixTextButton(onClick = { delete(target) }) {
                     Text("删除", color = MiuixColors.Danger)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = null }) { Text("取消") }
+                MiuixTextButton(onClick = { confirmDelete = null }) { Text("取消") }
             },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),

@@ -11,6 +11,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.theme.MiuixTheme as MiuixKmpTheme
+import top.yukonga.miuix.kmp.theme.lightColorScheme as miuixLightColorScheme
 
 object MiuixColors {
     // MIUIX official light palette tokens
@@ -120,10 +122,12 @@ private val AppShapes = Shapes(
 
 @Composable
 fun PanelPilotTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = LightColors,
-        typography = AppTypography,
-        shapes = AppShapes,
-        content = content,
-    )
+    MiuixKmpTheme(colors = miuixLightColorScheme()) {
+        MaterialTheme(
+            colorScheme = LightColors,
+            typography = AppTypography,
+            shapes = AppShapes,
+            content = content,
+        )
+    }
 }

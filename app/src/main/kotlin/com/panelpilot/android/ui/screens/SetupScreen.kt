@@ -26,12 +26,12 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -222,14 +222,9 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                     Button(
                         onClick = { viewModel.saveAndTest(url, apiKey) },
                         enabled = !state.loading,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(999.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MiuixColors.Blue,
-                            contentColor = Color.White,
-                        ),
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        cornerRadius = 16.dp,
+                        colors = ButtonDefaults.buttonColorsPrimary(),
                     ) {
                         if (state.loading) {
                             MiuixSpinner(

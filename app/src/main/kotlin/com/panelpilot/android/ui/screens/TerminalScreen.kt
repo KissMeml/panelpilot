@@ -22,10 +22,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Send
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -232,8 +232,10 @@ fun TerminalScreen(
                 modifier = Modifier.weight(1f),
                 textStyle = MaterialTheme.typography.bodySmall.copy(
                     fontFamily = FontFamily.Monospace,
-                    color = MiuixColors.Ink,
+                    color = Color.White,
                 ),
+                backgroundColor = Color(0xFF333333),
+                labelColor = Color(0xFF9E9E9E),
             )
             Spacer(Modifier.width(8.dp))
             IconButton(
@@ -241,9 +243,8 @@ fun TerminalScreen(
                     clientRef?.sendInput(input + "\n")
                     input = ""
                 },
-                modifier = Modifier
-                    .background(MiuixColors.Blue, RoundedCornerShape(14.dp))
-                    .padding(4.dp),
+                backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary,
+                cornerRadius = 14.dp,
             ) {
                 Icon(Icons.Rounded.Send, "发送", tint = Color.White)
             }

@@ -37,7 +37,7 @@ PanelPilot 的原生 Android 版本，使用 Kotlin + Jetpack Compose 编写，�
 - 主机 SSH：主机列表、添加/编辑/删除、连接测试、SSH 终端
 - 用户与权限：当前账号信息、修改用户名与密码、资源分组查看/新建/删除
 - 终端：本机终端、容器/SSH 终端 WebSocket 会话，支持心跳、断线重连、4410 自动续期
-- MIUI X 设计系统：蓝白配色、圆角卡片、图标徽章、渐变旋转加载动画、液态玻璃胶囊底部导航
+- MIUI X 组件体系：接入官方 `top.yukonga.miuix.kmp:miuix-ui` 0.9.0，使用官方 MiuixTheme 配色、Card、Button、TextField、Switch、TabRow、BasicComponent、TopAppBar、FloatingNavigationBar、CircularProgressIndicator、WindowDialog 等组件
 
 ## 说明
 
@@ -46,7 +46,8 @@ PanelPilot 的原生 Android 版本，使用 Kotlin + Jetpack Compose 编写，�
 
 ## 技术栈
 
-- Kotlin + Jetpack Compose（Material 3）
+- Kotlin + Jetpack Compose
+- Miuix Compose UI 0.9.0（官方 MIUI X / HyperOS 组件库）
 - OkHttp 4.12 + kotlinx.serialization
 - DataStore Preferences
 - ViewModel + StateFlow
@@ -59,7 +60,7 @@ PanelPilot 的原生 Android 版本，使用 Kotlin + Jetpack Compose 编写，�
 ./gradlew :app:assembleDebug
 ```
 
-Release APK 输出在 `app/build/outputs/apk/release/`。仓库已配置 GitHub Actions（`.github/workflows/build.yml`）。
+Release APK 输出在 `app/build/outputs/apk/release/`。项目使用 `compileSdk = 37`（Miuix 0.9.0 的要求），本地构建需要 Android SDK Platform 37；仓库已配置 GitHub Actions（`.github/workflows/build.yml`）。
 
 ### 签名配置
 
