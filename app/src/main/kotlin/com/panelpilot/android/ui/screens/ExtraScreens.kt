@@ -741,6 +741,7 @@ private fun ChartCard(
             }
             Spacer(Modifier.height(10.dp))
             val gridColor = MiuixTheme.colorScheme.dividerLine
+            val surfaceColor = MiuixTheme.colorScheme.surfaceContainer
             val axisWidth = 40.dp
             Canvas(
                 modifier = Modifier
@@ -805,7 +806,7 @@ private fun ChartCard(
                     )
                     val endPoint = points.last()
                     drawCircle(
-                        color = MiuixTheme.colorScheme.surfaceContainer,
+                        color = surfaceColor,
                         radius = 5.dp.toPx(),
                         center = endPoint,
                     )
