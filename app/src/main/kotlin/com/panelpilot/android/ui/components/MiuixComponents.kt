@@ -212,16 +212,18 @@ fun MiuixTextField(
         cornerRadius = 16.dp,
         label = labelText,
         labelColor = labelColor,
-        useLabelAsPlaceholder = true,
+        useLabelAsPlaceholder = label == null,
         textStyle = textStyle,
         leadingIcon = leadingIcon?.let {
             {
-                Icon(
-                    imageVector = it,
-                    contentDescription = null,
-                    tint = labelColor,
-                    modifier = Modifier.size(20.dp),
-                )
+                Box(modifier = Modifier.padding(start = 16.dp, end = 10.dp)) {
+                    Icon(
+                        imageVector = it,
+                        contentDescription = null,
+                        tint = labelColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         },
         trailingIcon = trailingIcon,
