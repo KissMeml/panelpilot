@@ -69,7 +69,7 @@ fun ContainerLogScreen(
         val request = api.logStreamRequest(
             "/api/v2/containers/search/log",
             mapOf(
-                "container" to containerName,
+                "container" to containerName.trim().removePrefix("/"),
                 "since" to "all",
                 "tail" to "200",
                 "follow" to follow.toString(),
