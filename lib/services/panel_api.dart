@@ -188,6 +188,25 @@ class PanelApi {
     });
   }
 
+  Future<SshInfo> loadSshInfo() async {
+    final data = await post('/api/v2/hosts/ssh/search', <String, dynamic>{});
+    if (data is Map) {
+      return SshInfo.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw PanelApiException('SSH 信息格式异常');
+  }
+
+  Future<void> operateSsh(String operation) async {
+    await post('/api/v2/hosts/ssh/operate', {'operation': operation});
+  }
+
+  Future<void> updateSshSetting(String key, String newValue) async {
+    await post('/api/v2/hosts/ssh/update', {
+      'key': key,
+      'newValue': newValue,
+    });
+  }
+
   Future<SupervisorStatus> loadSupervisorStatus() async {
     final data = await post('/api/v2/hosts/tool/status', {'type': 'supervisord'});
     if (data is Map) {

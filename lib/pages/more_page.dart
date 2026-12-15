@@ -10,6 +10,7 @@ import 'hosts_page.dart';
 import 'monitor_page.dart';
 import 'runtimes_page.dart';
 import 'settings_page.dart';
+import 'ssh_config_page.dart';
 import 'supervisor_page.dart';
 import 'terminal_page.dart';
 
@@ -94,6 +95,20 @@ class MorePage extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const SupervisorPage(),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.terminal),
+                title: const Text('SSH 配置'),
+                subtitle: const Text('SSH 服务启停、端口与登录方式'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SshConfigPage(),
                     ),
                   );
                 },

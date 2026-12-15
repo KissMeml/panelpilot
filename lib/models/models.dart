@@ -182,6 +182,49 @@ class DiskData {
   }
 }
 
+class SshInfo {
+  final bool isActive;
+  final bool autoStart;
+  final String message;
+  final String port;
+  final String listenAddress;
+  final String passwordAuthentication;
+  final String pubkeyAuthentication;
+  final String permitRootLogin;
+  final String useDNS;
+  final String currentUser;
+
+  const SshInfo({
+    required this.isActive,
+    required this.autoStart,
+    required this.message,
+    required this.port,
+    required this.listenAddress,
+    required this.passwordAuthentication,
+    required this.pubkeyAuthentication,
+    required this.permitRootLogin,
+    required this.useDNS,
+    required this.currentUser,
+  });
+
+  double get portValue => double.tryParse(port) ?? 22;
+
+  factory SshInfo.fromJson(Map<String, dynamic> json) {
+    return SshInfo(
+      isActive: json['isActive'] == true,
+      autoStart: json['autoStart'] == true,
+      message: json['message']?.toString() ?? '',
+      port: json['port']?.toString() ?? '22',
+      listenAddress: json['listenAddress']?.toString() ?? '',
+      passwordAuthentication: json['passwordAuthentication']?.toString() ?? '',
+      pubkeyAuthentication: json['pubkeyAuthentication']?.toString() ?? '',
+      permitRootLogin: json['permitRootLogin']?.toString() ?? '',
+      useDNS: json['useDNS']?.toString() ?? '',
+      currentUser: json['currentUser']?.toString() ?? '',
+    );
+  }
+}
+
 class SupervisorStatus {
   final String status;
   final String version;
