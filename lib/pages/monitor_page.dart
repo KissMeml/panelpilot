@@ -457,7 +457,7 @@ class _ChartCard extends StatelessWidget {
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
-                        reservedSize: 46,
+                        reservedSize: 64,
                         interval: yInterval,
                         getTitlesWidget: (value, meta) => Padding(
                           padding: const EdgeInsets.only(right: 4),

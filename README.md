@@ -4,6 +4,22 @@ PanelPilot 是一个面向移动端的开源 1Panel 管理客户端，使用 Flu
 
 > **声明**：本项目是独立的第三方开源项目，与 FIT2CLOUD 飞致云及 1Panel 官方无任何关联，未获得官方背书，也不包含 1Panel 的源代码、前端资源、Logo 或商标素材。"1Panel" 仅用于客观说明本客户端所兼容的面板软件。项目名称与图标均为独立设计。
 
+## 界面预览
+
+| 配置 | 概览 | 网站 |
+| --- | --- | --- |
+| ![配置](docs/screenshots/01_setup.png) | ![概览](docs/screenshots/02_overview.png) | ![网站](docs/screenshots/03_websites.png) |
+
+| 容器 | 文件 | 更多 |
+| --- | --- | --- |
+| ![容器](docs/screenshots/04_containers.png) | ![文件](docs/screenshots/05_files.png) | ![更多](docs/screenshots/06_more.png) |
+
+| 系统监控 | 应用商店 |
+| --- | --- |
+| ![系统监控](docs/screenshots/07_monitor.png) | ![应用商店](docs/screenshots/08_app_store.png) |
+
+> 截图由 `tool/ui_shots_test.dart` 使用模拟面板数据渲染，实际界面会显示你的真实数据。
+
 ## 功能清单
 
 ### 基础与客户端

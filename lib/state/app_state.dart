@@ -5,8 +5,15 @@ import '../models/models.dart';
 import '../services/panel_api.dart';
 
 class AppState extends ChangeNotifier {
+  AppState({this.apiFactory});
+
   static const _keyBaseUrl = 'panel_base_url';
   static const _keyApiKey = 'panel_api_key';
+
+  final PanelApi Function(PanelConfig)? apiFactory;
+
+  PanelApi _createApi(PanelConfig config) =>
+      apiFactory?.call(config) ?? PanelApi(config);
 
   PanelConfig? _config;
   PanelApi? _api;
@@ -26,7 +33,7 @@ class AppState extends ChangeNotifier {
         apiKey != null &&
         apiKey.isNotEmpty) {
       _config = PanelConfig(baseUrl: baseUrl, apiKey: apiKey);
-      _api = PanelApi(_config!);
+      _api = _createApi(_config!);
     }
     _loaded = true;
     notifyListeners();
@@ -38,7 +45,7 @@ class AppState extends ChangeNotifier {
   }) async {
     final normalized = PanelConfig.normalizeUrl(baseUrl);
     final config = PanelConfig(baseUrl: normalized, apiKey: apiKey.trim());
-    final api = PanelApi(config);
+    final api = _createApi(config);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyBaseUrl, config.baseUrl);
     await prefs.setString(_keyApiKey, config.apiKey);
