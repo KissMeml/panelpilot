@@ -1,4 +1,15 @@
 package com.panelpilot.android.ui.components
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.shadow
@@ -35,6 +46,7 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -369,6 +381,17 @@ fun MiuixGlassBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(999.dp)
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val indicatorX = remember { Animatable(0f) }
+    var dragX by remember { mutableStateOf<Float?>(null) }
+    var dragging by remember { mutableStateOf(false) }
+    val stretch by animateFloatAsState(
+        targetValue = if (dragging) 1.12f else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 500f),
+        label = "glass-stretch",
+    )
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -400,35 +423,99 @@ fun MiuixGlassBottomBar(
                 shape = shape,
             )
     ) {
-        val itemWidth = maxWidth / items.size
-        val indicatorOffset by animateDpAsState(
-            targetValue = itemWidth * selectedIndex + 5.dp,
-            animationSpec = tween(300),
-            label = "nav-indicator",
-        )
-        val indicatorShape = RoundedCornerShape(25.dp)
+        val maxWidthPx = with(density) { maxWidth.toPx() }
+        val itemWidthPx = if (items.isEmpty()) 0f else maxWidthPx / items.size
+        val startPaddingPx = with(density) { 5.dp.toPx() }
+        val indicatorWidthPx = (itemWidthPx - with(density) { 10.dp.toPx() }).coerceAtLeast(1f)
+        val maxX = (maxWidthPx - indicatorWidthPx - startPaddingPx).coerceAtLeast(startPaddingPx)
+        fun indexForX(x: Float): Int {
+            if (itemWidthPx <= 0f) return 0
+            return ((x - startPaddingPx) / itemWidthPx).roundToInt().coerceIn(0, (items.size - 1).coerceAtLeast(0))
+        }
+        fun targetX(index: Int): Float = index * itemWidthPx + startPaddingPx
+
+        LaunchedEffect(selectedIndex, maxWidthPx) {
+            if (!dragging) {
+                indicatorX.animateTo(
+                    targetValue = targetX(selectedIndex),
+                    animationSpec = spring(dampingRatio = 0.58f, stiffness = 460f),
+                )
+            }
+        }
+
+        val currentX = dragX ?: indicatorX.value
+        val activeIndex = if (dragX != null) indexForX(currentX) else selectedIndex
+
         Box(
             modifier = Modifier
-                .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
+                .offset { IntOffset(currentX.roundToInt(), 0) }
                 .padding(top = 7.dp)
-                .width(itemWidth - 10.dp)
+                .width(with(density) { indicatorWidthPx.toDp() })
                 .height(50.dp)
+                .graphicsLayer {
+                    scaleX = stretch
+                    scaleY = if (dragging) 0.94f else 1f
+                }
                 .shadow(
                     elevation = 8.dp,
-                    shape = indicatorShape,
+                    shape = RoundedCornerShape(25.dp),
                     ambientColor = Color(0xFF3482FF).copy(alpha = 0.35f),
                     spotColor = Color(0xFF3482FF).copy(alpha = 0.35f),
                 )
-                .clip(indicatorShape)
+                .clip(RoundedCornerShape(25.dp))
                 .background(
                     Brush.linearGradient(
                         colors = listOf(Color(0xFF5D9BFF), Color(0xFF3482FF))
                     )
                 )
         )
-        Row(modifier = Modifier.fillMaxSize()) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(items.size, maxWidthPx) {
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            dragging = true
+                            dragX = indicatorX.value
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            val next = ((dragX ?: indicatorX.value) + dragAmount)
+                                .coerceIn(startPaddingPx, maxX)
+                            dragX = next
+                        },
+                        onDragEnd = {
+                            val finalX = dragX ?: indicatorX.value
+                            val nearest = indexForX(finalX)
+                            dragging = false
+                            onSelected(nearest)
+                            scope.launch {
+                                indicatorX.snapTo(finalX)
+                                dragX = null
+                                indicatorX.animateTo(
+                                    targetValue = targetX(nearest),
+                                    animationSpec = spring(dampingRatio = 0.5f, stiffness = 420f),
+                                )
+                            }
+                        },
+                        onDragCancel = {
+                            val finalX = dragX ?: indicatorX.value
+                            dragging = false
+                            scope.launch {
+                                indicatorX.snapTo(finalX)
+                                dragX = null
+                                indicatorX.animateTo(
+                                    targetValue = targetX(selectedIndex),
+                                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
+                                )
+                            }
+                        },
+                    )
+                }
+        ) {
             items.forEachIndexed { index, item ->
-                val selected = index == selectedIndex
+                val selected = index == activeIndex
                 val scale by animateFloatAsState(
                     targetValue = if (selected) 1.06f else 1f,
                     animationSpec = tween(220),
