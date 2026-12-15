@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -26,19 +27,44 @@ class _MonitorPageState extends State<MonitorPage> {
 
   List<MonitorPoint> _points = const [];
   bool _loading = true;
+  bool _autoRefresh = true;
+  Timer? _timer;
   String? _error;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _startAutoRefresh();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startAutoRefresh() {
+    _timer?.cancel();
+    if (!_autoRefresh) return;
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && !_loading) _load(silent: true);
     });
+  }
+
+  void _toggleAutoRefresh() {
+    setState(() => _autoRefresh = !_autoRefresh);
+    _startAutoRefresh();
+    if (_autoRefresh) _load(silent: true);
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final api = context.read<AppState>().api!;
       final end = DateTime.now();
@@ -65,6 +91,14 @@ class _MonitorPageState extends State<MonitorPage> {
       appBar: AppBar(
         title: const Text('系统监控'),
         actions: [
+          IconButton(
+            tooltip: _autoRefresh ? '关闭自动刷新（每 30 秒）' : '开启自动刷新（每 30 秒）',
+            onPressed: _toggleAutoRefresh,
+            icon: Icon(
+              _autoRefresh ? Icons.sync : Icons.sync_disabled,
+              color: _autoRefresh ? theme.colorScheme.primary : null,
+            ),
+          ),
           IconButton(
             tooltip: '刷新',
             onPressed: _loading ? null : _load,
@@ -113,6 +147,17 @@ class _MonitorPageState extends State<MonitorPage> {
                               physics: const AlwaysScrollableScrollPhysics(),
                               padding: const EdgeInsets.all(12),
                               children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: Text(
+                                    _autoRefresh
+                                        ? '每 30 秒自动刷新'
+                                        : '自动刷新已关闭',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
                                 _buildPercentCard(
                                   title: 'CPU 与内存',
                                   firstValue: _points.last.cpu,
