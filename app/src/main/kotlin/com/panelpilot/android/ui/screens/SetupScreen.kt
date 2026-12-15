@@ -55,12 +55,15 @@ import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixIconBadge
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
+import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.text.KeyboardOptions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
     val state by viewModel.setupState.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
+    var showUpdateDialog by remember { mutableStateOf(false) }
     var url by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
     var obscureKey by remember { mutableStateOf(true) }
@@ -297,6 +300,29 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant.copy(alpha = 0.75f),
                 ),
             )
+            Spacer(Modifier.height(12.dp))
+            updateState.info?.let { info ->
+                UpdateBanner(
+                    info = info,
+                    downloading = updateState.downloading,
+                    progress = updateState.progress,
+                    onOpen = { showUpdateDialog = true },
+                )
+            } ?: MiuixTextButton(
+                onClick = {
+                    showUpdateDialog = true
+                    viewModel.checkUpdate()
+                },
+            ) {
+                Text(
+                    text = "检查更新 · v${viewModel.appVersionName()}",
+                    color = MiuixTheme.colorScheme.primary,
+                )
+            }
         }
+    }
+
+    if (showUpdateDialog) {
+        UpdateDialog(viewModel = viewModel, onDismiss = { showUpdateDialog = false })
     }
 }

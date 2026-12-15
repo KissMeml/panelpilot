@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -137,6 +138,41 @@ fun QrScannerScreen(
     }
     val scannedOnce = remember { AtomicBoolean(false) }
     val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    var albumError by remember { mutableStateOf<String?>(null) }
+    val albumLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            albumError = null
+            kotlin.concurrent.thread(start = true) {
+                try {
+                    val image = InputImage.fromFilePath(context, uri)
+                    val scanner = BarcodeScanning.getClient(
+                        BarcodeScannerOptions.Builder()
+                            .setBarcodeFormats(Barcode.FORMAT_QR_CODE, Barcode.FORMAT_AZTEC, Barcode.FORMAT_DATA_MATRIX)
+                            .build()
+                    )
+                    scanner.process(image)
+                        .addOnSuccessListener { barcodes ->
+                            val value = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue
+                            if (value != null) {
+                                if (scannedOnce.compareAndSet(false, true)) {
+                                    mainHandler.post { onScanned(value) }
+                                }
+                            } else {
+                                mainHandler.post { albumError = "图片里没有识别到二维码" }
+                            }
+                        }
+                        .addOnFailureListener {
+                            mainHandler.post { albumError = "识别失败，请换一张图片" }
+                        }
+                        .addOnCompleteListener { scanner.close() }
+                } catch (_: Exception) {
+                    mainHandler.post { albumError = "无法读取所选图片" }
+                }
+            }
+        }
+    }
 
     DisposableEffect(permissionGranted) {
         if (!permissionGranted) {
@@ -275,6 +311,19 @@ fun QrScannerScreen(
                 text = "对准面板地址 / API Key 二维码即可自动填充",
                 color = Color.White.copy(alpha = 0.85f),
                 style = MiuixTheme.textStyles.footnote1,
+            )
+            albumError?.let {
+                Text(
+                    text = it,
+                    color = MiuixTheme.colorScheme.error,
+                    style = MiuixTheme.textStyles.footnote2,
+                )
+            }
+            ActionButton(
+                text = "从相册选择二维码",
+                icon = Icons.Rounded.Image,
+                outlined = true,
+                onClick = { albumLauncher.launch("image/*") },
             )
         }
     }
