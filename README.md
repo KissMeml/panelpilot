@@ -49,6 +49,15 @@ PanelPilot 的原生 Android 版本，使用 Kotlin + Jetpack Compose 编写，�
 
 Release APK 输出在 `app/build/outputs/apk/release/`。仓库已配置 GitHub Actions（`.github/workflows/build.yml`）。
 
+### 签名配置
+
+Release 版本使用固定签名，避免跨版本覆盖安装时出现签名冲突。仓库不包含密钥文件，密钥通过以下方式提供：
+
+- GitHub Actions：配置仓库 Secrets `KEYSTORE_BASE64`（keystore 的 Base64）、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`
+- 本地构建：在项目根目录创建 `.signing/keystore.properties`（已加入 `.gitignore`），包含 `KEYSTORE_FILE`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`
+
+Secrets 未配置时（例如 Fork 仓库的 PR 构建）会回退为 debug 签名。
+
 ## 许可证
 
 本项目以 [MIT License](LICENSE) 开源。
