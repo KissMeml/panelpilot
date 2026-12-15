@@ -4,6 +4,14 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class PanelProfile(
+    val id: String,
+    val name: String = "",
+    val baseUrl: String,
+    val apiKey: String,
+)
+
+@Serializable
 data class PanelConfig(
     val baseUrl: String,
     val apiKey: String,

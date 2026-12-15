@@ -2,6 +2,8 @@ package com.panelpilot.android.ui.components
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.setValue
@@ -383,6 +385,7 @@ fun MiuixGlassBottomBar(
     val shape = RoundedCornerShape(999.dp)
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
+    val haptic = LocalHapticFeedback.current
     val indicatorX = remember { Animatable(0f) }
     var dragX by remember { mutableStateOf<Float?>(null) }
     var dragging by remember { mutableStateOf(false) }
@@ -445,6 +448,9 @@ fun MiuixGlassBottomBar(
 
         val currentX = dragX ?: indicatorX.value
         val activeIndex = if (dragX != null) indexForX(currentX) else selectedIndex
+        LaunchedEffect(activeIndex, dragging) {
+            if (dragging) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
 
         Box(
             modifier = Modifier
@@ -478,6 +484,7 @@ fun MiuixGlassBottomBar(
                         onDragStart = {
                             dragging = true
                             dragX = indicatorX.value
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         },
                         onHorizontalDrag = { change, dragAmount ->
                             change.consume()
@@ -489,6 +496,7 @@ fun MiuixGlassBottomBar(
                             val finalX = dragX ?: indicatorX.value
                             val nearest = indexForX(finalX)
                             dragging = false
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             onSelected(nearest)
                             scope.launch {
                                 indicatorX.snapTo(finalX)
@@ -528,7 +536,10 @@ fun MiuixGlassBottomBar(
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
-                        ) { onSelected(index) },
+                        ) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelected(index)
+                        },
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

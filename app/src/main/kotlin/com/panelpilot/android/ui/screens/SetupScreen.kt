@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -19,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Key
@@ -32,6 +34,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,13 +62,23 @@ import androidx.compose.foundation.text.KeyboardOptions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
+fun SetupScreen(
+    viewModel: AppViewModel,
+    modifier: Modifier = Modifier,
+    onSaved: (() -> Unit)? = null,
+    onCancel: (() -> Unit)? = null,
+) {
     val state by viewModel.setupState.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
     var showUpdateDialog by remember { mutableStateOf(false) }
+    var panelName by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
     var obscureKey by remember { mutableStateOf(true) }
+
+    LaunchedEffect(state.success) {
+        if (state.success != null) onSaved?.invoke()
+    }
 
     Box(
         modifier = modifier
@@ -73,6 +86,21 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             .imePadding(),
         contentAlignment = Alignment.Center,
     ) {
+        if (onCancel != null) {
+            IconButton(
+                onClick = onCancel,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ArrowBack,
+                    contentDescription = "返回",
+                    tint = MiuixTheme.colorScheme.onSurface,
+                )
+            }
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -123,6 +151,12 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                 radius = 30.dp,
             ) {
                 Column {
+                    MiuixTextField(
+                        value = panelName,
+                        onValueChange = { panelName = it },
+                        label = "面板名称（可选）",
+                    )
+                    Spacer(Modifier.height(14.dp))
                     MiuixTextField(
                         value = url,
                         onValueChange = {
@@ -222,7 +256,7 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                     }
                     Spacer(Modifier.height(18.dp))
                     Button(
-                        onClick = { viewModel.saveAndTest(url, apiKey) },
+                        onClick = { viewModel.saveAndTest(url, apiKey, panelName) },
                         enabled = !state.loading,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         cornerRadius = 16.dp,

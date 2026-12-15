@@ -24,9 +24,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
@@ -78,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.panelpilot.android.data.ConfigRepository
 import com.panelpilot.android.data.ContainerItem
 import com.panelpilot.android.data.DashboardData
 import com.panelpilot.android.data.DiskData
@@ -107,6 +110,7 @@ private val navItems = listOf(
 fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var websiteDetailOpen by remember { mutableStateOf(false) }
+    var showAddPanel by remember { mutableStateOf(false) }
     var openModule by remember { mutableStateOf<String?>(null) }
     var terminalRoute by remember { mutableStateOf<TerminalRoute?>(null) }
     val titles = listOf("概览", "网站", "容器", "文件", "更多")
@@ -162,6 +166,21 @@ fun HomeScreen(viewModel: AppViewModel) {
             }
             return
         }
+    }
+
+    if (showAddPanel) {
+        SetupScreen(
+            viewModel = viewModel,
+            onSaved = {
+                showAddPanel = false
+                viewModel.clearSetupMessage()
+            },
+            onCancel = {
+                showAddPanel = false
+                viewModel.clearSetupMessage()
+            },
+        )
+        return
     }
 
     Scaffold(
@@ -232,6 +251,7 @@ fun HomeScreen(viewModel: AppViewModel) {
                         viewModel = viewModel,
                         baseUrl = config?.baseUrl ?: "-",
                         onOpenModule = { openModule = it },
+                        onAddPanel = { showAddPanel = true },
                         onOpenUpdate = {
                             showUpdateDialog = true
                             viewModel.checkUpdate()
@@ -653,6 +673,13 @@ private fun DiskRow(disk: DiskData) {
 private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) {
     val state by viewModel.containers.collectAsState()
     var filter by rememberSaveable { mutableStateOf("all") }
+    var logTarget by remember { mutableStateOf<ContainerItem?>(null) }
+    val api = viewModel.apiOrNull
+    val currentLog = logTarget
+    if (currentLog != null && api != null) {
+        ContainerLogScreen(api = api, containerName = currentLog.name, onBack = { logTarget = null })
+        return
+    }
 
     when {
         state.items.isEmpty() && state.loading -> MiuixLoadingView("正在加载容器…")
@@ -727,6 +754,7 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                                 )
                             },
                             onRestart = { viewModel.operateContainer(item.name, "restart") },
+                            onOpenLog = { logTarget = item },
                         )
                     }
                 }
@@ -760,6 +788,7 @@ private fun ContainerCard(
     operating: Boolean,
     onStartStop: () -> Unit,
     onRestart: () -> Unit,
+    onOpenLog: () -> Unit,
 ) {
     val stateColor = when (item.state) {
         "running" -> MiuixTheme.colorScheme.primary
@@ -859,6 +888,16 @@ private fun ContainerCard(
                     Spacer(Modifier.width(4.dp))
                     Text("重启", fontSize = 12.5.sp)
                 }
+                Button(
+                    onClick = onOpenLog,
+                    modifier = Modifier.height(36.dp),
+                    cornerRadius = 16.dp,
+                    minHeight = 36.dp,
+                    colors = ButtonDefaults.buttonColors(),
+                    insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text("日志", fontSize = 12.5.sp)
+                }
             }
         }
     }
@@ -869,6 +908,7 @@ private fun MoreScreen(
     viewModel: AppViewModel,
     baseUrl: String,
     onOpenModule: (String) -> Unit,
+    onAddPanel: () -> Unit,
     onOpenUpdate: () -> Unit,
     onOpenTerminal: () -> Unit,
 ) {
@@ -943,6 +983,78 @@ private fun MoreScreen(
                 }
                 Spacer(Modifier.height(18.dp))
             }
+        }
+        item {
+            val profiles by viewModel.profiles.collectAsState()
+            val activeId by viewModel.activeProfileId.collectAsState()
+            MiuixSectionTitle("面板管理")
+            Spacer(Modifier.height(10.dp))
+            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
+                Column {
+                    profiles.forEachIndexed { index, profile ->
+                        if (index > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 66.dp, end = 12.dp)
+                                    .height(1.dp)
+                                    .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.7f))
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            MiuixIconBadge(icon = Icons.Rounded.Dns, size = 38.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = profile.name.ifEmpty { ConfigRepository.defaultName(profile.baseUrl) },
+                                    style = MiuixTheme.textStyles.headline1,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = profile.baseUrl,
+                                    style = MiuixTheme.textStyles.footnote1,
+                                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (profile.id == activeId) {
+                                MiuixPill("当前", MiuixTheme.colorScheme.primary)
+                            } else {
+                                MiuixTextButton(onClick = { viewModel.switchProfile(profile.id) }) {
+                                    Text("切换", color = MiuixTheme.colorScheme.primary)
+                                }
+                                if (profiles.size > 1) {
+                                    IconButton(onClick = { viewModel.deleteProfile(profile.id) }) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = "删除",
+                                            tint = MiuixTheme.colorScheme.error,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 66.dp, end = 12.dp)
+                            .height(1.dp)
+                            .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.7f))
+                    )
+                    IconActionRow(Icons.Rounded.Add, "添加面板", "连接另一台服务器的 1Panel") {
+                        onAddPanel()
+                    }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
         }
         item {
             MiuixSectionTitle("系统与设置")

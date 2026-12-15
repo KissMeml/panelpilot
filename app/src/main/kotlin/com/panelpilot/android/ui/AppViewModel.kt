@@ -9,6 +9,7 @@ import com.panelpilot.android.data.DashboardData
 import com.panelpilot.android.data.PanelApi
 import com.panelpilot.android.data.PanelApiException
 import com.panelpilot.android.data.PanelConfig
+import com.panelpilot.android.data.PanelProfile
 import com.panelpilot.android.data.UpdateInfo
 import com.panelpilot.android.data.UpdateManager
 import java.io.File
@@ -53,6 +54,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private val _config = MutableStateFlow<PanelConfig?>(null)
     val config: StateFlow<PanelConfig?> = _config.asStateFlow()
 
+    private val _profiles = MutableStateFlow<List<PanelProfile>>(emptyList())
+    val profiles: StateFlow<List<PanelProfile>> = _profiles.asStateFlow()
+
+    private val _activeProfileId = MutableStateFlow<String?>(null)
+    val activeProfileId: StateFlow<String?> = _activeProfileId.asStateFlow()
+
     private val _configLoaded = MutableStateFlow(false)
     val configLoaded: StateFlow<Boolean> = _configLoaded.asStateFlow()
 
@@ -75,11 +82,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     init {
         checkUpdate(silent = true)
         viewModelScope.launch {
-            repository.configFlow.collect { config ->
-                _config.value = config
-                api = config?.let { PanelApi(it) }
+            repository.stateFlow.collect { state ->
+                val active = state.profiles.firstOrNull { it.id == state.activeId }
+                val newConfig = active?.let { PanelConfig(it.baseUrl, it.apiKey) }
+                val changed = newConfig?.baseUrl != _config.value?.baseUrl ||
+                    newConfig?.apiKey != _config.value?.apiKey
+                _profiles.value = state.profiles
+                _activeProfileId.value = state.activeId
+                _config.value = newConfig
+                api = newConfig?.let { PanelApi(it) }
                 _configLoaded.value = true
-                if (config != null) {
+                if (newConfig != null && changed) {
+                    _dashboard.value = DashboardUiState()
+                    _containers.value = ContainersUiState()
                     loadDashboard()
                     loadContainers()
                 }
@@ -87,7 +102,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun saveAndTest(baseUrl: String, apiKey: String) {
+    fun saveAndTest(
+        baseUrl: String,
+        apiKey: String,
+        name: String = "",
+        profileId: String? = null,
+    ) {
         val normalized = PanelConfig.normalizeUrl(baseUrl)
         val key = apiKey.trim()
         if (normalized.isEmpty() || key.isEmpty()) {
@@ -99,7 +119,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val tempConfig = PanelConfig(normalized, key)
                 val data = PanelApi(tempConfig).loadDashboard()
-                repository.save(normalized, key)
+                repository.saveProfile(profileId, name, normalized, key)
                 _setupState.value = SetupUiState(
                     success = "连接成功：${data.hostname.ifEmpty { "面板" }}",
                 )
@@ -108,6 +128,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                     error = (e as? PanelApiException)?.message ?: e.message ?: "连接失败",
                 )
             }
+        }
+    }
+
+    fun switchProfile(id: String) {
+        viewModelScope.launch {
+            _setupState.value = SetupUiState()
+            repository.switchProfile(id)
+        }
+    }
+
+    fun deleteProfile(id: String) {
+        viewModelScope.launch {
+            repository.deleteProfile(id)
         }
     }
 

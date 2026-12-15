@@ -186,6 +186,14 @@ class PanelApi(val config: PanelConfig) {
 
     fun authHeaderMap(): Map<String, String> = authHeaders()
 
+    fun logStreamRequest(path: String, query: Map<String, String>): Request =
+        Request.Builder()
+            .url(buildUrl(path, query))
+            .apply { authHeaders().forEach { (k, v) -> header(k, v) } }
+            .header("Accept", "text/event-stream")
+            .get()
+            .build()
+
     fun webSocketUrl(path: String, query: Map<String, String> = emptyMap()): String {
         val base = "${config.wsBaseUrl}$path"
         if (query.isEmpty()) return base
