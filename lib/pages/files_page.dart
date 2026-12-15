@@ -11,6 +11,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../ui/widgets.dart';
 import 'file_editor_page.dart';
+import 'recycle_bin_page.dart';
 
 class FilesPage extends StatefulWidget {
   const FilesPage({super.key});
@@ -427,6 +428,18 @@ class _FilesPageState extends State<FilesPage> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+              ),
+              IconButton(
+                tooltip: '回收站',
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const RecycleBinPage(),
+                    ),
+                  );
+                  if (mounted) _load();
+                },
+                icon: const Icon(Icons.restore_from_trash),
               ),
               IconButton(
                 tooltip: '刷新',

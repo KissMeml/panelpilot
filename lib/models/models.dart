@@ -182,6 +182,42 @@ class DiskData {
   }
 }
 
+class RecycleBinItem {
+  final String name;
+  final int size;
+  final String type;
+  final String deleteTime;
+  final String rName;
+  final String sourcePath;
+  final bool isDir;
+  final String from;
+
+  const RecycleBinItem({
+    required this.name,
+    required this.size,
+    required this.type,
+    required this.deleteTime,
+    required this.rName,
+    required this.sourcePath,
+    required this.isDir,
+    required this.from,
+  });
+
+  factory RecycleBinItem.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return RecycleBinItem(
+      name: json['name']?.toString() ?? '',
+      size: i(json['size']),
+      type: json['type']?.toString() ?? '',
+      deleteTime: json['deleteTime']?.toString() ?? '',
+      rName: json['rName']?.toString() ?? '',
+      sourcePath: json['sourcePath']?.toString() ?? '',
+      isDir: json['isDir'] == true,
+      from: json['from']?.toString() ?? '',
+    );
+  }
+}
+
 class HostItem {
   final int id;
   final String name;

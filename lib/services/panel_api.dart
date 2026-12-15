@@ -153,6 +153,38 @@ class PanelApi {
         .toList();
   }
 
+  Future<String> loadRecycleBinStatus() async {
+    final data = await get('/api/v2/files/recycle/status');
+    return data?.toString() ?? '';
+  }
+
+  Future<List<RecycleBinItem>> loadRecycleBin({
+    int page = 1,
+    int pageSize = 200,
+  }) async {
+    final data = await post('/api/v2/files/recycle/search', {
+      'page': page,
+      'pageSize': pageSize,
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => RecycleBinItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> restoreRecycleItem(RecycleBinItem item) async {
+    await post('/api/v2/files/recycle/reduce', {
+      'from': item.from,
+      'rName': item.rName,
+      'name': item.name,
+    });
+  }
+
+  Future<void> clearRecycleBin() async {
+    await post('/api/v2/files/recycle/clear');
+  }
+
   Future<List<HostItem>> loadHosts() async {
     final data = await post('/api/v2/hosts/search', {
       'page': 1,
