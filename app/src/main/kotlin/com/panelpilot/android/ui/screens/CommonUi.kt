@@ -158,12 +158,11 @@ fun LogPanel(text: String, modifier: Modifier = Modifier, maxHeight: Int = 420) 
                 .verticalScroll(rememberScrollState())
                 .padding(12.dp)
         ) {
-            Text(
+            AnsiLogText(
                 text = text.ifEmpty { "暂无日志" },
                 color = Color(0xFFE6E6E6),
                 fontSize = 11.5.sp,
                 lineHeight = 17.sp,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
             )
         }
     }

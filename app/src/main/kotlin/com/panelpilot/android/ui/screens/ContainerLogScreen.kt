@@ -197,14 +197,13 @@ fun ContainerLogScreen(
                         modifier = Modifier.align(Alignment.Center),
                     )
                 } else {
-                    Text(
+                    AnsiLogText(
                         text = text.ifEmpty {
                             if (loading) "" else "暂无日志"
                         },
                         color = Color(0xFFE6E6E6),
                         fontSize = 11.5.sp,
                         lineHeight = 17.sp,
-                        fontFamily = FontFamily.Monospace,
                     )
                 }
             }

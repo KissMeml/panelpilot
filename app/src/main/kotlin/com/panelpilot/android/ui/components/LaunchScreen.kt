@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
@@ -28,16 +29,38 @@ import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+private data class LaunchTile(
+    val x: Float,
+    val y: Float,
+    val w: Float,
+    val h: Float,
+    val radius: Float,
+    val color: Color,
+    val delayMs: Long,
+)
+
+private val launchTiles = listOf(
+    LaunchTile(31f, 23f, 13f, 13f, 4f, Color(0xFFFFFFFF), 0L),
+    LaunchTile(47f, 23f, 13f, 13f, 4f, Color(0xFFFFFFFF), 45L),
+    LaunchTile(63f, 23f, 13f, 13f, 4f, Color(0xFFD6E8FF), 90L),
+    LaunchTile(31f, 39f, 13f, 13f, 4f, Color(0xFFFFFFFF), 135L),
+    LaunchTile(63f, 39f, 13f, 13f, 4f, Color(0xFFD6E8FF), 180L),
+    LaunchTile(31f, 55f, 13f, 13f, 4f, Color(0xFFFFFFFF), 225L),
+    LaunchTile(47f, 55f, 13f, 13f, 4f, Color(0xFFD6E8FF), 270L),
+    LaunchTile(63f, 55f, 13f, 13f, 4f, Color(0xFFD6E8FF), 315L),
+    LaunchTile(31f, 71f, 13f, 13f, 4f, Color(0xFFFFFFFF), 360L),
+)
+
 @Composable
 fun MiuixLaunchScreen(modifier: Modifier = Modifier) {
-    val progress = remember { List(4) { Animatable(0f) } }
+    val progress = remember { List(launchTiles.size) { Animatable(0f) } }
     LaunchedEffect(Unit) {
-        progress.forEachIndexed { index, animatable ->
+        launchTiles.forEachIndexed { index, tile ->
             launch {
-                delay(index * 90L)
-                animatable.animateTo(
+                delay(tile.delayMs)
+                progress[index].animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 720, easing = FastOutSlowInEasing),
+                    animationSpec = tween(durationMillis = 680, easing = FastOutSlowInEasing),
                 )
             }
         }
@@ -55,35 +78,26 @@ fun MiuixLaunchScreen(modifier: Modifier = Modifier) {
                         .fillMaxSize()
                         .clip(RoundedCornerShape(26.dp))
                         .background(
-                            androidx.compose.ui.graphics.Brush.linearGradient(
+                            Brush.linearGradient(
                                 colors = listOf(Color(0xFF4C8FFF), Color(0xFF2F6BEB))
                             )
                         )
                 )
-                val starts = listOf(
-                    OffsetDp(-110f, -100f),
-                    OffsetDp(-95f, 95f),
-                    OffsetDp(95f, -95f),
-                    OffsetDp(110f, 100f),
-                )
-                val rotations = listOf(-38f, 32f, -28f, 40f)
-                val specs = listOf(
-                    TileSpec(24f, 24f, 26f, 34f, 8f, Color.White),
-                    TileSpec(24f, 62f, 26f, 22f, 8f, Color(0xFFDCEAFF)),
-                    TileSpec(54f, 24f, 30f, 22f, 6f, Color(0xFFDCEAFF)),
-                    TileSpec(54f, 50f, 30f, 34f, 6f, Color.White),
-                )
-                progress.forEachIndexed { index, animatable ->
-                    val p = animatable.value
-                    val spec = specs[index]
-                    val dx = spec.x + starts[index].x * (1f - p)
-                    val dy = spec.y + starts[index].y * (1f - p)
+                launchTiles.forEachIndexed { index, spec ->
+                    val p = progress[index].value
+                    val cx = spec.x + spec.w / 2f - 54f
+                    val cy = spec.y + spec.h / 2f - 54f
+                    val startX = cx * 2.4f
+                    val startY = cy * 2.2f
+                    val dx = spec.x + startX * (1f - p)
+                    val dy = spec.y + startY * (1f - p)
+                    val rotation = (if ((index % 2) == 0) -1f else 1f) * 42f * (1f - p)
                     Box(
                         modifier = Modifier
                             .offset { IntOffset(dx.dp.roundToPx(), dy.dp.roundToPx()) }
                             .size(spec.w.dp, spec.h.dp)
                             .graphicsLayer {
-                                rotationZ = rotations[index] * (1f - p)
+                                rotationZ = rotation
                                 alpha = 0.15f + 0.85f * p
                             }
                             .clip(RoundedCornerShape(spec.radius.dp))
@@ -108,7 +122,3 @@ fun MiuixLaunchScreen(modifier: Modifier = Modifier) {
         }
     }
 }
-
-private data class OffsetDp(val x: Float, val y: Float)
-
-private data class TileSpec(val x: Float, val y: Float, val w: Float, val h: Float, val radius: Float, val color: Color)
