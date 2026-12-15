@@ -247,7 +247,7 @@ class _CronjobsPageState extends State<CronjobsPage> {
                             : ListView.builder(
                                 physics: const AlwaysScrollableScrollPhysics(),
                                 padding:
-                                    const EdgeInsets.fromLTRB(12, 4, 12, 88),
+                                    const EdgeInsets.fromLTRB(16, 4, 16, 28),
                                 itemCount: _items.length,
                                 itemBuilder: (context, index) {
                                   final item = _items[index];
@@ -261,13 +261,18 @@ class _CronjobsPageState extends State<CronjobsPage> {
                                       borderRadius: BorderRadius.circular(12),
                                       onTap: () => _openRecords(item),
                                       child: Padding(
-                                        padding: const EdgeInsets.all(12),
+                                        padding: const EdgeInsets.all(14),
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
                                             Row(
                                               children: [
+                                                const MiuixIconBadge(
+                                                  icon: Icons.schedule_rounded,
+                                                  size: 40,
+                                                ),
+                                                const SizedBox(width: 10),
                                                 Expanded(
                                                   child: Text(
                                                     item.name,

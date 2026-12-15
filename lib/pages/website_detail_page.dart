@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../state/app_state.dart';
-import '../ui/miuix.dart';
+import '../ui/widgets.dart';
 
 class WebsiteDetailPage extends StatefulWidget {
   final WebsiteItem item;
@@ -116,26 +116,46 @@ class _WebsiteDetailPageState extends State<WebsiteDetailPage> {
     }
   }
 
+  IconData get _siteIcon {
+    switch (widget.item.type) {
+      case 'proxy':
+        return Icons.swap_horiz_rounded;
+      case 'static':
+        return Icons.html_rounded;
+      case 'stream':
+        return Icons.lan_rounded;
+      default:
+        return Icons.language_rounded;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final theme = Theme.of(context);
+    final statusColor = _running ? MiuixColors.mint : MiuixColors.amber;
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(
           item.primaryDomain.isEmpty ? item.alias : item.primaryDomain,
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          IconButton(
-            tooltip: '刷新日志',
-            onPressed: _loadLog,
-            icon: const Icon(Icons.refresh),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: MiuixGlassButton(
+              tooltip: '删除网站',
+              icon: Icons.delete_outline_rounded,
+              onPressed: _delete,
+            ),
           ),
-          IconButton(
-            tooltip: '删除网站',
-            onPressed: _delete,
-            icon: const Icon(Icons.delete_outline),
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: MiuixGlassButton(
+              tooltip: '刷新日志',
+              icon: Icons.refresh_rounded,
+              onPressed: _loadLog,
+            ),
           ),
         ],
       ),
@@ -143,215 +163,258 @@ class _WebsiteDetailPageState extends State<WebsiteDetailPage> {
         onRefresh: _loadLog,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
           children: [
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+            MiuixGlass(
+              padding: const EdgeInsets.all(18),
+              borderRadius: BorderRadius.circular(28),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  MiuixIconBadge(icon: _siteIcon, size: 54, gradient: true),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.language,
-                          color: _running
-                              ? Colors.green
-                              : theme.colorScheme.outline,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            item.alias.isEmpty ? item.primaryDomain : item.alias,
-                            style: theme.textTheme.titleSmall,
+                        Text(
+                          item.alias.isEmpty ? item.primaryDomain : item.alias,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: MiuixColors.ink,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
+                        const SizedBox(height: 4),
+                        Text(
+                          item.primaryDomain,
+                          style: const TextStyle(
+                            color: MiuixColors.inkSoft,
+                            fontSize: 12.5,
                           ),
-                          decoration: BoxDecoration(
-                            color: (_running ? Colors.green : Colors.orange)
-                                .withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            _running ? '运行中' : '已停止',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: _running ? Colors.green : Colors.orange,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            _pill(
+                              _running ? '运行中' : '已停止',
+                              statusColor,
                             ),
-                          ),
+                            _pill(
+                              item.typeLabel,
+                              MiuixColors.blue,
+                            ),
+                            if (item.protocol.isNotEmpty)
+                              _pill(
+                                item.protocol.toUpperCase(),
+                                MiuixColors.blueDeep,
+                              ),
+                          ],
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    _Row(label: '主域名', value: item.primaryDomain),
-                    _Row(label: '类型', value: item.typeLabel),
-                    if (item.protocol.isNotEmpty)
-                      _Row(label: '协议', value: item.protocol.toUpperCase()),
-                    if (item.sitePath.isNotEmpty)
-                      _Row(label: '站点目录', value: item.sitePath),
-                    if (item.appName.isNotEmpty)
-                      _Row(label: '应用', value: item.appName),
-                    if (item.runtimeName.isNotEmpty)
-                      _Row(label: '运行环境', value: item.runtimeName),
-                    if (item.sslStatus.isNotEmpty)
-                      _Row(label: 'SSL', value: item.sslStatus),
-                    if (item.createdAt.isNotEmpty)
-                      _Row(label: '创建时间', value: item.createdAt),
-                    if (item.expireDate.isNotEmpty)
-                      _Row(label: '到期时间', value: item.expireDate),
-                    if (item.remark.isNotEmpty)
-                      _Row(label: '备注', value: item.remark),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: _operating
-                              ? null
-                              : () => _operate(_running ? 'stop' : 'start'),
-                          icon: Icon(_running ? Icons.stop : Icons.play_arrow),
-                          label: Text(_running ? '停止' : '启动'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: _loadingLog ? null : _loadLog,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('刷新日志'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '网站日志',
-                            style: theme.textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          style: const ButtonStyle(
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          segments: const [
-                            ButtonSegment(
-                              value: 'access.log',
-                              label: Text('访问'),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 46,
+                    child: FilledButton.icon(
+                      onPressed: _operating
+                          ? null
+                          : () => _operate(_running ? 'stop' : 'start'),
+                      icon: _operating
+                          ? const MiuixSpinner(
+                              size: 16,
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            )
+                          : Icon(
+                              _running
+                                  ? Icons.stop_rounded
+                                  : Icons.play_arrow_rounded,
                             ),
-                            ButtonSegment(
-                              value: 'error.log',
-                              label: Text('错误'),
-                            ),
-                          ],
-                          selected: {_logType},
-                          onSelectionChanged: (value) {
-                            setState(() => _logType = value.first);
-                            _loadLog();
-                          },
-                        ),
-                      ],
+                      label: Text(_running ? '停止' : '启动'),
                     ),
-                    const SizedBox(height: 8),
-                    if (_loadingLog)
-                      const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Center(child: MiuixSpinner()),
-                      )
-                    else if (_logError != null)
-                      Text(
-                        _logError!,
-                        style: TextStyle(color: theme.colorScheme.error),
-                      )
-                    else if (_log != null && !_log!.enable)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 20),
-                        child: Center(
-                          child: Text(
-                            '该日志未启用',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      Container(
-                        width: double.infinity,
-                        constraints: const BoxConstraints(maxHeight: 420),
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1E1E1E),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: SingleChildScrollView(
-                          child: SelectableText(
-                            (_log?.content.isEmpty ?? true)
-                                ? '暂无日志'
-                                : _log!.content,
-                            style: const TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 12,
-                              color: Color(0xFFCCCCCC),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  height: 46,
+                  child: OutlinedButton.icon(
+                    onPressed: _loadingLog ? null : _loadLog,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('刷新日志'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            const MiuixSectionTitle(title: '站点信息'),
+            MiuixCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Column(
+                children: [
+                  MiuixInfoRow(
+                    label: '主域名',
+                    value: item.primaryDomain,
+                    icon: Icons.public_rounded,
+                  ),
+                  const Divider(height: 1),
+                  MiuixInfoRow(
+                    label: '类型',
+                    value: item.typeLabel,
+                    icon: Icons.category_rounded,
+                  ),
+                  if (item.protocol.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    MiuixInfoRow(
+                      label: '协议',
+                      value: item.protocol.toUpperCase(),
+                      icon: Icons.http_rounded,
+                    ),
+                  ],
+                  if (item.sitePath.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    MiuixInfoRow(
+                      label: '站点目录',
+                      value: item.sitePath,
+                      mono: true,
+                      icon: Icons.folder_outlined,
+                    ),
+                  ],
+                  if (item.appName.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    MiuixInfoRow(
+                      label: '应用',
+                      value: item.appName,
+                      icon: Icons.apps_rounded,
+                    ),
+                  ],
+                  if (item.runtimeName.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    MiuixInfoRow(
+                      label: '运行环境',
+                      value: item.runtimeName,
+                      icon: Icons.memory_rounded,
+                    ),
+                  ],
+                  if (item.sslStatus.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    MiuixInfoRow(
+                      label: 'SSL',
+                      value: item.sslStatus,
+                      icon: Icons.lock_outline_rounded,
+                    ),
+                  ],
+                  if (item.createdAt.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    MiuixInfoRow(
+                      label: '创建时间',
+                      value: item.createdAt,
+                      icon: Icons.schedule_rounded,
+                    ),
+                  ],
+                  if (item.expireDate.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    MiuixInfoRow(
+                      label: '到期时间',
+                      value: item.expireDate,
+                      icon: Icons.event_rounded,
+                    ),
+                  ],
+                  if (item.remark.isNotEmpty) ...[
+                    const Divider(height: 1),
+                    MiuixInfoRow(
+                      label: '备注',
+                      value: item.remark,
+                      icon: Icons.notes_rounded,
+                    ),
+                  ],
+                ],
               ),
+            ),
+            const SizedBox(height: 18),
+            MiuixSectionTitle(
+              title: '网站日志',
+              action: SegmentedButton<String>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity.compact,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                segments: const [
+                  ButtonSegment(value: 'access.log', label: Text('访问')),
+                  ButtonSegment(value: 'error.log', label: Text('错误')),
+                ],
+                selected: {_logType},
+                onSelectionChanged: (value) {
+                  setState(() => _logType = value.first);
+                  _loadLog();
+                },
+              ),
+            ),
+            MiuixCard(
+              padding: const EdgeInsets.all(12),
+              child: _buildLogBody(),
             ),
           ],
         ),
       ),
     );
   }
-}
 
-class _Row extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _Row({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 72,
-            child: Text(
-              label,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(value, style: theme.textTheme.bodySmall),
-          ),
-        ],
+  Widget _pill(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
       ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: color,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLogBody() {
+    if (_loadingLog) return const MiuixLogSkeleton(lines: 8);
+    if (_logError != null) {
+      return Padding(
+        padding: const EdgeInsets.all(12),
+        child: Text(
+          _logError!,
+          style: const TextStyle(color: MiuixColors.danger),
+        ),
+      );
+    }
+    if (_log != null && !_log!.enable) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 28),
+        child: Center(
+          child: Text(
+            '该日志未启用',
+            style: TextStyle(color: MiuixColors.inkSoft),
+          ),
+        ),
+      );
+    }
+    return MiuixLogPanel(
+      text: _log?.content ?? '',
+      maxHeight: 420,
     );
   }
 }

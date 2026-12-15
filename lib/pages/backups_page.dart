@@ -272,7 +272,10 @@ class _BackupsPageState extends State<BackupsPage> {
             Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
-                leading: const Icon(Icons.folder_outlined),
+                leading: const MiuixIconBadge(
+                  icon: Icons.folder_rounded,
+                  size: 40,
+                ),
                 title: const Text('本地备份目录'),
                 subtitle: Text(_localDir),
               ),
@@ -294,10 +297,11 @@ class _BackupsPageState extends State<BackupsPage> {
               Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  leading: Icon(
-                    account.type.toUpperCase() == 'LOCAL'
-                        ? Icons.folder
+                  leading: MiuixIconBadge(
+                    icon: account.type.toUpperCase() == 'LOCAL'
+                        ? Icons.folder_rounded
                         : Icons.cloud_outlined,
+                    size: 40,
                   ),
                   title: Text(account.name),
                   subtitle: Text(
@@ -400,9 +404,19 @@ class _BackupsPageState extends State<BackupsPage> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Icon(
-                                          Icons.inventory_2_outlined,
-                                          color: color,
+                                        Container(
+                                          width: 38,
+                                          height: 38,
+                                          decoration: BoxDecoration(
+                                            color: color.withValues(alpha: 0.13),
+                                            borderRadius:
+                                                BorderRadius.circular(13),
+                                          ),
+                                          child: Icon(
+                                            Icons.inventory_2_outlined,
+                                            size: 19,
+                                            color: color,
+                                          ),
                                         ),
                                         const SizedBox(width: 10),
                                         Expanded(

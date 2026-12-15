@@ -328,9 +328,9 @@ class _RuntimesPageState extends State<RuntimesPage> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            Icon(
-                                              Icons.memory,
-                                              color: theme.colorScheme.primary,
+                                            const MiuixIconBadge(
+                                              icon: Icons.memory_rounded,
+                                              size: 42,
                                             ),
                                             const SizedBox(width: 10),
                                             Expanded(

@@ -363,66 +363,61 @@ class _FirewallPageState extends State<FirewallPage> {
                   onRefresh: _load,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 88),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                     children: [
                       if (base != null)
-                        Card(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  base.isActive
-                                      ? Icons.shield
-                                      : Icons.shield_outlined,
-                                  color: base.isActive
-                                      ? Colors.green
-                                      : theme.colorScheme.outline,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        base.backend.isEmpty
-                                            ? '防火墙'
-                                            : '后端：${base.backend}',
-                                        style: theme.textTheme.titleSmall,
+                        MiuixGlass(
+                          padding: const EdgeInsets.all(16),
+                          borderRadius: BorderRadius.circular(28),
+                          child: Row(
+                            children: [
+                              MiuixIconBadge(
+                                icon: base.isActive
+                                    ? Icons.shield_rounded
+                                    : Icons.shield_outlined,
+                                size: 50,
+                                gradient: base.isActive,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      base.backend.isEmpty
+                                          ? '防火墙'
+                                          : '防火墙 · ${base.backend}',
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                        color: MiuixColors.ink,
                                       ),
-                                      Text(
-                                        base.isActive ? '已启动' : '未启动',
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                          color: base.isActive
-                                              ? Colors.green
-                                              : theme.colorScheme
-                                                  .onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (_operating)
-                                  const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: MiuixSpinner(
-                                      size: 18,
-                                      strokeWidth: 2,
                                     ),
-                                  )
-                                else
-                                  Switch(
-                                    value: base.isActive,
-                                    onChanged: (value) => _toggle(value),
-                                  ),
-                              ],
-                            ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      base.isActive ? '已启动' : '未启动',
+                                      style: TextStyle(
+                                        color: base.isActive
+                                            ? MiuixColors.mint
+                                            : MiuixColors.inkSoft,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (_operating)
+                                const MiuixSpinner(size: 20, strokeWidth: 2)
+                              else
+                                Switch(
+                                  value: base.isActive,
+                                  onChanged: (value) => _toggle(value),
+                                ),
+                            ],
                           ),
                         ),
+                      const SizedBox(height: 18),
                       if (_error != null)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 8),
@@ -431,6 +426,8 @@ class _FirewallPageState extends State<FirewallPage> {
                             style: TextStyle(color: theme.colorScheme.error),
                           ),
                         ),
+                      if (base != null && base.isActive)
+                        const MiuixSectionTitle(title: '规则列表'),
                       if (base != null && !base.isActive)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 32),
@@ -465,25 +462,23 @@ class _FirewallPageState extends State<FirewallPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
+                                    width: 38,
+                                    height: 38,
                                     decoration: BoxDecoration(
                                       color: (rule.isAllow
-                                              ? Colors.green
-                                              : Colors.red)
-                                          .withValues(alpha: 0.15),
-                                      borderRadius: BorderRadius.circular(20),
+                                              ? MiuixColors.mint
+                                              : MiuixColors.danger)
+                                          .withValues(alpha: 0.13),
+                                      borderRadius: BorderRadius.circular(13),
                                     ),
-                                    child: Text(
-                                      _actionLabel(rule.action),
-                                      style: theme.textTheme.labelSmall
-                                          ?.copyWith(
-                                        color: rule.isAllow
-                                            ? Colors.green
-                                            : Colors.red,
-                                      ),
+                                    child: Icon(
+                                      rule.isAllow
+                                          ? Icons.check_rounded
+                                          : Icons.block_rounded,
+                                      size: 19,
+                                      color: rule.isAllow
+                                          ? MiuixColors.mint
+                                          : MiuixColors.danger,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -492,45 +487,89 @@ class _FirewallPageState extends State<FirewallPage> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          [
-                                            if (rule.protocol.isNotEmpty)
-                                              rule.protocol.toUpperCase(),
-                                            if (rule.destinationPort.isNotEmpty)
-                                              '端口 ${rule.destinationPort}',
-                                          ].join(' · '),
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                        Row(
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 2,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: (rule.isAllow
+                                                        ? MiuixColors.mint
+                                                        : MiuixColors.danger)
+                                                    .withValues(alpha: 0.14),
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                _actionLabel(rule.action),
+                                                style: theme
+                                                    .textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: rule.isAllow
+                                                      ? MiuixColors.mint
+                                                      : MiuixColors.danger,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                [
+                                                  if (rule.protocol.isNotEmpty)
+                                                    rule.protocol.toUpperCase(),
+                                                  if (rule.destinationPort
+                                                      .isNotEmpty)
+                                                    '端口 ${rule.destinationPort}',
+                                                ].join(' · '),
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 13.5,
+                                                  color: MiuixColors.ink,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                         if (rule.sourceAddress.isNotEmpty)
-                                          Text(
-                                            '来源 ${rule.sourceAddress}',
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                              color: theme.colorScheme
-                                                  .onSurfaceVariant,
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 6),
+                                            child: Text(
+                                              '来源 ${rule.sourceAddress}',
+                                              style: const TextStyle(
+                                                color: MiuixColors.inkSoft,
+                                                fontSize: 12,
+                                              ),
                                             ),
                                           ),
                                         if (rule.description.isNotEmpty)
-                                          Text(
-                                            rule.description,
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                              color: theme.colorScheme
-                                                  .onSurfaceVariant,
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 3),
+                                            child: Text(
+                                              rule.description,
+                                              style: const TextStyle(
+                                                color: MiuixColors.inkSoft,
+                                                fontSize: 12,
+                                              ),
                                             ),
                                           ),
                                         if (rule.protected || rule.isWhitelist)
-                                          Text(
-                                            rule.isWhitelist
-                                                ? '面板端口白名单规则'
-                                                : '系统保护规则',
-                                            style: theme.textTheme.labelSmall
-                                                ?.copyWith(
-                                              color: theme.colorScheme
-                                                  .onSurfaceVariant,
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 6),
+                                            child: Text(
+                                              rule.isWhitelist
+                                                  ? '面板端口白名单规则'
+                                                  : '系统保护规则',
+                                              style: const TextStyle(
+                                                color: MiuixColors.inkSoft,
+                                                fontSize: 11,
+                                              ),
                                             ),
                                           ),
                                       ],
@@ -540,7 +579,7 @@ class _FirewallPageState extends State<FirewallPage> {
                                     IconButton(
                                       tooltip: '删除',
                                       icon: const Icon(
-                                        Icons.delete_outline,
+                                        Icons.delete_outline_rounded,
                                         size: 20,
                                       ),
                                       onPressed: () => _deleteRule(rule),
@@ -549,7 +588,7 @@ class _FirewallPageState extends State<FirewallPage> {
                                     Padding(
                                       padding: const EdgeInsets.all(8),
                                       child: Icon(
-                                        Icons.lock_outline,
+                                        Icons.lock_outline_rounded,
                                         size: 18,
                                         color:
                                             theme.colorScheme.onSurfaceVariant,

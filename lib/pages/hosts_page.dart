@@ -173,9 +173,9 @@ class _HostsPageState extends State<HostsPage> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Icon(
-                                        Icons.dns_outlined,
-                                        color: theme.colorScheme.primary,
+                                      const MiuixIconBadge(
+                                        icon: Icons.dns_rounded,
+                                        size: 40,
                                       ),
                                       const SizedBox(width: 10),
                                       Expanded(

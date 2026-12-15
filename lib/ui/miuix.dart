@@ -907,8 +907,11 @@ class MiuixTheme {
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: MiuixColors.blue,
         foregroundColor: Colors.white,
-        elevation: 4,
-        shape: CircleBorder(),
+        elevation: 0,
+        focusElevation: 0,
+        hoverElevation: 0,
+        highlightElevation: 0,
+        shape: CircleBorder(side: BorderSide.none),
       ),
       textTheme: baseText.copyWith(
         titleLarge: baseText.titleLarge?.copyWith(
@@ -1461,6 +1464,131 @@ class MiuixDashboardSkeleton extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class MiuixInfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+  final bool mono;
+  final IconData? icon;
+
+  const MiuixInfoRow({
+    super.key,
+    required this.label,
+    required this.value,
+    this.mono = false,
+    this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 84,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, size: 14, color: MiuixColors.inkSoft),
+                  const SizedBox(width: 4),
+                ],
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      color: MiuixColors.inkSoft,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: SelectableText(
+              value,
+              style: TextStyle(
+                color: MiuixColors.ink,
+                fontSize: mono ? 12 : 13,
+                fontFamily: mono ? 'monospace' : null,
+                fontWeight: FontWeight.w500,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class MiuixLogPanel extends StatelessWidget {
+  final String text;
+  final double maxHeight;
+
+  const MiuixLogPanel({
+    super.key,
+    required this.text,
+    this.maxHeight = 420,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      constraints: BoxConstraints(maxHeight: maxHeight, minHeight: 80),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141E30),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF25344F)),
+      ),
+      child: SingleChildScrollView(
+        child: SelectableText(
+          text.isEmpty ? '暂无日志' : text,
+          style: const TextStyle(
+            fontFamily: 'monospace',
+            fontSize: 11.5,
+            height: 1.45,
+            color: Color(0xFFCFE0FF),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MiuixLogSkeleton extends StatelessWidget {
+  final int lines;
+
+  const MiuixLogSkeleton({super.key, this.lines = 8});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < lines; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            MiuixSkeletonLine(
+              widthFactor: i % 3 == 0 ? 0.9 : (i % 3 == 1 ? 0.7 : 0.55),
+              height: 10,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

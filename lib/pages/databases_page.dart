@@ -402,7 +402,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
                                     physics:
                                         const AlwaysScrollableScrollPhysics(),
                                     padding: const EdgeInsets.fromLTRB(
-                                        12, 8, 12, 88),
+                                        16, 4, 16, 24),
                                     itemCount: _entries.length,
                                     itemBuilder: (context, index) {
                                       final entry = _entries[index];
@@ -417,6 +417,11 @@ class _DatabasesPageState extends State<DatabasesPage> {
                                             children: [
                                               Row(
                                                 children: [
+                                                  const MiuixIconBadge(
+                                                    icon: Icons.storage_rounded,
+                                                    size: 40,
+                                                  ),
+                                                  const SizedBox(width: 10),
                                                   Expanded(
                                                     child: Text(
                                                       entry.name,
@@ -478,7 +483,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
                                                   entry.password,
                                                 ),
                                                 child: Text(
-                                                  '密码：${entry.password.isEmpty ? '-' : _showPasswords ? entry.password : '••••••••'}',
+                                                  '密码：${entry.password.isEmpty ? '-' : _showPasswords ? entry.password : '********'}',
                                                   style:
                                                       theme.textTheme.bodySmall,
                                                 ),

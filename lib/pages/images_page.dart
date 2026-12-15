@@ -279,9 +279,9 @@ class _ImagesPageState extends State<ImagesPage> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            Icon(
-                                              Icons.layers_outlined,
-                                              color: theme.colorScheme.primary,
+                                            const MiuixIconBadge(
+                                              icon: Icons.layers_rounded,
+                                              size: 42,
                                             ),
                                             const SizedBox(width: 10),
                                             Expanded(
