@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/widgets.dart';
 import 'containers_page.dart';
 import 'files_page.dart';
 import 'more_page.dart';
@@ -19,22 +20,64 @@ class _HomeShellState extends State<HomeShell> {
 
   static const _titles = ['概览', '网站', '容器', '文件', '更多'];
 
+  static const _navItems = [
+    MiuixNavItem(
+      icon: Icons.grid_view_outlined,
+      selectedIcon: Icons.grid_view_rounded,
+      label: '概览',
+    ),
+    MiuixNavItem(
+      icon: Icons.language_outlined,
+      selectedIcon: Icons.language_rounded,
+      label: '网站',
+    ),
+    MiuixNavItem(
+      icon: Icons.widgets_outlined,
+      selectedIcon: Icons.widgets_rounded,
+      label: '容器',
+    ),
+    MiuixNavItem(
+      icon: Icons.folder_outlined,
+      selectedIcon: Icons.folder_rounded,
+      label: '文件',
+    ),
+    MiuixNavItem(
+      icon: Icons.more_horiz_outlined,
+      selectedIcon: Icons.more_horiz_rounded,
+      label: '更多',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text(_titles[_index]),
+        toolbarHeight: 64,
+        titleSpacing: 20,
+        title: Text(
+          _titles[_index],
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 0.2,
+            color: MiuixColors.ink,
+          ),
+        ),
         actions: [
-          IconButton(
-            tooltip: '本机终端',
-            icon: const Icon(Icons.terminal),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => TerminalPage.local(),
-                ),
-              );
-            },
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: MiuixGlassButton(
+              tooltip: '本机终端',
+              icon: Icons.terminal_rounded,
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => TerminalPage.local(),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -48,36 +91,14 @@ class _HomeShellState extends State<HomeShell> {
           MorePage(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: '概览',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.language_outlined),
-            selectedIcon: Icon(Icons.language),
-            label: '网站',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.widgets_outlined),
-            selectedIcon: Icon(Icons.widgets),
-            label: '容器',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder),
-            label: '文件',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.more_horiz_outlined),
-            selectedIcon: Icon(Icons.more_horiz),
-            label: '更多',
-          ),
-        ],
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+        child: MiuixBottomNav(
+          selectedIndex: _index,
+          onSelected: (value) => setState(() => _index = value),
+          items: _navItems,
+        ),
       ),
     );
   }

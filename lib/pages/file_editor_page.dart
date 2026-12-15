@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
+import '../ui/miuix.dart';
 
 class FileEditorPage extends StatefulWidget {
   final String path;
@@ -141,7 +142,7 @@ class _FileEditorPageState extends State<FileEditorPage> {
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: MiuixSpinner(size: 16, strokeWidth: 2),
                     )
                   : const Icon(Icons.save),
               label: const Text('保存'),
@@ -154,7 +155,7 @@ class _FileEditorPageState extends State<FileEditorPage> {
           ],
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const MiuixLoadingView()
             : _error != null
                 ? Center(
                     child: Padding(
@@ -219,7 +220,7 @@ class _FileEditorPageState extends State<FileEditorPage> {
                               fontSize: 13,
                             ),
                             decoration: const InputDecoration(
-                              border: OutlineInputBorder(),
+                              border: kMiuixInputBorder,
                               isDense: true,
                             ),
                           ),

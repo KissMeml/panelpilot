@@ -186,17 +186,21 @@ class _AppStorePageState extends State<AppStorePage> {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(10),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFE6F0FF), Color(0xFFD7E7FF)],
+        ),
+        borderRadius: BorderRadius.circular(16),
       ),
-      child: Icon(
-        Icons.apps,
-        color: Theme.of(context).colorScheme.onPrimaryContainer,
+      child: const Icon(
+        Icons.apps_rounded,
+        color: MiuixColors.blue,
       ),
     );
     if (icon.isEmpty || !icon.startsWith('http')) return fallback;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(16),
       child: Image.network(
         icon,
         width: size,
@@ -236,7 +240,7 @@ class _AppStorePageState extends State<AppStorePage> {
               hintText: _tab == 0 ? '搜索应用名称' : '搜索已安装应用',
               prefixIcon: const Icon(Icons.search),
               isDense: true,
-              border: const OutlineInputBorder(),
+              border: kMiuixInputBorder,
               suffixIcon: _keyword.isEmpty
                   ? null
                   : IconButton(
@@ -263,7 +267,7 @@ class _AppStorePageState extends State<AppStorePage> {
 
   Widget _buildStore(ThemeData theme) {
     if (_loadingStore && _storeItems.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const MiuixLoadingView();
     }
     if (_storeError != null && _storeItems.isEmpty) {
       return ErrorView(message: _storeError!, onRetry: _loadStore);
@@ -381,7 +385,7 @@ class _AppStorePageState extends State<AppStorePage> {
 
   Widget _buildInstalled(ThemeData theme) {
     if (_loadingInstalled && _installedItems.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const MiuixLoadingView();
     }
     if (_installedError != null && _installedItems.isEmpty) {
       return ErrorView(message: _installedError!, onRetry: _loadInstalled);

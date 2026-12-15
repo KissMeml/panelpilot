@@ -284,7 +284,7 @@ class _RuntimesPageState extends State<RuntimesPage> {
           if (_operating) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: _loading && _items.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const MiuixLoadingView()
                 : _error != null && _items.isEmpty
                     ? ErrorView(message: _error!, onRetry: _load)
                     : RefreshIndicator(

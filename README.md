@@ -1,6 +1,6 @@
 # PanelPilot
 
-PanelPilot 是一个面向移动端的开源 1Panel 管理客户端，使用 Flutter 编写，通过 1Panel 官方公开的 HTTP / WebSocket API 与面板通信。
+PanelPilot 是一个面向移动端的开源 1Panel 管理客户端，使用 Flutter 编写，采用 MIUI X 风格蓝白主题与液态玻璃（Liquid Glass）界面，通过 1Panel 官方公开的 HTTP / WebSocket API 与面板通信。
 
 > **声明**：本项目是独立的第三方开源项目，与 FIT2CLOUD 飞致云及 1Panel 官方无任何关联，未获得官方背书，也不包含 1Panel 的源代码、前端资源、Logo 或商标素材。"1Panel" 仅用于客观说明本客户端所兼容的面板软件。项目名称与图标均为独立设计。
 
@@ -92,6 +92,7 @@ PanelPilot 是一个面向移动端的开源 1Panel 管理客户端，使用 Flu
 - `shared_preferences`：本地保存面板配置
 - `xterm`：终端渲染
 - `fl_chart`：监控图表
+- 自研 MIUI X 设计系统（`lib/ui/miuix.dart`）：蓝白配色、液态玻璃卡片、胶囊悬浮底栏、旋转渐变加载动画
 - `file_picker` / `path_provider` / `open_filex`：文件选择、临时目录与打开下载文件
 - 原生 MethodChannel：通过 Android MediaStore 将下载文件保存到系统 Download 目录
 

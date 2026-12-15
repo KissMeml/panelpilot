@@ -197,7 +197,7 @@ class _FilesPageState extends State<FilesPage> {
           autofocus: true,
           decoration: InputDecoration(
             hintText: hint,
-            border: const OutlineInputBorder(),
+            border: kMiuixInputBorder,
           ),
           onSubmitted: (value) {
             if (value.trim().isNotEmpty) {
@@ -271,7 +271,7 @@ class _FilesPageState extends State<FilesPage> {
             const SizedBox(
               width: 20,
               height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: MiuixSpinner(size: 16, strokeWidth: 2),
             ),
             const SizedBox(width: 16),
             Expanded(child: Text('正在下载 ${entry.name}…')),
@@ -452,7 +452,7 @@ class _FilesPageState extends State<FilesPage> {
                   child: SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: MiuixSpinner(size: 16, strokeWidth: 2),
                   ),
                 )
               else
@@ -483,7 +483,7 @@ class _FilesPageState extends State<FilesPage> {
               hintText: '在当前目录搜索',
               prefixIcon: const Icon(Icons.search),
               isDense: true,
-              border: const OutlineInputBorder(),
+              border: kMiuixInputBorder,
               suffixIcon: _search.isEmpty
                   ? null
                   : IconButton(
@@ -503,7 +503,7 @@ class _FilesPageState extends State<FilesPage> {
         ),
         Expanded(
           child: _loading && _items.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const MiuixLoadingView()
               : _error != null && _items.isEmpty
                   ? ErrorView(message: _error!, onRetry: _load)
                   : RefreshIndicator(

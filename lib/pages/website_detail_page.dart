@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../ui/miuix.dart';
 
 class WebsiteDetailPage extends StatefulWidget {
   final WebsiteItem item;
@@ -271,7 +272,7 @@ class _WebsiteDetailPageState extends State<WebsiteDetailPage> {
                     if (_loadingLog)
                       const Padding(
                         padding: EdgeInsets.all(24),
-                        child: Center(child: CircularProgressIndicator()),
+                        child: Center(child: MiuixSpinner()),
                       )
                     else if (_logError != null)
                       Text(

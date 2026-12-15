@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../state/app_state.dart';
 import 'setup_page.dart';
 import 'terminal_page.dart';
+import '../ui/miuix.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -128,7 +129,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ? const SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: MiuixSpinner(size: 16, strokeWidth: 2),
                       )
                     : const Icon(Icons.chevron_right),
                 onTap: _testing ? null : _test,

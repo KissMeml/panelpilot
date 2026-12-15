@@ -59,7 +59,7 @@ class _ImagesPageState extends State<ImagesPage> {
           decoration: const InputDecoration(
             labelText: '镜像名称',
             hintText: '例如 nginx:latest',
-            border: OutlineInputBorder(),
+            border: kMiuixInputBorder,
           ),
           onSubmitted: (value) {
             if (value.trim().isNotEmpty) {
@@ -226,7 +226,7 @@ class _ImagesPageState extends State<ImagesPage> {
                 hintText: '搜索镜像名称 / 标签',
                 prefixIcon: Icon(Icons.search),
                 isDense: true,
-                border: OutlineInputBorder(),
+                border: kMiuixInputBorder,
               ),
               onSubmitted: (value) {
                 setState(() => _keyword = value.trim());
@@ -236,7 +236,7 @@ class _ImagesPageState extends State<ImagesPage> {
           ),
           Expanded(
             child: _loading && _images.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const MiuixLoadingView()
                 : _error != null && _images.isEmpty
                     ? ErrorView(message: _error!, onRetry: _load)
                     : RefreshIndicator(

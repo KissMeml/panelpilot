@@ -180,7 +180,7 @@ class _SupervisorPageState extends State<SupervisorPage> {
         child: const Icon(Icons.add),
       ),
       body: _loading && status == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const MiuixLoadingView()
           : _error != null && status == null
               ? ErrorView(message: _error!, onRetry: _load)
               : RefreshIndicator(
@@ -567,7 +567,7 @@ class _SupervisorEditPageState extends State<SupervisorEditPage> {
             decoration: const InputDecoration(
               labelText: '进程名称',
               hintText: '只能包含字母、数字、下划线等，不能带路径',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
             ),
           ),
           const SizedBox(height: 12),
@@ -576,7 +576,7 @@ class _SupervisorEditPageState extends State<SupervisorEditPage> {
             decoration: const InputDecoration(
               labelText: '启动命令',
               hintText: '例如 /usr/bin/python3 /root/app.py',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
             ),
           ),
           const SizedBox(height: 12),
@@ -584,7 +584,7 @@ class _SupervisorEditPageState extends State<SupervisorEditPage> {
             controller: _dirController,
             decoration: const InputDecoration(
               labelText: '工作目录',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
             ),
           ),
           const SizedBox(height: 12),
@@ -595,7 +595,7 @@ class _SupervisorEditPageState extends State<SupervisorEditPage> {
                   controller: _userController,
                   decoration: const InputDecoration(
                     labelText: '运行用户',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
               ),
@@ -606,7 +606,7 @@ class _SupervisorEditPageState extends State<SupervisorEditPage> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: '进程数',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
               ),
@@ -620,7 +620,7 @@ class _SupervisorEditPageState extends State<SupervisorEditPage> {
                   initialValue: _autoStart,
                   decoration: const InputDecoration(
                     labelText: '自动启动',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                     isDense: true,
                   ),
                   items: boolOptions,
@@ -635,7 +635,7 @@ class _SupervisorEditPageState extends State<SupervisorEditPage> {
                   initialValue: _autoRestart,
                   decoration: const InputDecoration(
                     labelText: '自动重启',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                     isDense: true,
                   ),
                   items: const [
@@ -659,7 +659,7 @@ class _SupervisorEditPageState extends State<SupervisorEditPage> {
             decoration: const InputDecoration(
               labelText: '环境变量（可选）',
               hintText: 'KEY="value",OTHER="value"',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
             ),
           ),
           if (_error != null) ...[
@@ -759,7 +759,7 @@ class _SupervisorLogPageState extends State<SupervisorLogPage> {
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const MiuixLoadingView()
                 : _error != null
                     ? Center(
                         child: Padding(

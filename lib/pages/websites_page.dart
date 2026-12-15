@@ -136,7 +136,7 @@ class _WebsitesPageState extends State<WebsitesPage> {
               hintText: '搜索域名 / 别名',
               prefixIcon: const Icon(Icons.search),
               isDense: true,
-              border: const OutlineInputBorder(),
+              border: kMiuixInputBorder,
               suffixIcon: _keyword.isEmpty
                   ? null
                   : IconButton(
@@ -183,7 +183,7 @@ class _WebsitesPageState extends State<WebsitesPage> {
         ),
         Expanded(
           child: _loading && _items.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const MiuixLoadingView()
               : _error != null && _items.isEmpty
                   ? ErrorView(message: _error!, onRetry: _load)
                   : RefreshIndicator(
@@ -234,19 +234,15 @@ class _WebsitesPageState extends State<WebsitesPage> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Padding(
-                                            padding: const EdgeInsets.only(top: 3),
-                                            child: Icon(
-                                              item.type == 'proxy'
-                                                  ? Icons.swap_horiz
-                                                  : item.type == 'static'
-                                                      ? Icons.html
-                                                      : item.type == 'stream'
-                                                          ? Icons.lan
-                                                          : Icons.language,
-                                              size: 22,
-                                              color: theme.colorScheme.primary,
-                                            ),
+                                          MiuixIconBadge(
+                                            icon: item.type == 'proxy'
+                                                ? Icons.swap_horiz_rounded
+                                                : item.type == 'static'
+                                                    ? Icons.html_rounded
+                                                    : item.type == 'stream'
+                                                        ? Icons.lan_rounded
+                                                        : Icons.language_rounded,
+                                            size: 40,
                                           ),
                                           const SizedBox(width: 10),
                                           Expanded(

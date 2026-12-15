@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../ui/miuix.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
@@ -98,7 +99,7 @@ class _AccountPageState extends State<AccountPage> {
                 controller: nameController,
                 decoration: const InputDecoration(
                   labelText: '用户名',
-                  border: OutlineInputBorder(),
+                  border: kMiuixInputBorder,
                 ),
               ),
               const SizedBox(height: 12),
@@ -107,7 +108,7 @@ class _AccountPageState extends State<AccountPage> {
                 obscureText: true,
                 decoration: const InputDecoration(
                   labelText: '当前密码（改密码时必填）',
-                  border: OutlineInputBorder(),
+                  border: kMiuixInputBorder,
                 ),
               ),
               const SizedBox(height: 12),
@@ -116,7 +117,7 @@ class _AccountPageState extends State<AccountPage> {
                 obscureText: true,
                 decoration: const InputDecoration(
                   labelText: '新密码（不改留空）',
-                  border: OutlineInputBorder(),
+                  border: kMiuixInputBorder,
                 ),
               ),
               const SizedBox(height: 8),
@@ -183,7 +184,7 @@ class _AccountPageState extends State<AccountPage> {
           autofocus: true,
           decoration: const InputDecoration(
             labelText: '分组名称',
-            border: OutlineInputBorder(),
+            border: kMiuixInputBorder,
           ),
         ),
         actions: [
@@ -229,7 +230,7 @@ class _AccountPageState extends State<AccountPage> {
                 controller: controller,
                 decoration: const InputDecoration(
                   labelText: '分组名称',
-                  border: OutlineInputBorder(),
+                  border: kMiuixInputBorder,
                 ),
               ),
               SwitchListTile(
@@ -337,7 +338,7 @@ class _AccountPageState extends State<AccountPage> {
 
   Widget _buildAccount(ThemeData theme) {
     if (_loadingUser && _user == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const MiuixLoadingView();
     }
     if (_userError != null && _user == null) {
       return Center(
@@ -480,7 +481,7 @@ class _AccountPageState extends State<AccountPage> {
         ),
         Expanded(
           child: _loadingGroups && _groups.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const MiuixLoadingView()
               : _groupsError != null && _groups.isEmpty
                   ? Center(
                       child: Padding(

@@ -129,7 +129,7 @@ class _PhpExtensionsPageState extends State<PhpExtensionsPage> {
           if (_operating) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: _loading && _data == null
-                ? const Center(child: CircularProgressIndicator())
+                ? const MiuixLoadingView()
                 : _error != null && _data == null
                     ? ErrorView(message: _error!, onRetry: _load)
                     : RefreshIndicator(
@@ -191,7 +191,7 @@ class _PhpExtensionsPageState extends State<PhpExtensionsPage> {
                                 hintText: '搜索可安装扩展',
                                 prefixIcon: Icon(Icons.search),
                                 isDense: true,
-                                border: OutlineInputBorder(),
+                                border: kMiuixInputBorder,
                               ),
                               onChanged: (value) =>
                                   setState(() => _keyword = value.trim()),

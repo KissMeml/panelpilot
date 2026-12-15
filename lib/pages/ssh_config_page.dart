@@ -137,7 +137,7 @@ class _SshConfigPageState extends State<SshConfigPage> {
           decoration: const InputDecoration(
             labelText: '端口',
             helperText: '多个端口可用逗号分隔，范围 1-65535',
-            border: OutlineInputBorder(),
+            border: kMiuixInputBorder,
           ),
         ),
         actions: [
@@ -271,7 +271,7 @@ class _SshConfigPageState extends State<SshConfigPage> {
         ],
       ),
       body: _loading && info == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const MiuixLoadingView()
           : _error != null && info == null
               ? ErrorView(message: _error!, onRetry: _load)
               : RefreshIndicator(

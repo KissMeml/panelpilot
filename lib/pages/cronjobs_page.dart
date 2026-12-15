@@ -199,7 +199,7 @@ class _CronjobsPageState extends State<CronjobsPage> {
                 hintText: '搜索计划任务',
                 prefixIcon: const Icon(Icons.search),
                 isDense: true,
-                border: const OutlineInputBorder(),
+                border: kMiuixInputBorder,
                 suffixIcon: _keyword.isEmpty
                     ? null
                     : IconButton(
@@ -219,7 +219,7 @@ class _CronjobsPageState extends State<CronjobsPage> {
           ),
           Expanded(
             child: _loading && _items.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const MiuixLoadingView()
                 : _error != null && _items.isEmpty
                     ? ErrorView(message: _error!, onRetry: _load)
                     : RefreshIndicator(
@@ -524,7 +524,7 @@ class _CronjobEditPageState extends State<CronjobEditPage> {
             controller: _nameController,
             decoration: const InputDecoration(
               labelText: '任务名称',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
             ),
           ),
           const SizedBox(height: 12),
@@ -534,7 +534,7 @@ class _CronjobEditPageState extends State<CronjobEditPage> {
               labelText: 'Cron 表达式',
               hintText: '分 时 日 月 周，例如 0 3 * * *',
               helperText: '5 段格式或 @every 10m；每天 3 点：0 3 * * *',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
             ),
           ),
           const SizedBox(height: 12),
@@ -558,7 +558,7 @@ class _CronjobEditPageState extends State<CronjobEditPage> {
                 labelText: 'Shell 脚本',
                 hintText: '#!/bin/bash\necho hello',
                 alignLabelWithHint: true,
-                border: OutlineInputBorder(),
+                border: kMiuixInputBorder,
               ),
             ),
           if (_error != null) ...[

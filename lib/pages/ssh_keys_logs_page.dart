@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../ui/miuix.dart';
 
 class SshKeysLogsPage extends StatefulWidget {
   const SshKeysLogsPage({super.key});
@@ -124,7 +125,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                     controller: nameController,
                     decoration: const InputDecoration(
                       labelText: '名称',
-                      border: OutlineInputBorder(),
+                      border: kMiuixInputBorder,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -144,7 +145,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                       initialValue: algorithm,
                       decoration: const InputDecoration(
                         labelText: '算法',
-                        border: OutlineInputBorder(),
+                        border: kMiuixInputBorder,
                         isDense: true,
                       ),
                       items: const [
@@ -171,7 +172,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                       obscureText: true,
                       decoration: const InputDecoration(
                         labelText: '私钥口令（可选）',
-                        border: OutlineInputBorder(),
+                        border: kMiuixInputBorder,
                       ),
                     ),
                   ] else ...[
@@ -186,7 +187,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                       decoration: const InputDecoration(
                         labelText: '私钥',
                         alignLabelWithHint: true,
-                        border: OutlineInputBorder(),
+                        border: kMiuixInputBorder,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -201,7 +202,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                       decoration: const InputDecoration(
                         labelText: '公钥',
                         alignLabelWithHint: true,
-                        border: OutlineInputBorder(),
+                        border: kMiuixInputBorder,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -210,7 +211,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                       obscureText: true,
                       decoration: const InputDecoration(
                         labelText: '私钥口令（可选）',
-                        border: OutlineInputBorder(),
+                        border: kMiuixInputBorder,
                       ),
                     ),
                   ],
@@ -219,7 +220,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                     controller: descController,
                     decoration: const InputDecoration(
                       labelText: '备注（可选）',
-                      border: OutlineInputBorder(),
+                      border: kMiuixInputBorder,
                     ),
                   ),
                 ],
@@ -319,7 +320,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                   controller: nameController,
                   decoration: const InputDecoration(
                     labelText: '名称',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -332,7 +333,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                   decoration: const InputDecoration(
                     labelText: '私钥',
                     alignLabelWithHint: true,
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -345,7 +346,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                   decoration: const InputDecoration(
                     labelText: '公钥',
                     alignLabelWithHint: true,
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -354,7 +355,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: '私钥口令（可选）',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -362,7 +363,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                   controller: descController,
                   decoration: const InputDecoration(
                     labelText: '备注（可选）',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
               ],
@@ -597,7 +598,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
         ),
         Expanded(
           child: _loadingCerts && _certs.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const MiuixLoadingView()
               : _certsError != null && _certs.isEmpty
                   ? Center(
                       child: Padding(
@@ -702,7 +703,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
                     hintText: '搜索用户 / IP',
                     prefixIcon: Icon(Icons.search),
                     isDense: true,
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                   onSubmitted: (value) {
                     setState(() => _logKeyword = value.trim());
@@ -755,7 +756,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
         ),
         Expanded(
           child: _loadingLogs && _logs.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const MiuixLoadingView()
               : _logsError != null && _logs.isEmpty
                   ? Center(
                       child: Padding(

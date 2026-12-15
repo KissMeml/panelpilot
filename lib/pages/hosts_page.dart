@@ -134,7 +134,7 @@ class _HostsPageState extends State<HostsPage> {
         child: const Icon(Icons.add),
       ),
       body: _loading && _hosts.isEmpty
-          ? const Center(child: CircularProgressIndicator())
+          ? const MiuixLoadingView()
           : _error != null && _hosts.isEmpty
               ? ErrorView(message: _error!, onRetry: _load)
               : RefreshIndicator(
@@ -439,7 +439,7 @@ class _HostEditPageState extends State<HostEditPage> {
                 ? const SizedBox(
                     width: 14,
                     height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: MiuixSpinner(size: 16, strokeWidth: 2),
                   )
                 : const Icon(Icons.wifi_tethering, size: 18),
             label: const Text('测试'),
@@ -457,7 +457,7 @@ class _HostEditPageState extends State<HostEditPage> {
             controller: _nameController,
             decoration: const InputDecoration(
               labelText: '主机名称',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
             ),
           ),
           const SizedBox(height: 12),
@@ -470,7 +470,7 @@ class _HostEditPageState extends State<HostEditPage> {
                   decoration: const InputDecoration(
                     labelText: '地址',
                     hintText: 'IP 或域名',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
               ),
@@ -481,7 +481,7 @@ class _HostEditPageState extends State<HostEditPage> {
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: '端口',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
               ),
@@ -492,7 +492,7 @@ class _HostEditPageState extends State<HostEditPage> {
             controller: _userController,
             decoration: const InputDecoration(
               labelText: '用户名',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
             ),
           ),
           const SizedBox(height: 12),
@@ -500,7 +500,7 @@ class _HostEditPageState extends State<HostEditPage> {
             initialValue: _authMode,
             decoration: const InputDecoration(
               labelText: '认证方式',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
               isDense: true,
             ),
             items: const [
@@ -520,7 +520,7 @@ class _HostEditPageState extends State<HostEditPage> {
               decoration: InputDecoration(
                 labelText: '密码',
                 helperText: _isEdit ? '留空表示不修改原密码（视面板版本而定）' : null,
-                border: const OutlineInputBorder(),
+                border: kMiuixInputBorder,
               ),
             ),
           if (_authMode == 'key') ...[
@@ -532,7 +532,7 @@ class _HostEditPageState extends State<HostEditPage> {
               decoration: const InputDecoration(
                 labelText: '私钥（PEM）',
                 alignLabelWithHint: true,
-                border: OutlineInputBorder(),
+                border: kMiuixInputBorder,
               ),
             ),
             const SizedBox(height: 12),
@@ -541,7 +541,7 @@ class _HostEditPageState extends State<HostEditPage> {
               obscureText: true,
               decoration: const InputDecoration(
                 labelText: '私钥口令（可选）',
-                border: OutlineInputBorder(),
+                border: kMiuixInputBorder,
               ),
             ),
           ],
@@ -560,7 +560,7 @@ class _HostEditPageState extends State<HostEditPage> {
             controller: _descriptionController,
             decoration: const InputDecoration(
               labelText: '备注（可选）',
-              border: OutlineInputBorder(),
+              border: kMiuixInputBorder,
             ),
           ),
           if (_error != null) ...[

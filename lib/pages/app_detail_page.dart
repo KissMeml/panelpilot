@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../ui/miuix.dart';
 
 class AppDetailPage extends StatefulWidget {
   final AppStoreItem item;
@@ -153,7 +154,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
               controller: nameController,
               autofocus: true,
               decoration: const InputDecoration(
-                border: OutlineInputBorder(),
+                border: kMiuixInputBorder,
                 isDense: true,
               ),
             ),
@@ -210,7 +211,7 @@ class _AppDetailPageState extends State<AppDetailPage> {
     return Scaffold(
       appBar: AppBar(title: Text(item.name)),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const MiuixLoadingView()
           : _error != null && _appInfo.isEmpty
               ? Center(
                   child: Padding(
@@ -349,8 +350,10 @@ class _AppDetailPageState extends State<AppDetailPage> {
                                   ? const SizedBox(
                                       width: 16,
                                       height: 16,
-                                      child: CircularProgressIndicator(
+                                      child: MiuixSpinner(
+                                        size: 16,
                                         strokeWidth: 2,
+                                        color: Colors.white,
                                       ),
                                     )
                                   : const Icon(Icons.download),

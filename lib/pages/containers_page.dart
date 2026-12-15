@@ -190,7 +190,7 @@ class _ContainersPageState extends State<ContainersPage> {
               hintText: '搜索容器名称',
               prefixIcon: const Icon(Icons.search),
               isDense: true,
-              border: const OutlineInputBorder(),
+              border: kMiuixInputBorder,
               suffixIcon: _keyword.isEmpty
                   ? null
                   : IconButton(
@@ -236,7 +236,7 @@ class _ContainersPageState extends State<ContainersPage> {
         ),
         Expanded(
           child: _loading && _items.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const MiuixLoadingView()
               : _error != null && _items.isEmpty
                   ? ErrorView(message: _error!, onRetry: _load)
                   : RefreshIndicator(
@@ -285,15 +285,18 @@ class _ContainersPageState extends State<ContainersPage> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Padding(
-                                            padding: const EdgeInsets.only(top: 4),
-                                            child: Container(
-                                              width: 10,
-                                              height: 10,
-                                              decoration: BoxDecoration(
-                                                color: color,
-                                                shape: BoxShape.circle,
-                                              ),
+                                          Container(
+                                            width: 40,
+                                            height: 40,
+                                            decoration: BoxDecoration(
+                                              color: color.withValues(alpha: 0.12),
+                                              borderRadius:
+                                                  BorderRadius.circular(13),
+                                            ),
+                                            child: Icon(
+                                              Icons.widgets_rounded,
+                                              size: 20,
+                                              color: color,
                                             ),
                                           ),
                                           const SizedBox(width: 10),

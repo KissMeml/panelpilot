@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../ui/miuix.dart';
 
 class BackupsPage extends StatefulWidget {
   const BackupsPage({super.key});
@@ -241,7 +242,7 @@ class _BackupsPageState extends State<BackupsPage> {
 
   Widget _buildAccounts(ThemeData theme) {
     if (_loadingAccounts && _accounts.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const MiuixLoadingView();
     }
     if (_accountsError != null && _accounts.isEmpty) {
       return Center(
@@ -347,7 +348,7 @@ class _BackupsPageState extends State<BackupsPage> {
         ),
         Expanded(
           child: _loadingRecords && _records.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const MiuixLoadingView()
               : _recordsError != null && _records.isEmpty
                   ? Center(
                       child: Padding(

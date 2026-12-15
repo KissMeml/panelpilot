@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import 'terminal_page.dart';
+import '../ui/miuix.dart';
 
 class ContainerDetailPage extends StatefulWidget {
   final ContainerItem item;
@@ -184,7 +185,7 @@ class _ContainerDetailPageState extends State<ContainerDetailPage> {
                     if (_loadingLogs)
                       const Padding(
                         padding: EdgeInsets.all(24),
-                        child: Center(child: CircularProgressIndicator()),
+                        child: Center(child: MiuixSpinner()),
                       )
                     else if (_logError != null)
                       Text(

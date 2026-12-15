@@ -114,7 +114,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
                 controller: nameController,
                 decoration: const InputDecoration(
                   labelText: '数据库名',
-                  border: OutlineInputBorder(),
+                  border: kMiuixInputBorder,
                 ),
               ),
               const SizedBox(height: 12),
@@ -122,7 +122,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
                 controller: passwordController,
                 decoration: const InputDecoration(
                   labelText: '用户密码',
-                  border: OutlineInputBorder(),
+                  border: kMiuixInputBorder,
                 ),
               ),
               const SizedBox(height: 8),
@@ -183,7 +183,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
           controller: controller,
           decoration: const InputDecoration(
             labelText: '新密码',
-            border: OutlineInputBorder(),
+            border: kMiuixInputBorder,
           ),
         ),
         actions: [
@@ -333,7 +333,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: '数据库实例',
-                  border: OutlineInputBorder(),
+                  border: kMiuixInputBorder,
                   isDense: true,
                 ),
                 items: _connections
@@ -356,7 +356,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
             ),
           Expanded(
             child: _loading && _entries.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const MiuixLoadingView()
                 : _error != null && _entries.isEmpty
                     ? ErrorView(message: _error!, onRetry: _loadConnections)
                     : connection == null

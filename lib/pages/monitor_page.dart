@@ -125,7 +125,7 @@ class _MonitorPageState extends State<MonitorPage> {
           ),
           Expanded(
             child: _loading && _points.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const MiuixLoadingView()
                 : _error != null && _points.isEmpty
                     ? ErrorView(message: _error!, onRetry: _load)
                     : _points.isEmpty

@@ -117,7 +117,7 @@ class _FirewallPageState extends State<FirewallPage> {
                   decoration: const InputDecoration(
                     labelText: '端口',
                     hintText: '例如 8080、8000-8010，多端口用逗号分隔',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -128,7 +128,7 @@ class _FirewallPageState extends State<FirewallPage> {
                         initialValue: protocol,
                         decoration: const InputDecoration(
                           labelText: '协议',
-                          border: OutlineInputBorder(),
+                          border: kMiuixInputBorder,
                           isDense: true,
                         ),
                         items: const [
@@ -148,7 +148,7 @@ class _FirewallPageState extends State<FirewallPage> {
                         initialValue: action,
                         decoration: const InputDecoration(
                           labelText: '动作',
-                          border: OutlineInputBorder(),
+                          border: kMiuixInputBorder,
                           isDense: true,
                         ),
                         items: const [
@@ -170,7 +170,7 @@ class _FirewallPageState extends State<FirewallPage> {
                   decoration: const InputDecoration(
                     labelText: '地址族',
                     helperText: '自动会按来源 IP 判断；firewalld/ufw 由系统统一处理',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                     isDense: true,
                   ),
                   items: const [
@@ -190,7 +190,7 @@ class _FirewallPageState extends State<FirewallPage> {
                   decoration: const InputDecoration(
                     labelText: '来源 IP（可选）',
                     hintText: '留空表示所有来源，支持 CIDR',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -198,7 +198,7 @@ class _FirewallPageState extends State<FirewallPage> {
                   controller: descController,
                   decoration: const InputDecoration(
                     labelText: '备注（可选）',
-                    border: OutlineInputBorder(),
+                    border: kMiuixInputBorder,
                   ),
                 ),
               ],
@@ -356,7 +356,7 @@ class _FirewallPageState extends State<FirewallPage> {
             )
           : null,
       body: _loading && base == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const MiuixLoadingView()
           : _error != null && base == null
               ? ErrorView(message: _error!, onRetry: _load)
               : RefreshIndicator(
@@ -409,7 +409,8 @@ class _FirewallPageState extends State<FirewallPage> {
                                   const SizedBox(
                                     width: 20,
                                     height: 20,
-                                    child: CircularProgressIndicator(
+                                    child: MiuixSpinner(
+                                      size: 18,
                                       strokeWidth: 2,
                                     ),
                                   )
