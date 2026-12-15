@@ -2,4 +2,5 @@
 <resources>
     <color name="miuix_bg">#F4F8FF</color>
     <color name="miuix_blue">#2F7BF6</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

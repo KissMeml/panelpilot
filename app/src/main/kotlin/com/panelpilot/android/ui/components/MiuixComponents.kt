@@ -1,4 +1,19 @@
 package com.panelpilot.android.ui.components
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -353,18 +368,100 @@ fun MiuixGlassBottomBar(
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FloatingNavigationBar(
-        modifier = modifier,
-        color = MiuixTheme.colorScheme.surfaceContainer,
-        mode = FloatingNavigationBarDisplayMode.IconAndText,
-    ) {
-        items.forEachIndexed { index, item ->
-            FloatingNavigationBarItem(
-                selected = index == selectedIndex,
-                onClick = { onSelected(index) },
-                icon = if (index == selectedIndex) item.selectedIcon else item.icon,
-                label = item.label,
+    val shape = RoundedCornerShape(999.dp)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(66.dp)
+            .shadow(
+                elevation = 18.dp,
+                shape = shape,
+                ambientColor = Color(0xFF3482FF).copy(alpha = 0.22f),
+                spotColor = Color(0xFF3482FF).copy(alpha = 0.22f),
             )
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.86f),
+                        Color.White.copy(alpha = 0.66f),
+                        Color(0xFFEAF2FF).copy(alpha = 0.74f),
+                    )
+                )
+            )
+            .border(
+                width = 1.2.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.98f),
+                        Color.White.copy(alpha = 0.42f),
+                    )
+                ),
+                shape = shape,
+            )
+    ) {
+        val itemWidth = maxWidth / items.size
+        val indicatorOffset by animateDpAsState(
+            targetValue = itemWidth * selectedIndex + 5.dp,
+            animationSpec = tween(300),
+            label = "nav-indicator",
+        )
+        val indicatorShape = RoundedCornerShape(25.dp)
+        Box(
+            modifier = Modifier
+                .offset { IntOffset(indicatorOffset.roundToPx(), 0) }
+                .padding(top = 7.dp)
+                .width(itemWidth - 10.dp)
+                .height(50.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = indicatorShape,
+                    ambientColor = Color(0xFF3482FF).copy(alpha = 0.35f),
+                    spotColor = Color(0xFF3482FF).copy(alpha = 0.35f),
+                )
+                .clip(indicatorShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(Color(0xFF5D9BFF), Color(0xFF3482FF))
+                    )
+                )
+        )
+        Row(modifier = Modifier.fillMaxSize()) {
+            items.forEachIndexed { index, item ->
+                val selected = index == selectedIndex
+                val scale by animateFloatAsState(
+                    targetValue = if (selected) 1.06f else 1f,
+                    animationSpec = tween(220),
+                    label = "icon-scale",
+                )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { onSelected(index) },
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(
+                        imageVector = if (selected) item.selectedIcon else item.icon,
+                        contentDescription = item.label,
+                        tint = if (selected) Color.White else MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        modifier = Modifier.size(23.dp * scale),
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = item.label,
+                        color = if (selected) Color.White else MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        style = MiuixTheme.textStyles.footnote2,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Clip,
+                    )
+                }
+            }
         }
     }
 }

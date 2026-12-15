@@ -191,14 +191,21 @@ fun HomeScreen(viewModel: AppViewModel) {
         },
         bottomBar = {
             if (!(selectedTab == 1 && websiteDetailOpen)) {
-                MiuixGlassBottomBar(
-                    items = navItems,
-                    selectedIndex = selectedTab,
-                    onSelected = {
-                        websiteDetailOpen = false
-                        selectedTab = it
-                    },
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 18.dp, vertical = 8.dp)
+                ) {
+                    MiuixGlassBottomBar(
+                        items = navItems,
+                        selectedIndex = selectedTab,
+                        onSelected = {
+                            websiteDetailOpen = false
+                            selectedTab = it
+                        },
+                    )
+                }
             }
         },
     ) { innerPadding ->
