@@ -182,6 +182,59 @@ class DiskData {
   }
 }
 
+class PhpSupportExtension {
+  final String name;
+  final String description;
+  final bool installed;
+  final String check;
+
+  const PhpSupportExtension({
+    required this.name,
+    required this.description,
+    required this.installed,
+    required this.check,
+  });
+
+  factory PhpSupportExtension.fromJson(Map<String, dynamic> json) {
+    return PhpSupportExtension(
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      installed: json['installed'] == true,
+      check: json['check']?.toString() ?? '',
+    );
+  }
+}
+
+class PhpExtensionsData {
+  final List<String> extensions;
+  final List<PhpSupportExtension> supportExtensions;
+
+  const PhpExtensionsData({
+    required this.extensions,
+    required this.supportExtensions,
+  });
+
+  factory PhpExtensionsData.fromJson(Map<String, dynamic> json) {
+    final rawExtensions = json['extensions'];
+    final rawSupport = json['supportExtensions'];
+    return PhpExtensionsData(
+      extensions: rawExtensions is List
+          ? rawExtensions.map((e) => e.toString()).toList()
+          : const [],
+      supportExtensions: rawSupport is List
+          ? rawSupport
+              .whereType<Map>()
+              .map(
+                (e) => PhpSupportExtension.fromJson(
+                  Map<String, dynamic>.from(e),
+                ),
+              )
+              .toList()
+          : const [],
+    );
+  }
+}
+
 class NodeModuleItem {
   final String name;
   final String version;

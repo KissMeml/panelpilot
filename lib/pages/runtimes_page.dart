@@ -5,6 +5,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../ui/widgets.dart';
 import 'node_modules_page.dart';
+import 'php_extensions_page.dart';
 
 class RuntimesPage extends StatefulWidget {
   const RuntimesPage({super.key});
@@ -438,6 +439,17 @@ class _RuntimesPageState extends State<RuntimesPage> {
                                                           ),
                                                         );
                                                         break;
+                                                      case 'extensions':
+                                                        Navigator.of(context)
+                                                            .push(
+                                                          MaterialPageRoute(
+                                                            builder: (_) =>
+                                                                PhpExtensionsPage(
+                                                              runtime: item,
+                                                            ),
+                                                          ),
+                                                        );
+                                                        break;
                                                       case 'delete':
                                                         _delete(item);
                                                         break;
@@ -462,6 +474,11 @@ class _RuntimesPageState extends State<RuntimesPage> {
                                                       const PopupMenuItem(
                                                         value: 'modules',
                                                         child: Text('Node 模块'),
+                                                      ),
+                                                    if (item.type == 'php')
+                                                      const PopupMenuItem(
+                                                        value: 'extensions',
+                                                        child: Text('PHP 扩展'),
                                                       ),
                                                     const PopupMenuItem(
                                                       value: 'delete',

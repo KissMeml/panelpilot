@@ -188,6 +188,34 @@ class PanelApi {
     });
   }
 
+  Future<PhpExtensionsData> loadPhpExtensions(int runtimeId) async {
+    final data = await get('/api/v2/runtimes/php/$runtimeId/extensions');
+    if (data is Map) {
+      return PhpExtensionsData.fromJson(Map<String, dynamic>.from(data));
+    }
+    return const PhpExtensionsData(
+      extensions: [],
+      supportExtensions: [],
+    );
+  }
+
+  Future<void> operatePhpExtension({
+    required int runtimeId,
+    required String name,
+    required bool install,
+  }) async {
+    await post(
+      install
+          ? '/api/v2/runtimes/php/extensions/install'
+          : '/api/v2/runtimes/php/extensions/uninstall',
+      {
+        'ID': runtimeId,
+        'name': name,
+        'taskID': DateTime.now().millisecondsSinceEpoch.toString(),
+      },
+    );
+  }
+
   Future<List<NodeModuleItem>> loadNodeModules(int runtimeId) async {
     final data = await post('/api/v2/runtimes/node/modules', {
       'ID': runtimeId,
