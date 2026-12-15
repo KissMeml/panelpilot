@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CreateNewFolder
@@ -267,10 +269,25 @@ fun FilesScreen(api: PanelApi) {
                 onValueChange = { keyword = it; load(path, it) },
                 placeholder = "在当前目录搜索",
                 leadingIcon = Icons.Rounded.Search,
+                trailingIcon = if (keyword.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { keyword = ""; load(path, "") }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Clear,
+                                contentDescription = "清空搜索",
+                                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
             )
             Spacer(Modifier.height(2.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MiuixTextButton(onClick = { uploadLauncher.launch("*/*") }) {
@@ -289,6 +306,12 @@ fun FilesScreen(api: PanelApi) {
                     Text("文件", color = MiuixTheme.colorScheme.primary)
                 }
                 Spacer(Modifier.weight(1f))
+                Text(
+                    text = "${items.size} 项",
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                )
+                Spacer(Modifier.width(6.dp))
                 if (actionLoading) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
                 MiuixTextButton(onClick = { showRecycle = true }) {
                     Icon(Icons.Rounded.RestoreFromTrash, null, tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
@@ -339,23 +362,47 @@ fun FilesScreen(api: PanelApi) {
                                         )
                                     }
                                 }
+                                Spacer(Modifier.width(4.dp))
                                 if (!entry.isDir) {
-                                    IconButton(onClick = {
-                                        if (!hasLegacyStoragePermission(context)) {
-                                            pendingDownload = entry
-                                            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                                        } else {
-                                            startDownload(entry)
-                                        }
-                                    }) {
-                                        Icon(Icons.Rounded.Download, contentDescription = "下载", tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                                    IconButton(
+                                        onClick = {
+                                            if (!hasLegacyStoragePermission(context)) {
+                                                pendingDownload = entry
+                                                storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                                            } else {
+                                                startDownload(entry)
+                                            }
+                                        },
+                                        modifier = Modifier.size(36.dp),
+                                        backgroundColor = MiuixTheme.colorScheme.tertiaryContainer,
+                                        cornerRadius = 999.dp,
+                                        minWidth = 36.dp,
+                                        minHeight = 36.dp,
+                                    ) {
+                                        Icon(Icons.Rounded.Download, contentDescription = "下载", tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
                                     }
+                                    Spacer(Modifier.width(2.dp))
                                 }
-                                IconButton(onClick = { renameTarget = entry }) {
-                                    Icon(Icons.Rounded.Edit, contentDescription = "重命名", tint = MiuixTheme.colorScheme.onSurfaceContainerVariant, modifier = Modifier.size(18.dp))
+                                IconButton(
+                                    onClick = { renameTarget = entry },
+                                    modifier = Modifier.size(36.dp),
+                                    backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
+                                    cornerRadius = 999.dp,
+                                    minWidth = 36.dp,
+                                    minHeight = 36.dp,
+                                ) {
+                                    Icon(Icons.Rounded.Edit, contentDescription = "重命名", tint = MiuixTheme.colorScheme.onSurfaceContainerVariant, modifier = Modifier.size(17.dp))
                                 }
-                                IconButton(onClick = { deleteTarget = entry }) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "删除", tint = MiuixTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(2.dp))
+                                IconButton(
+                                    onClick = { deleteTarget = entry },
+                                    modifier = Modifier.size(36.dp),
+                                    backgroundColor = MiuixTheme.colorScheme.errorContainer,
+                                    cornerRadius = 999.dp,
+                                    minWidth = 36.dp,
+                                    minHeight = 36.dp,
+                                ) {
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "删除", tint = MiuixTheme.colorScheme.error, modifier = Modifier.size(17.dp))
                                 }
                             }
                         }
