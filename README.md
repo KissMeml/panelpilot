@@ -1,6 +1,6 @@
 # PanelPilot Android
 
-PanelPilot 的原生 Android 版本，使用 Kotlin + Jetpack Compose 编写，采用 MIUI X 蓝白配色，底部导航栏为液态玻璃胶囊设计，通过 1Panel 官方公开 API 与面板通信。
+PanelPilot 的原生 Android 版本，使用 Kotlin + Jetpack Compose 编写，采用 MIUI X 官方默认浅色配色（主色 `#3482FF`、页面背景 `#F7F7F7`、白色卡片与灰色次级文字），底部导航栏为液态玻璃胶囊设计，通过 1Panel 官方公开 API 与面板通信。
 
 > **声明**：本项目是独立的第三方开源项目，与 FIT2CLOUD 飞致云及 1Panel 官方无任何关联，不包含 1Panel 的源代码、前端资源、Logo 或商标素材。
 

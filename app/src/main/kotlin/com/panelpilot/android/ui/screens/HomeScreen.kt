@@ -519,7 +519,7 @@ private fun StatCard(
                             .fillMaxWidth()
                             .height(7.dp)
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFFE4EDFF))
+                            .background(MiuixColors.SecondaryVariant)
                     ) {
                         Box(
                             modifier = Modifier
@@ -629,7 +629,7 @@ private fun DiskRow(disk: DiskData) {
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFFE4EDFF))
+                .background(MiuixColors.SecondaryVariant)
         ) {
             Box(
                 modifier = Modifier
@@ -700,10 +700,10 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFFFFE8EB))
+                                .background(MiuixColors.ErrorContainer)
                                 .padding(12.dp)
                         ) {
-                            Text(error, color = Color(0xFFB3263A), fontSize = 12.sp)
+                            Text(error, color = MiuixColors.OnErrorContainer, fontSize = 12.sp)
                         }
                     }
                 }
@@ -740,7 +740,7 @@ private fun FilterChipItem(label: String, selected: Boolean, onClick: () -> Unit
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) MiuixColors.BlueSoft else Color.White.copy(alpha = 0.78f))
+            .background(if (selected) MiuixColors.BlueSoft else MiuixColors.Surface)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {

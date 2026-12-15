@@ -74,35 +74,8 @@ fun MiuixBackground(content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        Color(0xFFF9FBFF),
-                        Color(0xFFEDF4FF),
-                        Color(0xFFF6FAFF),
-                    )
-                )
-            )
+            .background(MiuixColors.Background)
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            fun blob(cx: Float, cy: Float, radius: Float, color: Color) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(color, color.copy(alpha = 0f)),
-                        center = Offset(cx, cy),
-                        radius = radius,
-                    ),
-                    radius = radius,
-                    center = Offset(cx, cy),
-                )
-            }
-            blob(w * 0.95f, h * 0.02f, w * 0.55f, MiuixColors.Blue.copy(alpha = 0.22f))
-            blob(w * 0.05f, h * 0.3f, w * 0.5f, Color(0xFF62B6FF).copy(alpha = 0.18f))
-            blob(w * 0.95f, h * 0.78f, w * 0.5f, Color(0xFF7C9BFF).copy(alpha = 0.14f))
-            blob(w * 0.25f, h * 0.98f, w * 0.45f, Color(0xFFB7DCFF).copy(alpha = 0.25f))
-        }
         content()
     }
 }
@@ -112,21 +85,14 @@ fun MiuixCard(
     modifier: Modifier = Modifier,
     padding: PaddingValues = PaddingValues(16.dp),
     radius: Dp = 24.dp,
-    color: Color = Color.White.copy(alpha = 0.92f),
+    color: Color = MiuixColors.Surface,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(radius)
     val base = modifier
-        .shadow(
-            elevation = 8.dp,
-            shape = shape,
-            ambientColor = MiuixColors.Blue.copy(alpha = 0.12f),
-            spotColor = MiuixColors.Blue.copy(alpha = 0.12f),
-        )
         .clip(shape)
         .background(color)
-        .border(1.dp, Color.White.copy(alpha = 0.95f), shape)
     val clickable = if (onClick != null) {
         base.clickable(onClick = onClick)
     } else {
@@ -143,22 +109,15 @@ fun MiuixHeroCard(
     padding: PaddingValues = PaddingValues(18.dp),
     radius: Dp = 28.dp,
     gradient: Brush = Brush.linearGradient(
-        colors = listOf(Color(0xFF4C8FFF), Color(0xFF2F6BEB), Color(0xFF2358D8))
+        colors = listOf(MiuixColors.Blue, MiuixColors.Blue)
     ),
     content: @Composable () -> Unit,
 ) {
     val shape = RoundedCornerShape(radius)
     Box(
         modifier = modifier
-            .shadow(
-                elevation = 10.dp,
-                shape = shape,
-                ambientColor = MiuixColors.Blue.copy(alpha = 0.28f),
-                spotColor = MiuixColors.Blue.copy(alpha = 0.28f),
-            )
             .clip(shape)
             .background(gradient)
-            .border(1.2.dp, Color.White.copy(alpha = 0.38f), shape)
             .padding(padding)
     ) {
         content()
@@ -173,26 +132,15 @@ fun MiuixIconBadge(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(size * 0.32f)
-    val base = if (gradient) {
-        modifier.size(size).shadow(
-            elevation = 6.dp,
-            shape = shape,
-            ambientColor = MiuixColors.Blue.copy(alpha = 0.25f),
-            spotColor = MiuixColors.Blue.copy(alpha = 0.25f),
-        )
-    } else {
-        modifier.size(size)
-    }
     Box(
-        modifier = base
+        modifier = modifier
+            .size(size)
             .clip(shape)
             .background(
                 if (gradient) {
-                    Brush.linearGradient(
-                        colors = listOf(Color(0xFF5A9BFF), MiuixColors.Blue)
-                    )
+                    MiuixColors.Blue
                 } else {
-                    Brush.linearGradient(colors = listOf(MiuixColors.BlueSoft, MiuixColors.BlueSoft))
+                    MiuixColors.BlueSoft
                 }
             ),
         contentAlignment = Alignment.Center,
@@ -284,18 +232,22 @@ fun MiuixTextField(
         keyboardOptions = keyboardOptions,
         singleLine = singleLine,
         minLines = minLines,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         textStyle = textStyle,
         colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White.copy(alpha = 0.82f),
+            focusedContainerColor = MiuixColors.SecondaryVariant,
+            unfocusedContainerColor = MiuixColors.SecondaryVariant,
+            disabledContainerColor = MiuixColors.SecondaryVariant,
             focusedBorderColor = MiuixColors.Blue,
-            unfocusedBorderColor = MiuixColors.Line,
+            unfocusedBorderColor = Color.Transparent,
+            disabledBorderColor = Color.Transparent,
             focusedLabelColor = MiuixColors.Blue,
             unfocusedLabelColor = MiuixColors.InkSoft,
             cursorColor = MiuixColors.Blue,
             focusedLeadingIconColor = MiuixColors.Blue,
-            unfocusedLeadingIconColor = MiuixColors.Blue,
+            unfocusedLeadingIconColor = MiuixColors.InkSoft,
+            focusedPlaceholderColor = MiuixColors.InkSoft,
+            unfocusedPlaceholderColor = MiuixColors.InkSoft,
         ),
     )
 }
@@ -310,15 +262,9 @@ fun MiuixGlassButton(
     Box(
         modifier = modifier
             .size(42.dp)
-            .shadow(
-                elevation = 6.dp,
-                shape = CircleShape,
-                ambientColor = MiuixColors.Blue.copy(alpha = 0.14f),
-                spotColor = MiuixColors.Blue.copy(alpha = 0.14f),
-            )
             .clip(CircleShape)
-            .background(Color.White)
-            .border(1.dp, Color(0xFFE3EDFF), CircleShape)
+            .background(MiuixColors.Surface)
+            .border(1.dp, MiuixColors.Outline, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -459,22 +405,22 @@ fun MiuixGlassBottomBar(
             .fillMaxWidth()
             .height(68.dp)
             .shadow(
-                elevation = 16.dp,
+                elevation = 6.dp,
                 shape = shape,
-                ambientColor = MiuixColors.Blue.copy(alpha = 0.25f),
-                spotColor = MiuixColors.Blue.copy(alpha = 0.25f),
+                ambientColor = Color.Black.copy(alpha = 0.10f),
+                spotColor = Color.Black.copy(alpha = 0.10f),
             )
             .clip(shape)
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        Color.White.copy(alpha = 0.86f),
-                        Color.White.copy(alpha = 0.58f),
-                        Color(0xFFE8F2FF).copy(alpha = 0.72f),
+                        Color.White.copy(alpha = 0.92f),
+                        Color.White.copy(alpha = 0.78f),
+                        Color.White.copy(alpha = 0.88f),
                     )
                 )
             )
-            .border(1.3.dp, Color.White.copy(alpha = 0.95f), shape)
+            .border(1.dp, MiuixColors.Line, shape)
     ) {
         val itemWidth = maxWidth / items.size
         val indicatorOffset by animateDpAsState(
@@ -489,22 +435,8 @@ fun MiuixGlassBottomBar(
                 .padding(top = 11.dp)
                 .width(itemWidth - 12.dp)
                 .height(46.dp)
-                .shadow(
-                    elevation = 10.dp,
-                    shape = RoundedCornerShape(23.dp),
-                    ambientColor = MiuixColors.Blue.copy(alpha = 0.4f),
-                    spotColor = MiuixColors.Blue.copy(alpha = 0.4f),
-                )
                 .clip(RoundedCornerShape(23.dp))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            Color(0xFF5A9BFF),
-                            MiuixColors.Blue,
-                            MiuixColors.BlueDeep,
-                        )
-                    )
-                )
+                .background(MiuixColors.Blue)
         )
         Row(modifier = Modifier.fillMaxSize()) {
             items.forEachIndexed { index, item ->

@@ -610,9 +610,9 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
                 item {
                     ChartCard(
                         title = "磁盘 I/O",
-                        legends = listOf("读 ${fmtBytes(points.last().ioRead.toLong())}/s" to Color(0xFF8B5CF6), "写 ${fmtBytes(points.last().ioWrite.toLong())}/s" to MiuixColors.Danger),
+                        legends = listOf("读 ${fmtBytes(points.last().ioRead.toLong())}/s" to MiuixColors.BlueLight, "写 ${fmtBytes(points.last().ioWrite.toLong())}/s" to MiuixColors.Danger),
                         series = listOf(
-                            points.map { it.ioRead } to Color(0xFF8B5CF6),
+                            points.map { it.ioRead } to MiuixColors.BlueLight,
                             points.map { it.ioWrite } to MiuixColors.Danger,
                         ),
                     )
@@ -671,7 +671,7 @@ private fun ChartCard(
             ) {
                 val w = size.width
                 val h = size.height
-                val gridColor = Color(0xFFE7EFFF)
+                val gridColor = MiuixColors.SurfaceHighest
                 for (i in 0..4) {
                     val y = h * i / 4f
                     drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)

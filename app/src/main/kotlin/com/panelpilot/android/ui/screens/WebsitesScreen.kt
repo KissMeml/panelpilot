@@ -372,8 +372,8 @@ private fun WebsiteDetail(
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiuixPill(if (item.isRunning) "运行中" else "已停止", statusColor)
-                        MiuixPill(item.typeLabel, MiuixColors.BlueLight)
+                        MiuixPill(if (item.isRunning) "运行中" else "已停止", Color.White)
+                        MiuixPill(item.typeLabel, Color.White)
                     }
                 }
             }

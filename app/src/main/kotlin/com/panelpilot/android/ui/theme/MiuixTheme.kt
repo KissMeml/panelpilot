@@ -13,40 +13,54 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object MiuixColors {
-    val Blue = Color(0xFF2F7BF6)
-    val BlueDeep = Color(0xFF1D5FE0)
-    val BlueLight = Color(0xFF6BA6FF)
-    val BlueSoft = Color(0xFFEAF2FF)
-    val Background = Color(0xFFF4F8FF)
-    val Line = Color(0xFFDCE7FB)
-    val Ink = Color(0xFF101C33)
-    val InkSoft = Color(0xFF5E6E8C)
-    val Mint = Color(0xFF23B6A3)
-    val Amber = Color(0xFFF2A33A)
-    val Danger = Color(0xFFEF5B6B)
+    // MIUIX official light palette tokens
+    val Blue = Color(0xFF3482FF)            // primary
+    val BlueDeep = Color(0xFF3482FF)        // primaryVariant
+    val BlueLight = Color(0xFF5D9BFF)       // primaryContainer
+    val BlueSoft = Color(0xFFEAF2FF)        // tertiaryContainer
+    val Background = Color(0xFFF7F7F7)      // surface (page background)
+    val Surface = Color(0xFFFFFFFF)         // surfaceContainer (cards)
+    val SurfaceHigh = Color(0xFFF0F0F0)     // surfaceContainerHigh
+    val SurfaceHighest = Color(0xFFE8E8E8)  // surfaceContainerHighest
+    val Secondary = Color(0xFFE6E6E6)
+    val SecondaryVariant = Color(0xFFF0F0F0)
+    val OnSecondaryVariant = Color(0xFF303030)
+    val Line = Color(0xFFE0E0E0)            // dividerLine
+    val Outline = Color(0xFFD9D9D9)
+    val Ink = Color(0xFF000000)             // onSurface / onBackground
+    val InkSoft = Color(0xFF8C93B0)         // onBackgroundVariant
+    val OnPrimaryVariant = Color(0xFFAECDFF)
+    val ErrorContainer = Color(0xFFFDF6F4)
+    val OnErrorContainer = Color(0xFF410002)
+    // Status accents derived from MIUIX semantics
+    val Mint = Color(0xFF00B578)
+    val MintInk = Color(0xFF007A50)
+    val MintSoft = Color(0xFFE6F7F1)
+    val Amber = Color(0xFFFF8A00)
+    val Danger = Color(0xFFE94634)          // error
 }
 
 private val LightColors = lightColorScheme(
     primary = MiuixColors.Blue,
     onPrimary = Color.White,
-    primaryContainer = MiuixColors.BlueSoft,
-    onPrimaryContainer = MiuixColors.BlueDeep,
-    secondary = MiuixColors.BlueLight,
-    onSecondary = Color.White,
-    secondaryContainer = MiuixColors.BlueSoft,
-    onSecondaryContainer = MiuixColors.BlueDeep,
+    primaryContainer = MiuixColors.BlueLight,
+    onPrimaryContainer = Color.White,
+    secondary = MiuixColors.Secondary,
+    onSecondary = MiuixColors.OnSecondaryVariant,
+    secondaryContainer = MiuixColors.SecondaryVariant,
+    onSecondaryContainer = MiuixColors.OnSecondaryVariant,
     background = MiuixColors.Background,
     onBackground = MiuixColors.Ink,
-    surface = Color.White,
+    surface = MiuixColors.Surface,
     onSurface = MiuixColors.Ink,
-    surfaceVariant = Color(0xFFF0F5FF),
+    surfaceVariant = MiuixColors.SurfaceHigh,
     onSurfaceVariant = MiuixColors.InkSoft,
-    outline = MiuixColors.Line,
+    outline = MiuixColors.Outline,
     outlineVariant = MiuixColors.Line,
     error = MiuixColors.Danger,
     onError = Color.White,
-    errorContainer = Color(0xFFFFE8EB),
-    onErrorContainer = Color(0xFFB3263A),
+    errorContainer = MiuixColors.ErrorContainer,
+    onErrorContainer = MiuixColors.OnErrorContainer,
 )
 
 private val AppTypography = Typography(

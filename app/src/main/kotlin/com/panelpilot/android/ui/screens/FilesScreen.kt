@@ -233,7 +233,7 @@ fun FilesScreen(api: PanelApi) {
                     modifier = Modifier
                         .weight(1f)
                         .height(38.dp)
-                        .background(MiuixColors.BlueSoft.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                        .background(MiuixColors.BlueSoft, RoundedCornerShape(12.dp))
                         .padding(horizontal = 10.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {

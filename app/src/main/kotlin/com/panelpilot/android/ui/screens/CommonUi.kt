@@ -104,7 +104,7 @@ fun ChipRow(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(if (isSelected) MiuixColors.BlueSoft else Color.White.copy(alpha = 0.78f))
+                    .background(if (isSelected) MiuixColors.BlueSoft else MiuixColors.Surface)
                     .clickable { onSelect(value) }
                     .padding(horizontal = 14.dp, vertical = 7.dp)
             ) {
@@ -126,10 +126,10 @@ fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFFFE8EB))
+            .background(MiuixColors.ErrorContainer)
             .padding(12.dp)
     ) {
-        Text(text = message, color = Color(0xFFB3263A), fontSize = 12.sp)
+        Text(text = message, color = MiuixColors.OnErrorContainer, fontSize = 12.sp)
     }
 }
 
@@ -164,13 +164,13 @@ fun LogPanel(text: String, modifier: Modifier = Modifier, maxHeight: Int = 420) 
             .fillMaxWidth()
             .height(maxHeight.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFF141E30))
+            .background(Color(0xFF242424))
             .verticalScroll(rememberScrollState())
             .padding(12.dp)
     ) {
         Text(
             text = text.ifEmpty { "暂无日志" },
-            color = Color(0xFFCFE0FF),
+            color = Color(0xFFE6E6E6),
             fontSize = 11.5.sp,
             lineHeight = 17.sp,
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
@@ -270,9 +270,9 @@ fun NoticeBanner(message: String, modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFE4F8F4))
+            .background(MiuixColors.MintSoft)
             .padding(12.dp)
     ) {
-        Text(text = message, color = Color(0xFF157A6E), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = message, color = MiuixColors.MintInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }

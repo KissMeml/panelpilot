@@ -82,10 +82,10 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .shadow(
-                        elevation = 18.dp,
+                        elevation = 8.dp,
                         shape = RoundedCornerShape(26.dp),
-                        ambientColor = MiuixColors.Blue.copy(alpha = 0.35f),
-                        spotColor = MiuixColors.Blue.copy(alpha = 0.35f),
+                        ambientColor = Color.Black.copy(alpha = 0.08f),
+                        spotColor = Color.Black.copy(alpha = 0.08f),
                     )
             ) {
                 MiuixIconBadge(
@@ -166,7 +166,7 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(MiuixColors.BlueSoft.copy(alpha = 0.7f))
+                            .background(MiuixColors.BlueSoft)
                             .padding(12.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
@@ -191,12 +191,12 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFFFFE8EB))
+                                .background(MiuixColors.ErrorContainer)
                                 .padding(12.dp)
                         ) {
                             Text(
                                 text = error,
-                                color = Color(0xFFB3263A),
+                                color = MiuixColors.OnErrorContainer,
                                 fontSize = 13.sp,
                             )
                         }
@@ -207,12 +207,12 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFFE4F8F4))
+                                .background(MiuixColors.MintSoft)
                                 .padding(12.dp)
                         ) {
                             Text(
                                 text = success,
-                                color = Color(0xFF157A6E),
+                                color = MiuixColors.MintInk,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )

@@ -125,7 +125,7 @@ fun TerminalScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF141E30))
+            .background(Color(0xFF242424))
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
@@ -167,7 +167,7 @@ fun TerminalScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp),
             padding = PaddingValues(12.dp),
-            color = Color(0xFF0F1829),
+            color = Color(0xFF000000),
             radius = 18.dp,
         ) {
             if (state == TerminalState.EXPIRED || state == TerminalState.KICKED || state == TerminalState.CLOSED) {
@@ -193,7 +193,7 @@ fun TerminalScreen(
                 ) {
                     Text(
                         text = display.ifEmpty { "等待终端输出…" },
-                        color = Color(0xFFCFE0FF),
+                        color = Color(0xFFE6E6E6),
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
                         fontFamily = FontFamily.Monospace,
@@ -211,7 +211,7 @@ fun TerminalScreen(
                 MiuixCard(
                     padding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     radius = 10.dp,
-                    color = Color(0xFF25344F),
+                    color = Color(0xFF333333),
                     onClick = { clientRef?.sendInput(data) },
                 ) {
                     Text(label, color = Colors.white70, fontSize = 11.sp)
