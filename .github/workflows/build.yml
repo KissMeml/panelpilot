@@ -66,12 +66,24 @@ jobs:
           VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | head -1)
           VERSION_CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts | head -1)
           APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/panelpilot-android.apk"
-          cat > latest.json <<EOF
-          {"versionCode": ${VERSION_CODE}, "versionName": "${VERSION_NAME}", "apkUrl": "${APK_URL}", "notes": "PanelPilot ${VERSION_NAME} 自动构建，包含最新功能与修复。"}
-          EOF
+          VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" APK_URL="$APK_URL" python3 - <<'PY'
+          import json, os, re
+          version = os.environ["VERSION_NAME"]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(rf"^##\s+{re.escape(version)}.*?\n(.*?)(?=^##\s+|\Z)", text, re.S | re.M)
+          notes = m.group(1).strip() if m else "包含最新功能与修复。"
+          open("release-notes.md", "w", encoding="utf-8").write(notes)
+          data = {
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "versionName": version,
+              "apkUrl": os.environ["APK_URL"],
+              "notes": notes,
+          }
+          json.dump(data, open("latest.json", "w", encoding="utf-8"), ensure_ascii=False)
+          PY
           cp app/build/outputs/apk/release/app-release.apk panelpilot-android.apk
           gh release delete latest --yes --cleanup-tag --repo "${GITHUB_REPOSITORY}" || true
           gh release create latest panelpilot-android.apk latest.json \
             --repo "${GITHUB_REPOSITORY}" \
             --title "PanelPilot ${VERSION_NAME}" \
-            --notes "自动构建自 ${GITHUB_SHA}"
+            --notes-file release-notes.md
