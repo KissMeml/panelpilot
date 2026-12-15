@@ -8,6 +8,7 @@ import 'databases_page.dart';
 import 'firewall_page.dart';
 import 'hosts_page.dart';
 import 'monitor_page.dart';
+import 'runtimes_page.dart';
 import 'settings_page.dart';
 import 'terminal_page.dart';
 
@@ -64,6 +65,20 @@ class MorePage extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const MonitorPage(),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.memory),
+                title: const Text('运行环境'),
+                subtitle: const Text('PHP / Node / Java / Go / Python / .NET'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const RuntimesPage(),
                     ),
                   );
                 },

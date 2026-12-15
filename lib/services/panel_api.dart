@@ -153,6 +153,45 @@ class PanelApi {
         .toList();
   }
 
+  Future<List<RuntimeItem>> loadRuntimes({
+    String type = '',
+    String name = '',
+    String status = '',
+  }) async {
+    final data = await post('/api/v2/runtimes/search', {
+      'page': 1,
+      'pageSize': 200,
+      'type': type,
+      'name': name,
+      'status': status,
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => RuntimeItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> operateRuntime(int id, String operate) async {
+    await post('/api/v2/runtimes/operate', {
+      'ID': id,
+      'operate': operate,
+    });
+  }
+
+  Future<void> deleteRuntime(int id) async {
+    await post('/api/v2/runtimes/del', {
+      'id': id,
+      'forceDelete': false,
+      'deleteImage': false,
+      'taskID': DateTime.now().millisecondsSinceEpoch.toString(),
+    });
+  }
+
+  Future<void> syncRuntimes() async {
+    await post('/api/v2/runtimes/sync', <String, dynamic>{});
+  }
+
   Future<List<BackupAccountItem>> loadBackupAccounts() async {
     final data = await post('/api/v2/backups/search', {
       'page': 1,

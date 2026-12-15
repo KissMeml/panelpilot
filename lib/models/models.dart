@@ -182,6 +182,68 @@ class DiskData {
   }
 }
 
+class RuntimeItem {
+  final int id;
+  final String name;
+  final String type;
+  final String version;
+  final String status;
+  final String image;
+  final String codeDir;
+  final String port;
+  final String remark;
+  final String container;
+
+  const RuntimeItem({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.version,
+    required this.status,
+    required this.image,
+    required this.codeDir,
+    required this.port,
+    required this.remark,
+    required this.container,
+  });
+
+  bool get isRunning => status == 'Running';
+
+  String get typeLabel {
+    switch (type) {
+      case 'php':
+        return 'PHP';
+      case 'node':
+        return 'Node.js';
+      case 'java':
+        return 'Java';
+      case 'go':
+        return 'Go';
+      case 'python':
+        return 'Python';
+      case 'dotnet':
+        return '.NET';
+      default:
+        return type;
+    }
+  }
+
+  factory RuntimeItem.fromJson(Map<String, dynamic> json) {
+    return RuntimeItem(
+      id: (json['id'] is num) ? (json['id'] as num).toInt() : 0,
+      name: json['name']?.toString() ?? '',
+      type: json['type']?.toString() ?? '',
+      version: json['version']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      image: json['image']?.toString() ?? '',
+      codeDir: json['codeDir']?.toString() ?? '',
+      port: json['port']?.toString() ?? '',
+      remark: json['remark']?.toString() ?? '',
+      container: json['container']?.toString() ?? '',
+    );
+  }
+}
+
 class BackupAccountItem {
   final int id;
   final String name;
