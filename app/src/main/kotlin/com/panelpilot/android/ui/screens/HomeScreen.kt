@@ -5,6 +5,7 @@ import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -708,8 +709,9 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
             ) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val runningCount = state.items.count { it.isRunning }
                         Text(
-                            text = "共 ${state.items.size} 个容器",
+                            text = "共 ${state.items.size} 个 · 运行中 $runningCount",
                             style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                             modifier = Modifier.weight(1f),
                         )
@@ -721,11 +723,11 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                     }
                 }
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChipItem("全部", filter == "all") { filter = "all" }
-                        FilterChipItem("运行中", filter == "running") { filter = "running" }
-                        FilterChipItem("已停止", filter == "exited") { filter = "exited" }
-                    }
+                    ChipRow(
+                        options = listOf("all" to "全部", "running" to "运行中", "exited" to "已停止"),
+                        selected = filter,
+                        onSelect = { filter = it },
+                    )
                 }
                 state.error?.let { error ->
                     item {
@@ -744,7 +746,7 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                     item {
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(24.dp)) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                Text("没有找到容器", style = MiuixTheme.textStyles.body2)
+                                Text(if (state.items.isEmpty()) "还没有容器" else "没有找到容器", style = MiuixTheme.textStyles.body2)
                             }
                         }
                     }
@@ -766,25 +768,6 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun FilterChipItem(label: String, selected: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) MiuixTheme.colorScheme.tertiaryContainer else MiuixTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 7.dp)
-    ) {
-        Text(
-            text = label,
-            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(
-                color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            ),
-        )
     }
 }
 
@@ -812,33 +795,21 @@ private fun ContainerCard(
     }
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
-        padding = PaddingValues(14.dp),
+        padding = PaddingValues(12.dp),
     ) {
         Column {
             Row(verticalAlignment = Alignment.Top) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(stateColor.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Widgets,
-                        contentDescription = null,
-                        tint = stateColor,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+                MiuixIconBadge(icon = Icons.Rounded.Widgets, size = 40.dp)
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.name,
                         style = MiuixTheme.textStyles.headline1,
+                        fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         text = item.imageName,
                         style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
@@ -858,16 +829,21 @@ private fun ContainerCard(
                 Spacer(Modifier.width(8.dp))
                 MiuixPill(text = stateLabel, color = stateColor)
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Button(
                     onClick = onStartStop,
                     enabled = !operating,
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.height(34.dp),
                     cornerRadius = 16.dp,
-                    minHeight = 36.dp,
-                    colors = ButtonDefaults.buttonColorsPrimary(),
-                    insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    minHeight = 34.dp,
+                    colors = if (item.isRunning) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColorsPrimary(),
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
                 ) {
                     Icon(
                         imageVector = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
@@ -880,11 +856,11 @@ private fun ContainerCard(
                 Button(
                     onClick = onRestart,
                     enabled = !operating,
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.height(34.dp),
                     cornerRadius = 16.dp,
-                    minHeight = 36.dp,
+                    minHeight = 34.dp,
                     colors = ButtonDefaults.buttonColors(),
-                    insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.RestartAlt,
@@ -896,12 +872,18 @@ private fun ContainerCard(
                 }
                 Button(
                     onClick = onOpenLog,
-                    modifier = Modifier.height(36.dp),
+                    modifier = Modifier.height(34.dp),
                     cornerRadius = 16.dp,
-                    minHeight = 36.dp,
+                    minHeight = 34.dp,
                     colors = ButtonDefaults.buttonColors(),
-                    insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    insideMargin = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Terminal,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(4.dp))
                     Text("日志", fontSize = 12.5.sp)
                 }
             }
