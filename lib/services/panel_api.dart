@@ -153,6 +153,108 @@ class PanelApi {
         .toList();
   }
 
+  Future<List<DbConnection>> loadDbConnections(String engines) async {
+    final data = await get('/api/v2/databases/db/list/$engines');
+    if (data is List) {
+      return data
+          .whereType<Map>()
+          .map((e) => DbConnection.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<List<DatabaseEntry>> loadDatabases({
+    required String engine,
+    required String database,
+    int page = 1,
+    int pageSize = 100,
+  }) async {
+    final path =
+        engine == 'postgresql' ? '/api/v2/databases/pg/search' : '/api/v2/databases/search';
+    final data = await post(path, {
+      'page': page,
+      'pageSize': pageSize,
+      'info': '',
+      'database': database,
+      'orderBy': 'name',
+      'order': 'null',
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => DatabaseEntry.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> createDatabase({
+    required String engine,
+    required DbConnection connection,
+    required String name,
+    required String password,
+  }) async {
+    final encoded = base64Encode(utf8.encode(password));
+    if (engine == 'postgresql') {
+      await post('/api/v2/databases/pg', {
+        'existingUser': false,
+        'name': name,
+        'from': 'local',
+        'database': connection.database,
+        'format': '',
+        'username': name,
+        'password': encoded,
+        'superUser': false,
+        'description': '',
+      });
+    } else {
+      await post('/api/v2/databases', {
+        'name': name,
+        'from': 'local',
+        'database': connection.database,
+        'format': 'utf8mb4',
+        'collation': 'utf8mb4_general_ci',
+        'username': name,
+        'password': encoded,
+        'permission': '%',
+        'description': '',
+      });
+    }
+  }
+
+  Future<void> deleteDatabase({
+    required String engine,
+    required DbConnection connection,
+    required int id,
+  }) async {
+    final path =
+        engine == 'postgresql' ? '/api/v2/databases/pg/del' : '/api/v2/databases/del';
+    await post(path, {
+      'id': id,
+      'type': connection.type,
+      'database': connection.database,
+      'forceDelete': false,
+      'deleteBackup': false,
+    });
+  }
+
+  Future<void> changeDatabasePassword({
+    required String engine,
+    required DbConnection connection,
+    required int id,
+    required String password,
+  }) async {
+    final path = engine == 'postgresql'
+        ? '/api/v2/databases/pg/password'
+        : '/api/v2/databases/change/password';
+    await post(path, {
+      'id': id,
+      'from': 'local',
+      'type': connection.type,
+      'database': connection.database,
+      'value': base64Encode(utf8.encode(password)),
+    });
+  }
+
   Future<List<CronjobItem>> loadCronjobs({
     String info = '',
     int page = 1,

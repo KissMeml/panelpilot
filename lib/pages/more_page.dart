@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_store_page.dart';
 import 'cronjobs_page.dart';
+import 'databases_page.dart';
 import 'settings_page.dart';
 import 'terminal_page.dart';
 
@@ -30,6 +31,20 @@ class MorePage extends StatelessWidget {
                         appBar: AppBar(title: const Text('应用商店')),
                         body: const SafeArea(child: AppStorePage()),
                       ),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.storage),
+                title: const Text('数据库'),
+                subtitle: const Text('MySQL / PostgreSQL 数据库管理'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const DatabasesPage(),
                     ),
                   );
                 },

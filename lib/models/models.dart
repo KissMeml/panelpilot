@@ -182,6 +182,72 @@ class DiskData {
   }
 }
 
+class DbConnection {
+  final int id;
+  final String database;
+  final String type;
+  final String from;
+  final String version;
+  final String address;
+
+  const DbConnection({
+    required this.id,
+    required this.database,
+    required this.type,
+    required this.from,
+    required this.version,
+    required this.address,
+  });
+
+  factory DbConnection.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return DbConnection(
+      id: i(json['id']),
+      database: json['database']?.toString() ?? '',
+      type: json['type']?.toString() ?? '',
+      from: json['from']?.toString() ?? '',
+      version: json['version']?.toString() ?? '',
+      address: json['address']?.toString() ?? '',
+    );
+  }
+}
+
+class DatabaseEntry {
+  final int id;
+  final String name;
+  final String from;
+  final String username;
+  final String password;
+  final String format;
+  final String description;
+  final bool superUser;
+
+  const DatabaseEntry({
+    required this.id,
+    required this.name,
+    required this.from,
+    required this.username,
+    required this.password,
+    required this.format,
+    required this.description,
+    required this.superUser,
+  });
+
+  factory DatabaseEntry.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return DatabaseEntry(
+      id: i(json['id']),
+      name: json['name']?.toString() ?? '',
+      from: json['from']?.toString() ?? '',
+      username: json['username']?.toString() ?? '',
+      password: json['password']?.toString() ?? '',
+      format: json['format']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+      superUser: json['superUser'] == true,
+    );
+  }
+}
+
 class CronjobItem {
   final int id;
   final String name;
