@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../ui/widgets.dart';
+import 'node_modules_page.dart';
 
 class RuntimesPage extends StatefulWidget {
   const RuntimesPage({super.key});
@@ -426,6 +427,17 @@ class _RuntimesPageState extends State<RuntimesPage> {
                                                         _operate(
                                                             item, 'restart');
                                                         break;
+                                                      case 'modules':
+                                                        Navigator.of(context)
+                                                            .push(
+                                                          MaterialPageRoute(
+                                                            builder: (_) =>
+                                                                NodeModulesPage(
+                                                              runtime: item,
+                                                            ),
+                                                          ),
+                                                        );
+                                                        break;
                                                       case 'delete':
                                                         _delete(item);
                                                         break;
@@ -446,6 +458,11 @@ class _RuntimesPageState extends State<RuntimesPage> {
                                                       value: 'restart',
                                                       child: Text('重启'),
                                                     ),
+                                                    if (item.type == 'node')
+                                                      const PopupMenuItem(
+                                                        value: 'modules',
+                                                        child: Text('Node 模块'),
+                                                      ),
                                                     const PopupMenuItem(
                                                       value: 'delete',
                                                       child: Text('删除'),

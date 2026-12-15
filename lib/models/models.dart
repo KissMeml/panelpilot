@@ -182,6 +182,26 @@ class DiskData {
   }
 }
 
+class NodeModuleItem {
+  final String name;
+  final String version;
+  final String description;
+
+  const NodeModuleItem({
+    required this.name,
+    required this.version,
+    required this.description,
+  });
+
+  factory NodeModuleItem.fromJson(Map<String, dynamic> json) {
+    return NodeModuleItem(
+      name: json['name']?.toString() ?? '',
+      version: json['version']?.toString() ?? '',
+      description: json['description']?.toString() ?? '',
+    );
+  }
+}
+
 class RuntimeItem {
   final int id;
   final String name;

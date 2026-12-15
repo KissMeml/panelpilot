@@ -188,6 +188,33 @@ class PanelApi {
     });
   }
 
+  Future<List<NodeModuleItem>> loadNodeModules(int runtimeId) async {
+    final data = await post('/api/v2/runtimes/node/modules', {
+      'ID': runtimeId,
+    });
+    if (data is List) {
+      return data
+          .whereType<Map>()
+          .map((e) => NodeModuleItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    }
+    return const [];
+  }
+
+  Future<void> operateNodeModule({
+    required int runtimeId,
+    required String operate,
+    required String module,
+    String pkgManager = 'npm',
+  }) async {
+    await post('/api/v2/runtimes/node/modules/operate', {
+      'ID': runtimeId,
+      'Operate': operate,
+      'Module': module,
+      'PkgManager': pkgManager,
+    });
+  }
+
   Future<void> syncRuntimes() async {
     await post('/api/v2/runtimes/sync', <String, dynamic>{});
   }
