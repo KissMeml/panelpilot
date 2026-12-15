@@ -13,7 +13,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +27,6 @@ import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixIconBadge
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
-import com.panelpilot.android.ui.theme.MiuixColors
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -218,7 +218,7 @@ fun EmptyCard(text: String) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Text(
                 text = text,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onBackgroundVariant,
             )
         }
@@ -236,6 +236,13 @@ fun IconActionRow(
         title = title,
         summary = subtitle,
         startAction = { MiuixIconBadge(icon = icon, size = 42.dp) },
+        endActions = {
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            )
+        },
         onClick = onClick,
         insideMargin = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     )
@@ -246,13 +253,13 @@ fun NoticeBanner(message: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = MiuixColors.MintSoft,
-        contentColor = MiuixColors.MintInk,
+        color = MiuixTheme.colorScheme.tertiaryContainer,
+        contentColor = MiuixTheme.colorScheme.primary,
     ) {
         Box(Modifier.padding(12.dp)) {
             Text(
                 text = message,
-                color = MiuixColors.MintInk,
+                color = MiuixTheme.colorScheme.primary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
             )

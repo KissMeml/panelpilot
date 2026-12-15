@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Login
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.MaterialTheme
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -55,8 +54,8 @@ import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixIconBadge
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
-import com.panelpilot.android.ui.theme.MiuixColors
 import androidx.compose.foundation.text.KeyboardOptions
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
@@ -97,18 +96,18 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(22.dp))
             Text(
                 text = "PanelPilot",
-                style = MaterialTheme.typography.headlineMedium,
+                style = MiuixTheme.textStyles.title1,
             )
             Spacer(Modifier.height(8.dp))
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(MiuixColors.BlueSoft)
+                    .background(MiuixTheme.colorScheme.tertiaryContainer)
                     .padding(horizontal = 14.dp, vertical = 5.dp)
             ) {
                 Text(
                     text = "非官方 1Panel 管理客户端",
-                    color = MiuixColors.BlueDeep,
+                    color = MiuixTheme.colorScheme.primary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -156,7 +155,7 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                                         Icons.Rounded.VisibilityOff
                                     },
                                     contentDescription = null,
-                                    tint = MiuixColors.InkSoft,
+                                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                 )
                             }
                         },
@@ -166,21 +165,21 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(16.dp))
-                            .background(MiuixColors.BlueSoft)
+                            .background(MiuixTheme.colorScheme.tertiaryContainer)
                             .padding(12.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Info,
                             contentDescription = null,
-                            tint = MiuixColors.Blue,
+                            tint = MiuixTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = "API Key 在 1Panel 左下角用户信息 → API 接口中生成并启用，同时把本机 IP 加入白名单（或临时填 0.0.0.0/0）。",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MiuixColors.InkSoft,
+                            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(
+                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                 lineHeight = 18.sp,
                             ),
                         )
@@ -191,12 +190,12 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(MiuixColors.ErrorContainer)
+                                .background(MiuixTheme.colorScheme.errorContainer)
                                 .padding(12.dp)
                         ) {
                             Text(
                                 text = error,
-                                color = MiuixColors.OnErrorContainer,
+                                color = MiuixTheme.colorScheme.onErrorContainer,
                                 fontSize = 13.sp,
                             )
                         }
@@ -207,12 +206,12 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(MiuixColors.MintSoft)
+                                .background(MiuixTheme.colorScheme.tertiaryContainer)
                                 .padding(12.dp)
                         ) {
                             Text(
                                 text = success,
-                                color = MiuixColors.MintInk,
+                                color = MiuixTheme.colorScheme.primary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -252,8 +251,8 @@ fun SetupScreen(viewModel: AppViewModel, modifier: Modifier = Modifier) {
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "独立开源客户端，与 1Panel 官方无关，不使用其商标与代码。",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = MiuixColors.InkSoft.copy(alpha = 0.75f),
+                style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant.copy(alpha = 0.75f),
                 ),
             )
         }

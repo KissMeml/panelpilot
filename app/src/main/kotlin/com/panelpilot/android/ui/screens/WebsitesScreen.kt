@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,7 +36,6 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.SwapHoriz
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import androidx.compose.material3.MaterialTheme
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -68,8 +69,8 @@ import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixSectionTitle
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
-import com.panelpilot.android.ui.theme.MiuixColors
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private fun websiteIcon(type: String): ImageVector = when (type) {
     "proxy" -> Icons.Rounded.SwapHoriz
@@ -79,7 +80,7 @@ private fun websiteIcon(type: String): ImageVector = when (type) {
 }
 
 @Composable
-fun WebsitesScreen(api: PanelApi) {
+fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var items by remember { mutableStateOf<List<WebsiteItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -138,6 +139,8 @@ fun WebsitesScreen(api: PanelApi) {
         }
     }
 
+    LaunchedEffect(selected?.id) { onDetailChanged(selected != null) }
+
     val current = selected
     if (current != null) {
         WebsiteDetail(
@@ -171,7 +174,7 @@ fun WebsitesScreen(api: PanelApi) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "共 ${items.size} 个网站",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                         modifier = Modifier.weight(1f),
                     )
                     if (operating) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
@@ -217,7 +220,7 @@ fun WebsitesScreen(api: PanelApi) {
             text = { Text("确定删除网站「${target.primaryDomain}」吗？\n仅删除网站配置，关联应用、数据库和备份不会一并删除。") },
             confirmButton = {
                 MiuixTextButton(onClick = { delete(target) }) {
-                    Text("删除", color = MiuixColors.Danger)
+                    Text("删除", color = MiuixTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -237,7 +240,7 @@ private fun WebsiteCard(
     onStartStop: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val statusColor = if (item.isRunning) MiuixColors.Mint else MiuixColors.Amber
+    val statusColor = if (item.isRunning) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceContainerVariant
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),
         padding = PaddingValues(14.dp),
@@ -250,7 +253,7 @@ private fun WebsiteCard(
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = item.primaryDomain.ifEmpty { item.alias },
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MiuixTheme.textStyles.headline1,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -261,13 +264,13 @@ private fun WebsiteCard(
                             item.alias,
                             item.protocol.uppercase(),
                         ).filter { it.isNotEmpty() }.joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                     )
                     if (item.remark.isNotEmpty()) {
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = item.remark,
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -333,47 +336,51 @@ private fun WebsiteDetail(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixColors.Ink)
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixTheme.colorScheme.onSurface)
             }
             Text(
                 text = item.primaryDomain.ifEmpty { item.alias },
-                style = MaterialTheme.typography.titleMedium,
+                style = MiuixTheme.textStyles.headline1,
                 modifier = Modifier.weight(1f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             IconButton(onClick = { loadLog() }) {
-                Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixColors.Ink)
+                Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixTheme.colorScheme.onSurface)
             }
         }
         Spacer(Modifier.height(6.dp))
-        val statusColor = if (item.isRunning) MiuixColors.Mint else MiuixColors.Amber
-        MiuixHeroCard(modifier = Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.Top) {
-                MiuixIconBadge(icon = websiteIcon(item.type), size = 54.dp, gradient = false)
+        val statusColor = if (item.isRunning) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceContainerVariant
+        MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MiuixIconBadge(icon = websiteIcon(item.type), size = 48.dp, gradient = true)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = item.alias.ifEmpty { item.primaryDomain },
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MiuixTheme.textStyles.title4,
+                        fontWeight = FontWeight.SemiBold,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(3.dp))
                     Text(
                         text = item.primaryDomain,
-                        color = Color.White.copy(alpha = 0.86f),
-                        fontSize = 12.sp,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MiuixPill(if (item.isRunning) "运行中" else "已停止", Color.White)
-                        MiuixPill(item.typeLabel, Color.White)
+                        MiuixPill(
+                            text = if (item.isRunning) "运行中" else "已停止",
+                            color = if (item.isRunning) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                        MiuixPill(item.typeLabel, MiuixTheme.colorScheme.onSurfaceContainerVariant)
                     }
                 }
             }
@@ -435,8 +442,8 @@ private fun WebsiteDetail(
                 logError != null -> ErrorBanner(logError ?: "日志加载失败")
                 log != null && !log!!.enable -> Text(
                     "该日志未启用",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MiuixColors.InkSoft,
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier.padding(16.dp),
                 )
                 else -> LogPanel(text = log?.content ?: "", maxHeight = 380)

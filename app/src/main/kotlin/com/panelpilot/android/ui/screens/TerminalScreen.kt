@@ -24,7 +24,6 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Send
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import androidx.compose.material3.MaterialTheme
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,8 +46,8 @@ import com.panelpilot.android.data.TerminalState
 import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixTextField
-import com.panelpilot.android.ui.theme.MiuixColors
 import kotlinx.coroutines.delay
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun TerminalScreen(
@@ -117,9 +116,9 @@ fun TerminalScreen(
         TerminalState.CLOSED -> "已断开"
     }
     val stateColor = when (state) {
-        TerminalState.CONNECTED -> MiuixColors.Mint
-        TerminalState.CONNECTING, TerminalState.RECONNECTING -> MiuixColors.Amber
-        else -> MiuixColors.Danger
+        TerminalState.CONNECTED -> MiuixTheme.colorScheme.primary
+        TerminalState.CONNECTING, TerminalState.RECONNECTING -> MiuixTheme.colorScheme.primaryContainer
+        else -> MiuixTheme.colorScheme.error
     }
 
     Column(
@@ -155,7 +154,7 @@ fun TerminalScreen(
                 )
             }
             if (state == TerminalState.CONNECTED) {
-                MiuixPill("已连接", MiuixColors.Mint)
+                MiuixPill("已连接", MiuixTheme.colorScheme.primary)
             }
             IconButton(onClick = { reconnectKey++ }) {
                 Text("重连", color = Color.White, fontSize = 12.sp)
@@ -230,7 +229,7 @@ fun TerminalScreen(
                 onValueChange = { input = it },
                 placeholder = "输入命令后发送",
                 modifier = Modifier.weight(1f),
-                textStyle = MaterialTheme.typography.bodySmall.copy(
+                textStyle = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(
                     fontFamily = FontFamily.Monospace,
                     color = Color.White,
                 ),

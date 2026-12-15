@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Sync
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import androidx.compose.material3.MaterialTheme
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,9 +79,9 @@ import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixSectionTitle
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
-import com.panelpilot.android.ui.theme.MiuixColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
@@ -120,7 +119,7 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
             )
         } else {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("共 ${items.size} 个镜像", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                Text("共 ${items.size} 个镜像", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), modifier = Modifier.weight(1f))
                 ActionButton(text = "拉取镜像", icon = Icons.Rounded.Download, onClick = { showPull = true })
             }
         }
@@ -145,13 +144,13 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
                             MiuixIconBadge(icon = Icons.Rounded.Layers, size = 40.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(image.displayName, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(image.displayName, style = MiuixTheme.textStyles.headline1, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Spacer(Modifier.height(3.dp))
-                                Text(listOf(fmtBytes(image.size), image.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                                Text(listOf(fmtBytes(image.size), image.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                             }
-                            if (image.isUsed) MiuixPill("使用中", MiuixColors.Mint)
+                            if (image.isUsed) MiuixPill("使用中", MiuixTheme.colorScheme.primary)
                             IconButton(onClick = { deleteTarget = image }) {
-                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.Danger, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                             }
                         }
                     }
@@ -197,7 +196,7 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
                         try { api.removeImage(target); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
                         operating = false
                     }
-                }) { Text("删除", color = MiuixColors.Danger) }
+                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
             },
             dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
@@ -280,10 +279,10 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                 if (items.isEmpty()) item { EmptyCard("还没有运行环境") }
                 items(items, key = { it.id }) { item ->
                     val statusColor = when (item.status) {
-                        "Running" -> MiuixColors.Mint
-                        "Stopped" -> MiuixColors.Amber
-                        "Error", "StartErr", "UpErr", "InstallErr" -> MiuixColors.Danger
-                        else -> MiuixColors.Blue
+                        "Running" -> MiuixTheme.colorScheme.primary
+                        "Stopped" -> MiuixTheme.colorScheme.onSurfaceContainerVariant
+                        "Error", "StartErr", "UpErr", "InstallErr" -> MiuixTheme.colorScheme.error
+                        else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
                         Column {
@@ -291,12 +290,12 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                                 MiuixIconBadge(icon = Icons.Rounded.Memory, size = 42.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(item.name, style = MaterialTheme.typography.titleSmall)
+                                    Text(item.name, style = MiuixTheme.textStyles.headline1)
                                     Text(
                                         listOf(item.typeLabel, item.version, if (item.port.isNotEmpty()) "端口 ${item.port}" else "").filter { it.isNotEmpty() }.joinToString(" · "),
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                                     )
-                                    if (item.codeDir.isNotEmpty()) Text(item.codeDir, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (item.codeDir.isNotEmpty()) Text(item.codeDir, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                                 MiuixPill(item.status, statusColor)
                             }
@@ -351,7 +350,7 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                     scope.launch {
                         try { api.deleteRuntime(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
-                }) { Text("删除", color = MiuixColors.Danger) }
+                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
             },
             dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
@@ -400,9 +399,9 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Row(verticalAlignment = Alignment.Top) {
                             Column(Modifier.weight(1f)) {
-                                Text(module.name, style = MaterialTheme.typography.titleSmall)
-                                if (module.version.isNotEmpty()) Text(module.version, style = MaterialTheme.typography.bodySmall, color = MiuixColors.Blue)
-                                if (module.description.isNotEmpty()) Text(module.description, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                Text(module.name, style = MiuixTheme.textStyles.headline1)
+                                if (module.version.isNotEmpty()) Text(module.version, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = MiuixTheme.colorScheme.primary)
+                                if (module.description.isNotEmpty()) Text(module.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 3, overflow = TextOverflow.Ellipsis)
                             }
                             MiuixTextButton(onClick = {
                                 scope.launch {
@@ -413,7 +412,7 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
                                 scope.launch {
                                     try { api.operateNodeModule(runtime.id, "uninstall", module.name); load() } catch (e: Exception) { error = e.message ?: "卸载失败" }
                                 }
-                            }) { Text("卸载", color = MiuixColors.Danger) }
+                            }) { Text("卸载", color = MiuixTheme.colorScheme.error) }
                         }
                     }
                 }
@@ -501,7 +500,7 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                             Text(
                                 text = current?.extensions?.joinToString("  ·  ").orEmpty().ifEmpty { "暂无已加载扩展" },
-                                style = MaterialTheme.typography.bodySmall,
+                                style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                             )
                         }
                     }
@@ -513,13 +512,13 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(ext.name, style = MaterialTheme.typography.titleSmall)
+                                        Text(ext.name, style = MiuixTheme.textStyles.headline1)
                                         if (ext.installed) {
                                             Spacer(Modifier.width(8.dp))
-                                            MiuixPill("已安装", MiuixColors.Mint)
+                                            MiuixPill("已安装", MiuixTheme.colorScheme.primary)
                                         }
                                     }
-                                    if (ext.description.isNotEmpty()) Text(ext.description, style = MaterialTheme.typography.bodySmall)
+                                    if (ext.description.isNotEmpty()) Text(ext.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                                 }
                                 if (ext.installed) {
                                     ActionButton(text = "卸载", outlined = true, danger = true, onClick = {
@@ -605,10 +604,10 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
                 item {
                     ChartCard(
                         title = "CPU 与内存",
-                        legends = listOf("CPU ${fmtPercent(points.last().cpu)}" to MiuixColors.Blue, "内存 ${fmtPercent(points.last().memory)}" to MiuixColors.Mint),
+                        legends = listOf("CPU ${fmtPercent(points.last().cpu)}" to MiuixTheme.colorScheme.primary, "内存 ${fmtPercent(points.last().memory)}" to MiuixTheme.colorScheme.onBackgroundVariant),
                         series = listOf(
-                            points.map { it.cpu } to MiuixColors.Blue,
-                            points.map { it.memory } to MiuixColors.Mint,
+                            points.map { it.cpu } to MiuixTheme.colorScheme.primary,
+                            points.map { it.memory } to MiuixTheme.colorScheme.onBackgroundVariant,
                         ),
                         maxY = 100.0,
                     )
@@ -616,20 +615,20 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
                 item {
                     ChartCard(
                         title = "网络",
-                        legends = listOf("上行 ${fmtBytes(points.last().netUp.toLong())}/s" to MiuixColors.Amber, "下行 ${fmtBytes(points.last().netDown.toLong())}/s" to MiuixColors.Mint),
+                        legends = listOf("上行 ${fmtBytes(points.last().netUp.toLong())}/s" to MiuixTheme.colorScheme.onBackgroundVariant, "下行 ${fmtBytes(points.last().netDown.toLong())}/s" to MiuixTheme.colorScheme.primary),
                         series = listOf(
-                            points.map { it.netUp } to MiuixColors.Amber,
-                            points.map { it.netDown } to MiuixColors.Mint,
+                            points.map { it.netUp } to MiuixTheme.colorScheme.onBackgroundVariant,
+                            points.map { it.netDown } to MiuixTheme.colorScheme.primary,
                         ),
                     )
                 }
                 item {
                     ChartCard(
                         title = "磁盘 I/O",
-                        legends = listOf("读 ${fmtBytes(points.last().ioRead.toLong())}/s" to MiuixColors.BlueLight, "写 ${fmtBytes(points.last().ioWrite.toLong())}/s" to MiuixColors.Danger),
+                        legends = listOf("读 ${fmtBytes(points.last().ioRead.toLong())}/s" to MiuixTheme.colorScheme.primary, "写 ${fmtBytes(points.last().ioWrite.toLong())}/s" to MiuixTheme.colorScheme.error),
                         series = listOf(
-                            points.map { it.ioRead } to MiuixColors.BlueLight,
-                            points.map { it.ioWrite } to MiuixColors.Danger,
+                            points.map { it.ioRead } to MiuixTheme.colorScheme.primary,
+                            points.map { it.ioWrite } to MiuixTheme.colorScheme.error,
                         ),
                     )
                 }
@@ -637,14 +636,14 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
                     ChartCard(
                         title = "系统负载",
                         legends = listOf(
-                            "1 分钟 ${"%.2f".format(points.last().load1)}" to MiuixColors.Blue,
-                            "5 分钟 ${"%.2f".format(points.last().load5)}" to MiuixColors.BlueLight,
-                            "15 分钟 ${"%.2f".format(points.last().load15)}" to MiuixColors.Mint,
+                            "1 分钟 ${"%.2f".format(points.last().load1)}" to MiuixTheme.colorScheme.primary,
+                            "5 分钟 ${"%.2f".format(points.last().load5)}" to MiuixTheme.colorScheme.onBackgroundVariant,
+                            "15 分钟 ${"%.2f".format(points.last().load15)}" to MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         ),
                         series = listOf(
-                            points.map { it.load1 } to MiuixColors.Blue,
-                            points.map { it.load5 } to MiuixColors.BlueLight,
-                            points.map { it.load15 } to MiuixColors.Mint,
+                            points.map { it.load1 } to MiuixTheme.colorScheme.primary,
+                            points.map { it.load5 } to MiuixTheme.colorScheme.onBackgroundVariant,
+                            points.map { it.load15 } to MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         ),
                     )
                 }
@@ -663,7 +662,7 @@ private fun ChartCard(
 ) {
     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
         Column {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(title, style = MiuixTheme.textStyles.headline1)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 legends.forEach { (text, color) ->
@@ -675,12 +674,13 @@ private fun ChartCard(
                                 .background(color)
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp))
+                        Text(text, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(fontSize = 11.sp))
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
             val maxValue = maxY ?: (series.flatMap { it.first }.maxOrNull() ?: 1.0).coerceAtLeast(1.0)
+            val gridColor = MiuixTheme.colorScheme.surfaceContainerHighest
             Canvas(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -688,7 +688,6 @@ private fun ChartCard(
             ) {
                 val w = size.width
                 val h = size.height
-                val gridColor = MiuixColors.SurfaceHighest
                 for (i in 0..4) {
                     val y = h * i / 4f
                     drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)

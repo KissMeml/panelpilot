@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WifiOff
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +34,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.panelpilot.android.ui.theme.MiuixColors
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -201,7 +199,7 @@ fun MiuixTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     singleLine: Boolean = true,
     minLines: Int = 1,
-    textStyle: TextStyle = TextStyle(fontSize = 14.sp, color = MiuixColors.Ink),
+    textStyle: TextStyle = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface),
     backgroundColor: Color = MiuixTheme.colorScheme.secondaryContainer,
     labelColor: Color = MiuixTheme.colorScheme.onSecondaryContainer,
 ) {
@@ -285,7 +283,7 @@ fun MiuixLoadingView(label: String = "加载中…", modifier: Modifier = Modifi
         Spacer(Modifier.height(14.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall,
+            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
             color = MiuixTheme.colorScheme.onBackgroundVariant,
         )
     }
@@ -310,12 +308,12 @@ fun MiuixErrorView(message: String, onRetry: (() -> Unit)? = null, modifier: Mod
                 Spacer(Modifier.height(14.dp))
                 Text(
                     text = "连接出了点问题",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MiuixTheme.textStyles.headline1,
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = message,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                     modifier = Modifier.padding(horizontal = 8.dp),
                     textAlign = TextAlign.Center,
                 )

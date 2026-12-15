@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Storage
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import androidx.compose.material3.MaterialTheme
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
@@ -93,8 +92,8 @@ import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixSectionTitle
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
-import com.panelpilot.android.ui.theme.MiuixColors
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 private fun ModuleHeader(
@@ -168,9 +167,9 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                 if (items.isEmpty()) item { EmptyCard("还没有计划任务") }
                 items(items, key = { it.id }) { item ->
                     val recordColor = when (item.lastRecordStatus) {
-                        "Success" -> MiuixColors.Mint
-                        "Failed", "Error" -> MiuixColors.Danger
-                        else -> MiuixColors.InkSoft
+                        "Success" -> MiuixTheme.colorScheme.primary
+                        "Failed", "Error" -> MiuixTheme.colorScheme.error
+                        else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
                         Column {
@@ -178,8 +177,8 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                                 MiuixIconBadge(icon = Icons.Rounded.Schedule, size = 40.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${item.typeLabel} · ${item.spec}", style = MaterialTheme.typography.bodySmall)
+                                    Text(item.name, style = MiuixTheme.textStyles.headline1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("${item.typeLabel} · ${item.spec}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                                 }
                                 Switch(
                                     checked = item.isEnabled,
@@ -194,11 +193,11 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                             if (item.lastRecordStatus.isNotEmpty()) {
                                 Text(
                                     text = "上次：${if (item.lastRecordStatus == "Success") "成功" else if (item.lastRecordStatus == "Failed") "失败" else item.lastRecordStatus}  ${item.lastRecordTime}",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                                     color = recordColor,
                                 )
                             } else {
-                                Text(if (item.isEnabled) "已启用，尚未执行" else "已禁用", style = MaterialTheme.typography.bodySmall)
+                                Text(if (item.isEnabled) "已启用，尚未执行" else "已禁用", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                             }
                             Spacer(Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -240,7 +239,7 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                     scope.launch {
                         try { api.deleteCronjob(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
-                }) { Text("删除", color = MiuixColors.Danger) }
+                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
             },
             dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
@@ -280,11 +279,11 @@ private fun CronjobEditDialog(
                         label = "Shell 脚本",
                         singleLine = false,
                         minLines = 5,
-                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        textStyle = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(fontFamily = FontFamily.Monospace),
                     )
                 } else {
                     Spacer(Modifier.height(8.dp))
-                    Text("该任务类型仅支持修改名称和 Cron 表达式", style = MaterialTheme.typography.bodySmall)
+                    Text("该任务类型仅支持修改名称和 Cron 表达式", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                 }
                 error?.let {
                     Spacer(Modifier.height(8.dp))
@@ -358,9 +357,9 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
                 if (records.isEmpty()) item { EmptyCard("暂无执行记录") }
                 items(records, key = { it.id }) { record ->
                     val color = when (record.status) {
-                        "Success" -> MiuixColors.Mint
-                        "Failed", "Error" -> MiuixColors.Danger
-                        else -> MiuixColors.Blue
+                        "Success" -> MiuixTheme.colorScheme.primary
+                        "Failed", "Error" -> MiuixTheme.colorScheme.error
+                        else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
                     MiuixCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -378,10 +377,10 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(record.startTime.ifEmpty { "记录 #${record.id}" }, style = MaterialTheme.typography.bodyMedium)
+                                Text(record.startTime.ifEmpty { "记录 #${record.id}" }, style = MiuixTheme.textStyles.body2)
                                 Text(
                                     listOf(record.status, record.message, record.records).filter { it.isNotEmpty() }.joinToString(" · "),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -477,7 +476,7 @@ fun DatabasesScreen(api: PanelApi, onBack: () -> Unit) {
             loading && entries.isEmpty() -> MiuixLoadingView("正在加载数据库…")
             error != null && entries.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { loadConnections() })
             selected == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("没有找到数据库实例，可以先去应用商店安装。", style = MaterialTheme.typography.bodyMedium)
+                Text("没有找到数据库实例，可以先去应用商店安装。", style = MiuixTheme.textStyles.body2)
             }
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -493,10 +492,10 @@ fun DatabasesScreen(api: PanelApi, onBack: () -> Unit) {
                                 MiuixIconBadge(icon = Icons.Rounded.Storage, size = 40.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(entry.name, style = MaterialTheme.typography.titleSmall)
-                                    Text("用户：${entry.username.ifEmpty { "-" }}", style = MaterialTheme.typography.bodySmall)
-                                    Text("密码：${entry.password.ifEmpty { "-" }}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (entry.description.isNotEmpty()) Text(entry.description, style = MaterialTheme.typography.bodySmall)
+                                    Text(entry.name, style = MiuixTheme.textStyles.headline1)
+                                    Text("用户：${entry.username.ifEmpty { "-" }}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                                    Text("密码：${entry.password.ifEmpty { "-" }}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (entry.description.isNotEmpty()) Text(entry.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
@@ -583,7 +582,7 @@ fun DatabasesScreen(api: PanelApi, onBack: () -> Unit) {
                             loadEntries()
                         } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
-                }) { Text("删除", color = MiuixColors.Danger) }
+                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
             },
             dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
@@ -640,21 +639,21 @@ fun FirewallScreen(api: PanelApi, onBack: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         item {
-                            MiuixHeroCard(modifier = Modifier.fillMaxWidth()) {
+                            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    MiuixIconBadge(icon = Icons.Rounded.Security, size = 50.dp)
+                                    MiuixIconBadge(icon = Icons.Rounded.Security, size = 46.dp, gradient = true)
                                     Spacer(Modifier.width(14.dp))
                                     Column(Modifier.weight(1f)) {
                                         Text(
                                             text = if (current.backend.isEmpty()) "防火墙" else "防火墙 · ${current.backend}",
-                                            color = Color.White,
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.ExtraBold,
+                                            style = MiuixTheme.textStyles.headline1,
+                                            fontWeight = FontWeight.SemiBold,
                                         )
+                                        Spacer(Modifier.height(2.dp))
                                         Text(
                                             text = if (current.isActive) "已启动" else "未启动",
-                                            color = Color.White.copy(alpha = 0.86f),
-                                            fontSize = 12.5.sp,
+                                            style = MiuixTheme.textStyles.footnote1,
+                                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                         )
                                     }
                                     Switch(
@@ -678,7 +677,7 @@ fun FirewallScreen(api: PanelApi, onBack: () -> Unit) {
                             item { MiuixSectionTitle("规则列表") }
                             if (rules.isEmpty()) item { EmptyCard("暂无防火墙规则") }
                             items(rules) { rule ->
-                                val actionColor = if (rule.isAllow) MiuixColors.Mint else MiuixColors.Danger
+                                val actionColor = if (rule.isAllow) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
                                 MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                                     Row(verticalAlignment = Alignment.Top) {
                                         Box(
@@ -701,19 +700,19 @@ fun FirewallScreen(api: PanelApi, onBack: () -> Unit) {
                                                 Spacer(Modifier.width(8.dp))
                                                 Text(
                                                     listOf(rule.protocol.uppercase(), if (rule.destinationPort.isNotEmpty()) "端口 ${rule.destinationPort}" else "").filter { it.isNotEmpty() }.joinToString(" · "),
-                                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                    style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.Bold),
                                                 )
                                             }
-                                            if (rule.sourceAddress.isNotEmpty()) Text("来源 ${rule.sourceAddress}", style = MaterialTheme.typography.bodySmall)
-                                            if (rule.description.isNotEmpty()) Text(rule.description, style = MaterialTheme.typography.bodySmall)
-                                            if (rule.protected || rule.isWhitelist) Text(if (rule.isWhitelist) "面板端口白名单规则" else "系统保护规则", style = MaterialTheme.typography.bodySmall)
+                                            if (rule.sourceAddress.isNotEmpty()) Text("来源 ${rule.sourceAddress}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                                            if (rule.description.isNotEmpty()) Text(rule.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                                            if (rule.protected || rule.isWhitelist) Text(if (rule.isWhitelist) "面板端口白名单规则" else "系统保护规则", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                                         }
                                         if (rule.canDelete) {
                                             IconButton(onClick = { deleteTarget = rule }) {
-                                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.InkSoft, modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixTheme.colorScheme.onSurfaceContainerVariant, modifier = Modifier.size(20.dp))
                                             }
                                         } else {
-                                            Icon(Icons.Rounded.Security, null, tint = MiuixColors.InkSoft, modifier = Modifier.padding(8.dp).size(18.dp))
+                                            Icon(Icons.Rounded.Security, null, tint = MiuixTheme.colorScheme.onSurfaceContainerVariant, modifier = Modifier.padding(8.dp).size(18.dp))
                                         }
                                     }
                                 }
@@ -740,13 +739,13 @@ fun FirewallScreen(api: PanelApi, onBack: () -> Unit) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     MiuixTextField(value = ports, onValueChange = { ports = it }, label = "端口", placeholder = "例如 8080 或 8000-8010，多端口用逗号分隔")
                     Spacer(Modifier.height(8.dp))
-                    Text("协议", style = MaterialTheme.typography.bodySmall)
+                    Text("协议", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                     ChipRow(listOf("tcp" to "TCP", "udp" to "UDP"), protocol) { protocol = it }
                     Spacer(Modifier.height(8.dp))
-                    Text("动作", style = MaterialTheme.typography.bodySmall)
+                    Text("动作", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                     ChipRow(listOf("accept" to "允许", "drop" to "拒绝"), action) { action = it }
                     Spacer(Modifier.height(8.dp))
-                    Text("地址族", style = MaterialTheme.typography.bodySmall)
+                    Text("地址族", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                     ChipRow(listOf("auto" to "自动", "ipv4" to "IPv4", "ipv6" to "IPv6"), family) { family = it }
                     Spacer(Modifier.height(8.dp))
                     MiuixTextField(value = source, onValueChange = { source = it }, label = "来源 IP（可选）")
@@ -796,7 +795,7 @@ fun FirewallScreen(api: PanelApi, onBack: () -> Unit) {
                     scope.launch {
                         try { api.deleteFirewallRule(target); deleteTarget = null; load() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
-                }) { Text("删除", color = MiuixColors.Danger) }
+                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
             },
             dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,
@@ -872,8 +871,8 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                                 MiuixIconBadge(icon = Icons.Rounded.Backup, size = 40.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column {
-                                    Text("本地备份目录", style = MaterialTheme.typography.titleSmall)
-                                    Text(localDir, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text("本地备份目录", style = MiuixTheme.textStyles.headline1)
+                                    Text(localDir, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -886,15 +885,15 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                             MiuixIconBadge(icon = Icons.Rounded.Backup, size = 40.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(account.name, style = MaterialTheme.typography.titleSmall)
+                                Text(account.name, style = MiuixTheme.textStyles.headline1)
                                 Text(
                                     listOf(account.type, account.bucket, account.backupPath).filter { it.isNotEmpty() }.joinToString(" · "),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            if (account.isPublic) MiuixPill("公共", MiuixColors.Blue)
+                            if (account.isPublic) MiuixPill("公共", MiuixTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -908,9 +907,9 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                 if (records.isEmpty()) item { EmptyCard("还没有备份记录") }
                 items(records, key = { it.id }) { record ->
                     val color = when (record.status) {
-                        "Success" -> MiuixColors.Mint
-                        "Failed", "Error" -> MiuixColors.Danger
-                        else -> MiuixColors.Blue
+                        "Success" -> MiuixTheme.colorScheme.primary
+                        "Failed", "Error" -> MiuixTheme.colorScheme.error
+                        else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Column {
@@ -926,10 +925,10 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(record.fileName, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Text(listOf(record.accountName, record.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
-                                    if (record.description.isNotEmpty()) Text(record.description, style = MaterialTheme.typography.bodySmall)
-                                    if (record.message.isNotEmpty()) Text(record.message, style = MaterialTheme.typography.bodySmall, color = if (record.status == "Failed") MiuixColors.Danger else MiuixColors.InkSoft)
+                                    Text(record.fileName, style = MiuixTheme.textStyles.headline1, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(listOf(record.accountName, record.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                                    if (record.description.isNotEmpty()) Text(record.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                                    if (record.message.isNotEmpty()) Text(record.message, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = if (record.status == "Failed") MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceContainerVariant)
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
@@ -952,7 +951,7 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
         MiuixDialog(
             onDismissRequest = { downloadUrl = null },
             title = { Text("备份下载地址") },
-            text = { Text(url.ifEmpty { "没有获取到下载地址" }, style = MaterialTheme.typography.bodySmall) },
+            text = { Text(url.ifEmpty { "没有获取到下载地址" }, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant)) },
             confirmButton = {
                 MiuixTextButton(onClick = {
                     if (url.isNotEmpty()) clipboard.setText(AnnotatedString(url))
@@ -976,7 +975,7 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                     scope.launch {
                         try { api.deleteBackupRecord(target.id); loadRecords() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
-                }) { Text("删除", color = MiuixColors.Danger) }
+                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
             },
             dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
             containerColor = Color.White,

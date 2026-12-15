@@ -47,7 +47,6 @@ import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Widgets
-import androidx.compose.material3.MaterialTheme
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
@@ -55,8 +54,9 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.panelpilot.android.data.ContainerItem
@@ -92,7 +93,6 @@ import com.panelpilot.android.ui.components.MiuixNavItem
 import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixSectionTitle
 import com.panelpilot.android.ui.components.MiuixSpinner
-import com.panelpilot.android.ui.theme.MiuixColors
 import kotlinx.coroutines.delay
 
 private val navItems = listOf(
@@ -106,6 +106,7 @@ private val navItems = listOf(
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var websiteDetailOpen by remember { mutableStateOf(false) }
     var openModule by remember { mutableStateOf<String?>(null) }
     var terminalRoute by remember { mutableStateOf<TerminalRoute?>(null) }
     val titles = listOf("概览", "网站", "容器", "文件", "更多")
@@ -164,33 +165,39 @@ fun HomeScreen(viewModel: AppViewModel) {
     Scaffold(
         containerColor = MiuixTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
+            if (!(selectedTab == 1 && websiteDetailOpen)) SmallTopAppBar(
                 title = titles[selectedTab],
                 actions = {
-                    IconButton(
-                        onClick = {
-                            when (selectedTab) {
-                                0 -> viewModel.loadDashboard()
-                                2 -> viewModel.loadContainers()
-                                else -> Unit
+                    if (selectedTab == 0 || selectedTab == 2) {
+                        IconButton(
+                            onClick = {
+                                when (selectedTab) {
+                                    0 -> viewModel.loadDashboard()
+                                    2 -> viewModel.loadContainers()
+                                }
                             }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = "刷新",
+                                tint = MiuixTheme.colorScheme.onSurface,
+                            )
                         }
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = "刷新",
-                            tint = MiuixTheme.colorScheme.onSurface,
-                        )
                     }
                 },
             )
         },
         bottomBar = {
-            MiuixGlassBottomBar(
-                items = navItems,
-                selectedIndex = selectedTab,
-                onSelected = { selectedTab = it },
-            )
+            if (!(selectedTab == 1 && websiteDetailOpen)) {
+                MiuixGlassBottomBar(
+                    items = navItems,
+                    selectedIndex = selectedTab,
+                    onSelected = {
+                        websiteDetailOpen = false
+                        selectedTab = it
+                    },
+                )
+            }
         },
     ) { innerPadding ->
         Box(
@@ -200,7 +207,7 @@ fun HomeScreen(viewModel: AppViewModel) {
         ) {
             when (selectedTab) {
                 0 -> OverviewScreen(viewModel)
-                1 -> if (api != null) WebsitesScreen(api) else MiuixLoadingView()
+                1 -> if (api != null) WebsitesScreen(api, onDetailChanged = { websiteDetailOpen = it }) else MiuixLoadingView()
                 2 -> ContainersScreen(viewModel, onOpenImages = { openModule = "images" })
                 3 -> if (api != null) FilesScreen(api) else MiuixLoadingView()
                 4 -> MoreScreen(
@@ -246,11 +253,11 @@ private fun PlaceholderScreen(
             ) {
                 MiuixIconBadge(icon = icon, size = 56.dp, gradient = true)
                 Spacer(Modifier.height(14.dp))
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MiuixTheme.textStyles.headline1)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = description,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                 )
             }
         }
@@ -284,7 +291,7 @@ private fun OverviewScreen(viewModel: AppViewModel) {
             ) {
                 item {
                     HeroCard(data)
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(6.dp))
                     MiuixSectionTitle("实时状态")
                 }
                 item {
@@ -299,7 +306,7 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                             subtitle = "${data.cpuCores} 核 · 负载 ${"%.2f".format(data.currentInfo.load1)}",
                             icon = Icons.Rounded.Memory,
                             progress = data.currentInfo.cpuUsedPercent / 100.0,
-                            accent = if (data.currentInfo.cpuUsedPercent > 85) MiuixColors.Danger else MiuixColors.Blue,
+                            accent = if (data.currentInfo.cpuUsedPercent > 85) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
                         )
                         StatCard(
                             modifier = Modifier.weight(1f),
@@ -308,7 +315,7 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                             subtitle = "${formatBytes(data.currentInfo.memoryUsed)} / ${formatBytes(data.currentInfo.memoryTotal)}",
                             icon = Icons.Rounded.Memory,
                             progress = data.currentInfo.memoryUsedPercent / 100.0,
-                            accent = if (data.currentInfo.memoryUsedPercent > 85) MiuixColors.Danger else MiuixColors.Mint,
+                            accent = if (data.currentInfo.memoryUsedPercent > 85) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
                         )
                     }
                     Spacer(Modifier.height(12.dp))
@@ -323,7 +330,7 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                             subtitle = "${formatBytes(data.currentInfo.swapMemoryUsed)} / ${formatBytes(data.currentInfo.swapMemoryTotal)}",
                             icon = Icons.Rounded.SwapHoriz,
                             progress = data.currentInfo.swapMemoryUsedPercent / 100.0,
-                            accent = MiuixColors.BlueLight,
+                            accent = MiuixTheme.colorScheme.primary,
                         )
                         StatCard(
                             modifier = Modifier.weight(1f),
@@ -332,12 +339,11 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                             subtitle = "进程 ${data.currentInfo.procs}",
                             icon = Icons.Rounded.Schedule,
                             progress = null,
-                            accent = MiuixColors.Blue,
+                            accent = MiuixTheme.colorScheme.primary,
                         )
                     }
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(6.dp))
                     MiuixSectionTitle("资源计数")
-                    Spacer(Modifier.height(10.dp))
                     MiuixCard(
                         modifier = Modifier.fillMaxWidth(),
                         padding = PaddingValues(horizontal = 8.dp, vertical = 16.dp),
@@ -349,9 +355,8 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                             MiniStat(Icons.Rounded.Apps, "应用", data.appInstalledNumber, Modifier.weight(1f))
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(6.dp))
                     MiuixSectionTitle("网络与磁盘 I/O")
-                    Spacer(Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -374,9 +379,8 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                         )
                     }
                     if (data.currentInfo.diskData.isNotEmpty()) {
-                        Spacer(Modifier.height(18.dp))
+                        Spacer(Modifier.height(6.dp))
                         MiuixSectionTitle("磁盘")
-                        Spacer(Modifier.height(10.dp))
                         MiuixCard(
                             modifier = Modifier.fillMaxWidth(),
                             padding = PaddingValues(16.dp),
@@ -391,13 +395,13 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                             }
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(14.dp))
                     Text(
                         text = "每 5 秒自动刷新",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MiuixColors.InkSoft.copy(alpha = 0.75f),
-                        ),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -407,58 +411,42 @@ private fun OverviewScreen(viewModel: AppViewModel) {
 
 @Composable
 private fun HeroCard(data: DashboardData) {
-    MiuixHeroCard(modifier = Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.Top) {
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color.White.copy(alpha = 0.2f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Dns,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(30.dp),
-                )
-            }
+    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MiuixIconBadge(icon = Icons.Rounded.Dns, size = 48.dp, gradient = true)
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = data.hostname.ifEmpty { "面板主机" },
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
+                    style = MiuixTheme.textStyles.title4,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(3.dp))
                 Text(
                     text = listOf(
                         data.prettyDistro,
                         if (data.kernelVersion.isNotEmpty()) "Kernel ${data.kernelVersion}" else "",
                     ).filter { it.isNotEmpty() }.joinToString(" · "),
-                    color = Color.White.copy(alpha = 0.86f),
-                    fontSize = 12.sp,
+                    style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (data.ipV4Addr.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Color.White.copy(alpha = 0.18f))
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "IP ${data.ipV4Addr}",
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
+            }
+            if (data.ipV4Addr.isNotEmpty()) {
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = MiuixTheme.colorScheme.secondaryContainer,
+                ) {
+                    Text(
+                        text = data.ipV4Addr,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -476,48 +464,48 @@ private fun StatCard(
     accent: Color,
 ) {
     MiuixCard(
-        modifier = modifier.height(164.dp),
+        modifier = modifier.height(132.dp),
         padding = PaddingValues(14.dp),
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
+        Column(modifier = Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MiuixIconBadge(icon = icon, size = 28.dp)
-                Spacer(Modifier.width(8.dp))
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MiuixTheme.textStyles.footnote1,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     maxLines = 1,
                 )
             }
-            Column {
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = value,
+                style = MiuixTheme.textStyles.title3.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MiuixTheme.textStyles.footnote2,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (progress != null) {
+                Spacer(Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth(),
+                    progress = progress.coerceIn(0.0, 1.0).toFloat(),
+                    height = 6.dp,
+                    colors = ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = accent),
                 )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (progress != null) {
-                    Spacer(Modifier.height(10.dp))
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth(),
-                        progress = progress.coerceIn(0.0, 1.0).toFloat(),
-                        height = 7.dp,
-                        colors = ProgressIndicatorDefaults.progressIndicatorColors(foregroundColor = accent),
-                    )
-                }
             }
         }
     }
@@ -529,17 +517,23 @@ private fun MiniStat(icon: ImageVector, label: String, value: Int, modifier: Mod
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MiuixIconBadge(icon = icon, size = 34.dp)
-        Spacer(Modifier.height(8.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MiuixTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.height(6.dp))
         Text(
             text = value.toString(),
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontSize = 20.sp,
-                fontWeight = FontWeight.ExtraBold,
-            ),
+            style = MiuixTheme.textStyles.title3.copy(fontWeight = FontWeight.SemiBold),
         )
         Spacer(Modifier.height(2.dp))
-        Text(text = label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp))
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.footnote2,
+            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+        )
     }
 }
 
@@ -558,8 +552,8 @@ private fun IoCard(modifier: Modifier = Modifier, title: String, rows: List<Pair
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        color = MiuixColors.Ink,
+                    style = MiuixTheme.textStyles.footnote1.copy(fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(
+                        color = MiuixTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                     ),
@@ -573,11 +567,11 @@ private fun IoCard(modifier: Modifier = Modifier, title: String, rows: List<Pair
                         .padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(label, style = MaterialTheme.typography.bodySmall)
+                    Text(label, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                     Text(
                         value,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MiuixColors.Ink,
+                        style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(
+                            color = MiuixTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                         ),
                     )
@@ -595,18 +589,18 @@ private fun DiskRow(disk: DiskData) {
             Icon(
                 imageVector = Icons.Rounded.Storage,
                 contentDescription = null,
-                tint = MiuixColors.Blue,
+                tint = MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(16.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(
                 text = disk.path.ifEmpty { disk.type },
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = formatPercent(disk.usedPercent),
-                color = if (danger) MiuixColors.Danger else MiuixColors.BlueDeep,
+                color = if (danger) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
             )
@@ -623,7 +617,7 @@ private fun DiskRow(disk: DiskData) {
         Spacer(Modifier.height(6.dp))
         Text(
             text = "${formatBytes(disk.used)} / ${formatBytes(disk.total)}",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
+            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(fontSize = 11.5.sp),
         )
     }
 }
@@ -656,7 +650,7 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "共 ${state.items.size} 个容器",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                             modifier = Modifier.weight(1f),
                         )
                         if (state.operating) {
@@ -679,10 +673,10 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(MiuixColors.ErrorContainer)
+                                .background(MiuixTheme.colorScheme.errorContainer)
                                 .padding(12.dp)
                         ) {
-                            Text(error, color = MiuixColors.OnErrorContainer, fontSize = 12.sp)
+                            Text(error, color = MiuixTheme.colorScheme.onErrorContainer, fontSize = 12.sp)
                         }
                     }
                 }
@@ -690,7 +684,7 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                     item {
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(24.dp)) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                Text("没有找到容器", style = MaterialTheme.typography.bodyMedium)
+                                Text("没有找到容器", style = MiuixTheme.textStyles.body2)
                             }
                         }
                     }
@@ -719,14 +713,14 @@ private fun FilterChipItem(label: String, selected: Boolean, onClick: () -> Unit
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(if (selected) MiuixColors.BlueSoft else MiuixColors.Surface)
+            .background(if (selected) MiuixTheme.colorScheme.tertiaryContainer else MiuixTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall.copy(
-                color = if (selected) MiuixColors.BlueDeep else MiuixColors.Ink,
+            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(
+                color = if (selected) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             ),
         )
@@ -741,10 +735,10 @@ private fun ContainerCard(
     onRestart: () -> Unit,
 ) {
     val stateColor = when (item.state) {
-        "running" -> MiuixColors.Mint
-        "paused" -> MiuixColors.Amber
-        "restarting", "created" -> MiuixColors.Blue
-        else -> MiuixColors.InkSoft
+        "running" -> MiuixTheme.colorScheme.primary
+        "paused" -> MiuixTheme.colorScheme.onSurfaceContainerVariant
+        "restarting", "created" -> MiuixTheme.colorScheme.primary
+        else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
     }
     val stateLabel = when (item.state) {
         "running" -> "运行中"
@@ -778,14 +772,14 @@ private fun ContainerCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.name,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MiuixTheme.textStyles.headline1,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(3.dp))
                     Text(
                         text = item.imageName,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -793,7 +787,7 @@ private fun ContainerCard(
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = item.ports.joinToString(", "),
-                            style = MaterialTheme.typography.bodySmall.copy(color = MiuixColors.Blue),
+                            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(color = MiuixTheme.colorScheme.primary),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -876,31 +870,26 @@ private fun MoreScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
     ) {
         item {
-            MiuixHeroCard(modifier = Modifier.fillMaxWidth()) {
+            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(Color.White.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Apps,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(26.dp),
-                        )
-                    }
+                    MiuixIconBadge(icon = Icons.Rounded.Apps, size = 46.dp, gradient = true)
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("PanelPilot", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(
+                            text = "PanelPilot",
+                            style = MiuixTheme.textStyles.title4,
+                            fontWeight = FontWeight.SemiBold,
+                        )
                         Spacer(Modifier.height(3.dp))
-                        Text("1Panel 移动管理台 · 原生 Android 版", color = Color.White.copy(alpha = 0.86f), fontSize = 12.sp)
+                        Text(
+                            text = "1Panel 移动管理台 · 原生 Android 版",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
                     }
                 }
             }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(8.dp))
         }
         groups.forEach { (title, entries) ->
             item {
@@ -915,7 +904,7 @@ private fun MoreScreen(
                                         .fillMaxWidth()
                                         .padding(start = 66.dp, end = 12.dp)
                                         .height(1.dp)
-                                        .background(MiuixColors.Line.copy(alpha = 0.7f))
+                                        .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.7f))
                                 )
                             }
                             IconActionRow(pair.first.first, pair.first.second, pair.first.third) {
@@ -940,12 +929,12 @@ private fun MoreScreen(
                             .fillMaxWidth()
                             .padding(start = 66.dp, end = 12.dp)
                             .height(1.dp)
-                            .background(MiuixColors.Line.copy(alpha = 0.7f))
+                            .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.7f))
                     )
                     Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        Text("面板地址", style = MaterialTheme.typography.bodySmall)
+                        Text("面板地址", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                         Spacer(Modifier.height(4.dp))
-                        Text(baseUrl, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Text(baseUrl, style = MiuixTheme.textStyles.body2.copy(fontWeight = FontWeight.SemiBold))
                         Spacer(Modifier.height(12.dp))
                         Button(
                             onClick = { showLogoutDialog = true },
@@ -965,7 +954,7 @@ private fun MoreScreen(
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "PanelPilot 1.0.0 · 独立开源项目，与 1Panel 官方无关",
-                style = MaterialTheme.typography.bodySmall.copy(color = MiuixColors.InkSoft.copy(alpha = 0.7f)),
+                style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant.copy(alpha = 0.7f)),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -980,7 +969,7 @@ private fun MoreScreen(
                 MiuixTextButton(onClick = {
                     showLogoutDialog = false
                     viewModel.logout()
-                }) { Text("清除", color = MiuixColors.Danger) }
+                }) { Text("清除", color = MiuixTheme.colorScheme.error) }
             },
             dismissButton = { MiuixTextButton(onClick = { showLogoutDialog = false }) { Text("取消") } },
             containerColor = Color.White,
