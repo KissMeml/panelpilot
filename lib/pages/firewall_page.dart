@@ -102,6 +102,7 @@ class _FirewallPageState extends State<FirewallPage> {
     final descController = TextEditingController();
     String protocol = 'tcp';
     String action = 'accept';
+    String familyChoice = 'auto';
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
@@ -164,6 +165,26 @@ class _FirewallPageState extends State<FirewallPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: familyChoice,
+                  decoration: const InputDecoration(
+                    labelText: '地址族',
+                    helperText: '自动会按来源 IP 判断；firewalld/ufw 由系统统一处理',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'auto', child: Text('自动')),
+                    DropdownMenuItem(value: 'ipv4', child: Text('IPv4')),
+                    DropdownMenuItem(value: 'ipv6', child: Text('IPv6')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setDialogState(() => familyChoice = value);
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: sourceController,
                   decoration: const InputDecoration(
@@ -212,6 +233,20 @@ class _FirewallPageState extends State<FirewallPage> {
       );
       return;
     }
+    if (source.isNotEmpty) {
+      if (familyChoice == 'ipv6' && !source.contains(':')) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('已选择 IPv6，但来源地址不是 IPv6')),
+        );
+        return;
+      }
+      if (familyChoice == 'ipv4' && source.contains(':')) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('已选择 IPv4，但来源地址是 IPv6')),
+        );
+        return;
+      }
+    }
     try {
       final api = context.read<AppState>().api!;
       await api.createFirewallRule(
@@ -221,12 +256,20 @@ class _FirewallPageState extends State<FirewallPage> {
         sourceAddress: source,
         action: action,
         description: description,
+        family: familyChoice,
       );
       if (!mounted) return;
+      final familyLabel = familyChoice == 'ipv4'
+          ? 'IPv4'
+          : familyChoice == 'ipv6'
+              ? 'IPv6'
+              : base.backend == 'firewalld' || base.backend == 'ufw'
+                  ? 'IPv4/IPv6'
+                  : '自动地址族';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '已提交：$protocol/${ports.join(', ')} $action',
+            '已提交：$familyLabel $protocol/${ports.join(', ')} $action',
           ),
         ),
       );

@@ -233,6 +233,7 @@ class PanelApi {
     required String sourceAddress,
     required String action,
     String description = '',
+    String family = 'auto',
   }) async {
     final scopes = _firewallScopes(base);
     if (scopes.isEmpty) {
@@ -242,12 +243,17 @@ class PanelApi {
       throw PanelApiException('至少需要一个端口');
     }
     final baseScope = scopes.first;
-    final family = base.backend == 'firewalld' || base.backend == 'ufw'
-        ? 'inet'
-        : (sourceAddress.contains(':') ? 'ipv6' : 'ipv4');
+    final String familyName;
+    if (base.backend == 'firewalld' || base.backend == 'ufw') {
+      familyName = 'inet';
+    } else if (family == 'ipv4' || family == 'ipv6') {
+      familyName = family;
+    } else {
+      familyName = sourceAddress.contains(':') ? 'ipv6' : 'ipv4';
+    }
     final scope = <String, dynamic>{
       ...baseScope,
-      'family': family,
+      'family': familyName,
       if (base.backend == 'iptables' || base.backend == 'nftables')
         'chain': '1PANEL_BASIC',
     };
