@@ -182,6 +182,51 @@ class DiskData {
   }
 }
 
+class HostItem {
+  final int id;
+  final String name;
+  final String addr;
+  final int port;
+  final String user;
+  final String authMode;
+  final String password;
+  final String privateKey;
+  final String passPhrase;
+  final bool rememberPassword;
+  final String description;
+
+  const HostItem({
+    required this.id,
+    required this.name,
+    required this.addr,
+    required this.port,
+    required this.user,
+    required this.authMode,
+    required this.password,
+    required this.privateKey,
+    required this.passPhrase,
+    required this.rememberPassword,
+    required this.description,
+  });
+
+  factory HostItem.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return HostItem(
+      id: i(json['id']),
+      name: json['name']?.toString() ?? '',
+      addr: json['addr']?.toString() ?? '',
+      port: i(json['port']),
+      user: json['user']?.toString() ?? '',
+      authMode: json['authMode']?.toString() ?? '',
+      password: json['password']?.toString() ?? '',
+      privateKey: json['privateKey']?.toString() ?? '',
+      passPhrase: json['passPhrase']?.toString() ?? '',
+      rememberPassword: json['rememberPassword'] == true,
+      description: json['description']?.toString() ?? '',
+    );
+  }
+}
+
 class UserAccount {
   final String name;
   final String role;

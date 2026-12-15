@@ -153,6 +153,114 @@ class PanelApi {
         .toList();
   }
 
+  Future<List<HostItem>> loadHosts() async {
+    final data = await post('/api/v2/hosts/search', {
+      'page': 1,
+      'pageSize': 200,
+      'groupID': 0,
+      'info': '',
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => HostItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Map<String, dynamic> _hostPayload({
+    int? id,
+    required String name,
+    required String addr,
+    required int port,
+    required String user,
+    required String authMode,
+    required String password,
+    required String privateKey,
+    required String passPhrase,
+    required bool rememberPassword,
+    required String description,
+  }) {
+    final data = <String, dynamic>{
+      'name': name,
+      'addr': addr,
+      'port': port,
+      'user': user,
+      'authMode': authMode,
+      'password': password,
+      'privateKey': privateKey,
+      'passPhrase': passPhrase,
+      'rememberPassword': rememberPassword,
+      'description': description,
+      'groupID': 0,
+      'configurePasswordless': false,
+      'bootstrapAuth': '',
+    };
+    if (id != null) data['id'] = id;
+    return data;
+  }
+
+  Future<void> saveHost({
+    int? id,
+    required String name,
+    required String addr,
+    required int port,
+    required String user,
+    required String authMode,
+    required String password,
+    required String privateKey,
+    required String passPhrase,
+    required bool rememberPassword,
+    required String description,
+  }) async {
+    final payload = _hostPayload(
+      id: id,
+      name: name,
+      addr: addr,
+      port: port,
+      user: user,
+      authMode: authMode,
+      password: password,
+      privateKey: privateKey,
+      passPhrase: passPhrase,
+      rememberPassword: rememberPassword,
+      description: description,
+    );
+    await post(
+      id == null ? '/api/v2/hosts' : '/api/v2/hosts/update',
+      payload,
+    );
+  }
+
+  Future<void> deleteHosts(List<int> ids) async {
+    await post('/api/v2/hosts/del', {'ids': ids});
+  }
+
+  Future<void> testHostById(int id) async {
+    await post('/api/v2/hosts/test/byid', {'id': id});
+  }
+
+  Future<void> testHostByInfo({
+    required String addr,
+    required int port,
+    required String user,
+    required String authMode,
+    required String password,
+    required String privateKey,
+    required String passPhrase,
+  }) async {
+    await post('/api/v2/hosts/test/byinfo', {
+      'addr': addr,
+      'port': port,
+      'user': user,
+      'authMode': authMode,
+      'password': password,
+      'privateKey': privateKey,
+      'passPhrase': passPhrase,
+      'configurePasswordless': false,
+      'bootstrapAuth': '',
+    });
+  }
+
   Future<UserAccount> loadCurrentUser() async {
     final data = await get('/api/v2/core/auth/current');
     if (data is Map) {

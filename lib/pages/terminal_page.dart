@@ -27,6 +27,19 @@ class TerminalPage extends StatefulWidget {
     );
   }
 
+  factory TerminalPage.ssh({
+    required int hostId,
+    String? title,
+  }) {
+    return TerminalPage(
+      title: title ?? 'SSH 终端',
+      path: '/api/v2/hosts/terminal/ssh',
+      query: {
+        'id': '$hostId',
+      },
+    );
+  }
+
   factory TerminalPage.container({
     required String containerId,
     String command = '/bin/sh',

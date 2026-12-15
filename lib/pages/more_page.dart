@@ -5,6 +5,7 @@ import 'app_store_page.dart';
 import 'cronjobs_page.dart';
 import 'databases_page.dart';
 import 'firewall_page.dart';
+import 'hosts_page.dart';
 import 'monitor_page.dart';
 import 'settings_page.dart';
 import 'terminal_page.dart';
@@ -76,6 +77,20 @@ class MorePage extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const FirewallPage(),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.dns_outlined),
+                title: const Text('主机 SSH'),
+                subtitle: const Text('保存主机、测试连接与 SSH 终端'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const HostsPage(),
                     ),
                   );
                 },
