@@ -1317,3 +1317,150 @@ class _SkeletonChartPainter extends CustomPainter {
   bool shouldRepaint(_SkeletonChartPainter oldDelegate) =>
       oldDelegate.animate != animate;
 }
+
+/// Skeleton placeholder for the dashboard overview page.
+class MiuixDashboardSkeleton extends StatelessWidget {
+  const MiuixDashboardSkeleton({super.key});
+
+  Container _glassCard({required Widget child, double? height}) {
+    return Container(
+      height: height,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.92)),
+        boxShadow: [
+          BoxShadow(
+            color: MiuixColors.blue.withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _statCard() {
+    return _glassCard(
+      height: 164,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              MiuixSkeletonBox(width: 28, height: 28, radius: 9),
+              SizedBox(width: 8),
+              SizedBox(
+                width: 46,
+                child: MiuixSkeletonBox(height: 10, radius: 5),
+              ),
+            ],
+          ),
+          const Spacer(),
+          const SizedBox(
+            width: 88,
+            child: MiuixSkeletonBox(height: 22, radius: 8),
+          ),
+          const SizedBox(height: 10),
+          const MiuixSkeletonLine(widthFactor: 0.86, height: 10),
+          const SizedBox(height: 6),
+          const MiuixSkeletonLine(widthFactor: 0.58, height: 10),
+          const SizedBox(height: 12),
+          const MiuixSkeletonBox(height: 7, radius: 4),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        _glassCard(
+          height: 148,
+          child: Row(
+            children: [
+              const MiuixSkeletonBox(width: 56, height: 56, radius: 18),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const MiuixSkeletonLine(widthFactor: 0.55, height: 17),
+                    const SizedBox(height: 12),
+                    const MiuixSkeletonLine(widthFactor: 0.86, height: 10),
+                    const SizedBox(height: 8),
+                    const MiuixSkeletonLine(widthFactor: 0.64, height: 10),
+                    const SizedBox(height: 12),
+                    const SizedBox(
+                      width: 110,
+                      child: MiuixSkeletonBox(height: 24, radius: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const SizedBox(
+          width: 90,
+          child: MiuixSkeletonBox(height: 15, radius: 7),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _statCard()),
+            const SizedBox(width: 12),
+            Expanded(child: _statCard()),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _statCard()),
+            const SizedBox(width: 12),
+            Expanded(child: _statCard()),
+          ],
+        ),
+        const SizedBox(height: 18),
+        const SizedBox(
+          width: 90,
+          child: MiuixSkeletonBox(height: 15, radius: 7),
+        ),
+        const SizedBox(height: 12),
+        _glassCard(
+          height: 112,
+          child: Row(
+            children: [
+              for (var i = 0; i < 4; i++)
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const MiuixSkeletonBox(width: 34, height: 34, radius: 11),
+                      const SizedBox(height: 10),
+                      const SizedBox(
+                        width: 28,
+                        child: MiuixSkeletonBox(height: 16, radius: 6),
+                      ),
+                      const SizedBox(height: 8),
+                      const SizedBox(
+                        width: 40,
+                        child: MiuixSkeletonBox(height: 9, radius: 5),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

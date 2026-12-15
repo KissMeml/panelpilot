@@ -64,7 +64,7 @@ class _OverviewPageState extends State<OverviewPage> {
   @override
   Widget build(BuildContext context) {
     if (_loading && _data == null) {
-      return const MiuixLoadingView(label: '正在读取面板信息…');
+      return const MiuixDashboardSkeleton();
     }
     if (_error != null && _data == null) {
       return ErrorView(message: _error!, onRetry: _load);
