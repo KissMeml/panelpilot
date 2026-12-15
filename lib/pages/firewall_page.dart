@@ -69,6 +69,31 @@ class _FirewallPageState extends State<FirewallPage> {
     }
   }
 
+  List<String> _parsePorts(String input) {
+    final tokens = input
+        .split(RegExp(r'[,，;；\s]+'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty);
+    final result = <String>[];
+    for (final token in tokens) {
+      final match = RegExp(r'^(\d+)(?:[:-](\d+))?$').firstMatch(token);
+      if (match == null) {
+        throw FormatException('端口格式不正确：$token');
+      }
+      final start = int.parse(match.group(1)!);
+      final end = match.group(2) == null ? start : int.parse(match.group(2)!);
+      if (start < 1 || start > 65535 || end < start || end > 65535) {
+        throw FormatException('端口需在 1-65535 范围内：$token');
+      }
+      final normalized = start == end ? '$start' : '$start-$end';
+      if (!result.contains(normalized)) result.add(normalized);
+    }
+    if (result.isEmpty) {
+      throw const FormatException('请输入至少一个端口');
+    }
+    return result;
+  }
+
   Future<void> _addRule() async {
     final base = _base;
     if (base == null || !base.isActive) return;
@@ -88,10 +113,9 @@ class _FirewallPageState extends State<FirewallPage> {
               children: [
                 TextField(
                   controller: portController,
-                  keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: '端口',
-                    hintText: '例如 8080',
+                    hintText: '例如 8080、8000-8010，多端口用逗号分隔',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -179,10 +203,12 @@ class _FirewallPageState extends State<FirewallPage> {
     sourceController.dispose();
     descController.dispose();
     if (result != true || !mounted) return;
-    final portNumber = int.tryParse(port);
-    if (portNumber == null || portNumber < 1 || portNumber > 65535) {
+    final List<String> ports;
+    try {
+      ports = _parsePorts(port);
+    } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('端口需为 1-65535 的数字')),
+        SnackBar(content: Text(e.toString().replaceFirst('FormatException: ', ''))),
       );
       return;
     }
@@ -190,15 +216,19 @@ class _FirewallPageState extends State<FirewallPage> {
       final api = context.read<AppState>().api!;
       await api.createFirewallRule(
         base: base,
+        ports: ports,
         protocol: protocol,
-        port: port,
         sourceAddress: source,
         action: action,
         description: description,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已提交：$protocol/$port $action')),
+        SnackBar(
+          content: Text(
+            '已提交：$protocol/${ports.join(', ')} $action',
+          ),
+        ),
       );
       _load();
     } catch (e) {

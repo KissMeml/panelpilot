@@ -228,8 +228,8 @@ class PanelApi {
 
   Future<void> createFirewallRule({
     required FirewallBaseData base,
+    required List<String> ports,
     required String protocol,
-    required String port,
     required String sourceAddress,
     required String action,
     String description = '',
@@ -237,6 +237,9 @@ class PanelApi {
     final scopes = _firewallScopes(base);
     if (scopes.isEmpty) {
       throw PanelApiException('当前防火墙后端不支持添加规则');
+    }
+    if (ports.isEmpty) {
+      throw PanelApiException('至少需要一个端口');
     }
     final baseScope = scopes.first;
     final family = base.backend == 'firewalld' || base.backend == 'ufw'
@@ -248,20 +251,28 @@ class PanelApi {
       if (base.backend == 'iptables' || base.backend == 'nftables')
         'chain': '1PANEL_BASIC',
     };
-    await post('/api/v2/hosts/firewall/rules', {
-      'items': [
-        {
+
+    Map<String, dynamic> buildItem(String destinationPort) => {
           'sourceKind': 'user',
           'rule': {
             'scope': scope,
             'protocol': protocol,
             'sourceAddress': sourceAddress,
-            'destinationPort': port,
+            'destinationPort': destinationPort,
             'action': action,
             'description': description,
           },
-        },
-      ],
+        };
+
+    // ufw and iptables accept comma-separated ports in one rule; nftables and
+    // firewalld expect one rule per port or port range.
+    final combined = base.backend == 'ufw' || base.backend == 'iptables';
+    final items = combined
+        ? [buildItem(ports.join(','))]
+        : ports.map(buildItem).toList();
+
+    await post('/api/v2/hosts/firewall/rules', {
+      'items': items,
     });
   }
 
