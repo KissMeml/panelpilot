@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:media_store_plus/media_store_plus.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -279,14 +280,37 @@ class _FilesPageState extends State<FilesPage> {
     );
     try {
       final dir = await getTemporaryDirectory();
-      final savePath = '${dir.path}/${entry.name}';
-      await api.downloadFile(entry.path, savePath);
+      final tempPath = '${dir.path}/${entry.name}';
+      await api.downloadFile(entry.path, tempPath);
+      MediaStore.appFolder = 'PanelPilot';
+      await MediaStore.ensureInitialized();
+      final saved = await MediaStore().saveFile(
+        tempFilePath: tempPath,
+        dirType: DirType.download,
+        dirName: DirName.download,
+        relativePath: FilePath.root,
+      );
       if (!mounted) return;
       Navigator.of(context).pop();
-      await OpenFilex.open(savePath);
+      final savedName = saved?.name ?? entry.name;
+      if (saved != null) {
+        try {
+          await OpenFilex.open(saved.uri.toString());
+        } catch (_) {}
+      } else {
+        try {
+          await OpenFilex.open(tempPath);
+        } catch (_) {}
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已下载到：$savePath')),
+        SnackBar(
+          content: Text(
+            saved == null
+                ? '已下载到临时目录：$tempPath'
+                : '已保存到手机下载目录：Download/$savedName',
+          ),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
