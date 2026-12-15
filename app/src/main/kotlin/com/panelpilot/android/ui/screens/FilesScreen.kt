@@ -1,0 +1,548 @@
+package com.panelpilot.android.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Archive
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestoreFromTrash
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.panelpilot.android.data.FileEntry
+import com.panelpilot.android.data.PanelApi
+import com.panelpilot.android.data.RecycleBinItem
+import com.panelpilot.android.data.clearRecycleBin
+import com.panelpilot.android.data.createFile
+import com.panelpilot.android.data.deleteFile
+import com.panelpilot.android.data.loadFileContent
+import com.panelpilot.android.data.loadFiles
+import com.panelpilot.android.data.loadRecycleBin
+import com.panelpilot.android.data.loadRecycleStatus
+import com.panelpilot.android.data.renameFile
+import com.panelpilot.android.data.restoreRecycleItem
+import com.panelpilot.android.data.saveFileContent
+import com.panelpilot.android.ui.components.MiuixCard
+import com.panelpilot.android.ui.components.MiuixErrorView
+import com.panelpilot.android.ui.components.MiuixIconBadge
+import com.panelpilot.android.ui.components.MiuixLoadingView
+import com.panelpilot.android.ui.components.MiuixSpinner
+import com.panelpilot.android.ui.components.MiuixTextField
+import com.panelpilot.android.ui.theme.MiuixColors
+import kotlinx.coroutines.launch
+
+private fun fileIcon(entry: FileEntry): ImageVector {
+    if (entry.isDir) return Icons.Rounded.Folder
+    return when (entry.extension.lowercase()) {
+        "jpg", "jpeg", "png", "gif", "webp", "svg" -> Icons.Rounded.Image
+        "zip", "tar", "gz", "7z", "rar" -> Icons.Rounded.Archive
+        "txt", "md", "conf", "json", "yaml", "yml", "log", "sh" -> Icons.Rounded.Description
+        else -> Icons.Rounded.InsertDriveFile
+    }
+}
+
+@Composable
+fun FilesScreen(api: PanelApi) {
+    val scope = rememberCoroutineScope()
+    var path by remember { mutableStateOf("/") }
+    var items by remember { mutableStateOf<List<FileEntry>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var keyword by remember { mutableStateOf("") }
+    var editing by remember { mutableStateOf<FileEntry?>(null) }
+    var showRecycle by remember { mutableStateOf(false) }
+    var createDir by remember { mutableStateOf<Boolean?>(null) }
+    var renameTarget by remember { mutableStateOf<FileEntry?>(null) }
+    var deleteTarget by remember { mutableStateOf<FileEntry?>(null) }
+    var actionLoading by remember { mutableStateOf(false) }
+
+    fun load(target: String = path, search: String = keyword) {
+        loading = true
+        error = null
+        scope.launch {
+            try {
+                val listing = api.loadFiles(target, search)
+                items = listing.items.sortedWith(compareBy<FileEntry> { !it.isDir }.thenBy { it.name.lowercase() })
+                loading = false
+            } catch (e: Exception) {
+                error = e.message ?: "加载失败"
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { load() }
+
+    fun parentPath(): String {
+        if (path == "/" || path.isEmpty()) return "/"
+        val idx = path.lastIndexOf('/')
+        return if (idx <= 0) "/" else path.substring(0, idx)
+    }
+
+    fun joinPath(name: String): String = if (path == "/") "/$name" else "$path/$name"
+
+    if (editing != null) {
+        FileEditor(
+            api = api,
+            entry = editing!!,
+            onBack = { editing = null; load() },
+        )
+        return
+    }
+
+    if (showRecycle) {
+        RecycleBinView(api = api, onBack = { showRecycle = false; load() })
+        return
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = {
+                    if (path != "/") { path = parentPath(); keyword = ""; load(path, "") }
+                }, enabled = path != "/") {
+                    Icon(Icons.Rounded.ArrowUpward, contentDescription = "上一级", tint = MiuixColors.Ink)
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
+                        .background(MiuixColors.BlueSoft.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        text = path,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconButton(onClick = { showRecycle = true }) {
+                    Icon(Icons.Rounded.RestoreFromTrash, contentDescription = "回收站", tint = MiuixColors.Blue)
+                }
+                IconButton(onClick = { load() }) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixColors.Ink)
+                }
+                IconButton(onClick = { createDir = false }) {
+                    Icon(Icons.Rounded.CreateNewFolder, contentDescription = "新建", tint = MiuixColors.Blue)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            MiuixTextField(
+                value = keyword,
+                onValueChange = { keyword = it; load(path, it) },
+                placeholder = "在当前目录搜索",
+                leadingIcon = Icons.Rounded.Search,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "新建：",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                TextButton(onClick = { createDir = true }) { Text("文件夹") }
+                TextButton(onClick = { createDir = false }) { Text("文件") }
+                Spacer(Modifier.weight(1f))
+                if (actionLoading) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+            }
+        }
+        when {
+            loading && items.isEmpty() -> MiuixLoadingView("正在读取目录…")
+            error != null && items.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                error?.let { item { ErrorBanner(it) } }
+                if (items.isEmpty()) {
+                    item { EmptyCard("目录为空") }
+                } else {
+                    items(items, key = { it.path }) { entry ->
+                        MiuixCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            padding = PaddingValues(12.dp),
+                            onClick = {
+                                if (entry.isDir) {
+                                    path = entry.path; keyword = ""; load(entry.path, "")
+                                } else {
+                                    editing = entry
+                                }
+                            },
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                MiuixIconBadge(icon = fileIcon(entry), size = 38.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = entry.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (!entry.isDir) {
+                                        Text(
+                                            text = listOf(fmtBytes(entry.size), entry.mode).filter { it.isNotEmpty() }.joinToString(" · "),
+                                            style = MaterialTheme.typography.bodySmall,
+                                        )
+                                    }
+                                }
+                                IconButton(onClick = { renameTarget = entry }) {
+                                    Icon(Icons.Rounded.Edit, contentDescription = "重命名", tint = MiuixColors.InkSoft, modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(onClick = { deleteTarget = entry }) {
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "删除", tint = MiuixColors.Danger, modifier = Modifier.size(18.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    createDir?.let { isDir ->
+        NameDialog(
+            title = if (isDir) "新建文件夹" else "新建文件",
+            initial = "",
+            confirmText = "创建",
+            onDismiss = { createDir = null },
+            onConfirm = { name ->
+                createDir = null
+                actionLoading = true
+                scope.launch {
+                    try {
+                        api.createFile(joinPath(name), isDir)
+                        actionLoading = false
+                        load()
+                    } catch (e: Exception) {
+                        error = e.message ?: "创建失败"
+                        actionLoading = false
+                    }
+                }
+            },
+        )
+    }
+
+    renameTarget?.let { target ->
+        NameDialog(
+            title = "重命名",
+            initial = target.name,
+            confirmText = "保存",
+            onDismiss = { renameTarget = null },
+            onConfirm = { name ->
+                renameTarget = null
+                actionLoading = true
+                scope.launch {
+                    try {
+                        api.renameFile(target.path, joinPath(name))
+                        actionLoading = false
+                        load()
+                    } catch (e: Exception) {
+                        error = e.message ?: "重命名失败"
+                        actionLoading = false
+                    }
+                }
+            },
+        )
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("删除") },
+            text = { Text("确定删除「${target.name}」吗？${if (target.isDir) "\n文件夹内的内容会一起删除。" else ""}") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteTarget = null
+                    actionLoading = true
+                    scope.launch {
+                        try {
+                            api.deleteFile(target.path, target.isDir)
+                            actionLoading = false
+                            load()
+                        } catch (e: Exception) {
+                            error = e.message ?: "删除失败"
+                            actionLoading = false
+                        }
+                    }
+                }) { Text("删除", color = MiuixColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}
+
+@Composable
+private fun NameDialog(
+    title: String,
+    initial: String,
+    confirmText: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var value by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            MiuixTextField(value = value, onValueChange = { value = it }, label = "名称")
+        },
+        confirmButton = {
+            TextButton(onClick = { if (value.trim().isNotEmpty()) onConfirm(value.trim()) }) {
+                Text(confirmText)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        containerColor = Color.White,
+        shape = RoundedCornerShape(28.dp),
+    )
+}
+
+@Composable
+private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var content by remember { mutableStateOf("") }
+    var original by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    LaunchedEffect(entry.path) {
+        loading = true
+        try {
+            val file = api.loadFileContent(entry.path)
+            content = file.content
+            original = file.content
+            loading = false
+        } catch (e: Exception) {
+            error = e.message ?: "无法以文本方式打开"
+            loading = false
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixColors.Ink)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(entry.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(entry.path, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            IconButton(
+                enabled = !loading && !saving && content != original,
+                onClick = {
+                    saving = true
+                    scope.launch {
+                        try {
+                            api.saveFileContent(entry.path, content)
+                            original = content
+                            saving = false
+                        } catch (e: Exception) {
+                            error = e.message ?: "保存失败"
+                            saving = false
+                        }
+                    }
+                },
+            ) {
+                if (saving) {
+                    MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Rounded.Save, contentDescription = "保存", tint = MiuixColors.Blue)
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        when {
+            loading -> MiuixLoadingView("正在打开文件…")
+            error != null -> MiuixErrorView(error ?: "无法打开")
+            else -> MiuixCard(modifier = Modifier.fillMaxSize(), padding = PaddingValues(10.dp)) {
+                MiuixTextField(
+                    value = content,
+                    onValueChange = { content = it },
+                    modifier = Modifier.fillMaxSize(),
+                    singleLine = false,
+                    minLines = 12,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf("") }
+    var items by remember { mutableStateOf<List<RecycleBinItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var confirmClear by remember { mutableStateOf(false) }
+
+    fun load() {
+        loading = true
+        scope.launch {
+            try {
+                status = api.loadRecycleStatus()
+                items = api.loadRecycleBin()
+                loading = false
+            } catch (e: Exception) {
+                error = e.message ?: "加载失败"
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { load() }
+
+    val enabled = status.equals("enable", true) || status.equals("enabled", true)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixColors.Ink)
+            }
+            Text("回收站", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            if (items.isNotEmpty()) {
+                TextButton(onClick = { confirmClear = true }) {
+                    Text("清空", color = MiuixColors.Danger)
+                }
+            }
+            IconButton(onClick = { load() }) {
+                Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixColors.Ink)
+            }
+        }
+        Text(
+            text = if (enabled) "回收站已开启，删除的文件会先进入这里" else "回收站未开启，需在面板设置中开启",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Spacer(Modifier.height(10.dp))
+        when {
+            loading && items.isEmpty() -> MiuixLoadingView()
+            error != null && items.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                error?.let { item { ErrorBanner(it) } }
+                if (items.isEmpty()) item { EmptyCard("回收站为空") }
+                items(items, key = { it.rName + it.name }) { entry ->
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            MiuixIconBadge(
+                                icon = if (entry.isDir) Icons.Rounded.Folder else Icons.Rounded.Description,
+                                size = 38.dp,
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(entry.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(entry.sourcePath, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    listOf(fmtBytes(entry.size), entry.deleteTime).filter { it.isNotEmpty() }.joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            IconButton(onClick = {
+                                scope.launch {
+                                    try {
+                                        api.restoreRecycleItem(entry)
+                                        load()
+                                    } catch (e: Exception) {
+                                        error = e.message ?: "还原失败"
+                                    }
+                                }
+                            }) {
+                                Icon(Icons.Rounded.RestoreFromTrash, contentDescription = "还原", tint = MiuixColors.Blue)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("清空回收站") },
+            text = { Text("确定永久删除回收站里的所有文件吗？此操作不可恢复。") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClear = false
+                    scope.launch {
+                        try {
+                            api.clearRecycleBin()
+                            load()
+                        } catch (e: Exception) {
+                            error = e.message ?: "清空失败"
+                        }
+                    }
+                }) { Text("清空", color = MiuixColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}

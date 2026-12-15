@@ -1,0 +1,241 @@
+package com.panelpilot.android.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.panelpilot.android.data.PanelApi
+import com.panelpilot.android.data.TerminalClient
+import com.panelpilot.android.data.TerminalState
+import com.panelpilot.android.ui.components.MiuixCard
+import com.panelpilot.android.ui.components.MiuixPill
+import com.panelpilot.android.ui.components.MiuixTextField
+import com.panelpilot.android.ui.theme.MiuixColors
+import kotlinx.coroutines.delay
+
+@Composable
+fun TerminalScreen(
+    api: PanelApi,
+    title: String,
+    path: String,
+    query: Map<String, String> = emptyMap(),
+    onBack: () -> Unit,
+) {
+    var rawOutput by remember { mutableStateOf("") }
+    var state by remember { mutableStateOf(TerminalState.CONNECTING) }
+    var stateMessage by remember { mutableStateOf<String?>(null) }
+    var input by remember { mutableStateOf("") }
+    var reconnectKey by remember { mutableIntStateOf(0) }
+    var clientRef by remember { mutableStateOf<TerminalClient?>(null) }
+    val scrollState = rememberScrollState()
+
+    DisposableEffect(reconnectKey) {
+        val client = TerminalClient(
+            api = api,
+            path = path,
+            query = query,
+            onOutput = { chunk ->
+                rawOutput = (rawOutput + chunk).let {
+                    if (it.length > 200_000) it.takeLast(150_000) else it
+                }
+            },
+            onState = { s, msg ->
+                state = s
+                stateMessage = msg
+            },
+        )
+        clientRef = client
+        client.connect()
+        onDispose {
+            client.close()
+            if (clientRef === client) clientRef = null
+        }
+    }
+
+    LaunchedEffect(rawOutput.length) {
+        delay(60)
+        try {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        } catch (_: Exception) {
+        }
+    }
+
+    val stateLabel = when (state) {
+        TerminalState.CONNECTING -> "连接中…"
+        TerminalState.CONNECTED -> "已连接"
+        TerminalState.RECONNECTING -> "重连中…"
+        TerminalState.EXPIRED -> "会话已过期"
+        TerminalState.KICKED -> "已被其他端接管"
+        TerminalState.CLOSED -> "已断开"
+    }
+    val stateColor = when (state) {
+        TerminalState.CONNECTED -> MiuixColors.Mint
+        TerminalState.CONNECTING, TerminalState.RECONNECTING -> MiuixColors.Amber
+        else -> MiuixColors.Danger
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF141E30))
+            .statusBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Rounded.ArrowBack, null, tint = Color.White)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+                Text(
+                    text = stateLabel,
+                    color = stateColor,
+                    fontSize = 11.sp,
+                )
+            }
+            if (state == TerminalState.CONNECTED) {
+                MiuixPill("已连接", MiuixColors.Mint)
+            }
+            IconButton(onClick = { reconnectKey++ }) {
+                Text("重连", color = Color.White, fontSize = 12.sp)
+            }
+        }
+        MiuixCard(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp),
+            padding = PaddingValues(12.dp),
+            color = Color(0xFF0F1829),
+            radius = 18.dp,
+        ) {
+            if (state == TerminalState.EXPIRED || state == TerminalState.KICKED || state == TerminalState.CLOSED) {
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(stateLabel, color = Colors.white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    stateMessage?.takeIf { it.isNotBlank() }?.let {
+                        Spacer(Modifier.height(6.dp))
+                        Text(it, color = Colors.white60, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    ActionButton(text = "重新连接", onClick = { reconnectKey++ })
+                }
+            } else {
+                val display = TerminalClient.stripAnsi(rawOutput)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                ) {
+                    Text(
+                        text = display.ifEmpty { "等待终端输出…" },
+                        color = Color(0xFFCFE0FF),
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf("Ctrl+C" to "\u0003", "Tab" to "\t", "Esc" to "\u001b", "↑" to "\u001b[A", "↓" to "\u001b[B").forEach { (label, data) ->
+                MiuixCard(
+                    padding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    radius = 10.dp,
+                    color = Color(0xFF25344F),
+                    onClick = { clientRef?.sendInput(data) },
+                ) {
+                    Text(label, color = Colors.white70, fontSize = 11.sp)
+                }
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp)
+                .padding(bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MiuixTextField(
+                value = input,
+                onValueChange = { input = it },
+                placeholder = "输入命令后发送",
+                modifier = Modifier.weight(1f),
+                textStyle = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = FontFamily.Monospace,
+                    color = MiuixColors.Ink,
+                ),
+            )
+            Spacer(Modifier.width(8.dp))
+            IconButton(
+                onClick = {
+                    clientRef?.sendInput(input + "\n")
+                    input = ""
+                },
+                modifier = Modifier
+                    .background(MiuixColors.Blue, RoundedCornerShape(14.dp))
+                    .padding(4.dp),
+            ) {
+                Icon(Icons.Rounded.Send, "发送", tint = Color.White)
+            }
+        }
+    }
+}
+
+private object Colors {
+    val white = Color.White
+    val white60 = Color.White.copy(alpha = 0.6f)
+    val white70 = Color.White.copy(alpha = 0.7f)
+}

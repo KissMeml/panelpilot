@@ -169,6 +169,15 @@ class PanelApi(val config: PanelConfig) {
         )
     }
 
+    fun authHeaderMap(): Map<String, String> = authHeaders()
+
+    fun webSocketUrl(path: String, query: Map<String, String> = emptyMap()): String {
+        val base = "${config.wsBaseUrl}$path"
+        if (query.isEmpty()) return base
+        val params = query.entries.joinToString("&") { "${it.key}=${it.value}" }
+        return "$base?$params"
+    }
+
     companion object {
         private val sharedClient: OkHttpClient by lazy {
             OkHttpClient.Builder()

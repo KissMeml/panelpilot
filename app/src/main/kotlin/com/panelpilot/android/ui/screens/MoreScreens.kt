@@ -1,0 +1,1167 @@
+package com.panelpilot.android.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.PeopleAlt
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SettingsSuggest
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.panelpilot.android.data.AppDetailData
+import com.panelpilot.android.data.AppInstalledItem
+import com.panelpilot.android.data.AppStoreItem
+import com.panelpilot.android.data.GroupItem
+import com.panelpilot.android.data.HostItem
+import com.panelpilot.android.data.PanelApi
+import com.panelpilot.android.data.SshCertItem
+import com.panelpilot.android.data.SshInfo
+import com.panelpilot.android.data.SshLogItem
+import com.panelpilot.android.data.SupervisorProcessItem
+import com.panelpilot.android.data.SupervisorStatus
+import com.panelpilot.android.data.UserAccount
+import com.panelpilot.android.data.cleanSshLogs
+import com.panelpilot.android.data.createGroup
+import com.panelpilot.android.data.createSshCert
+import com.panelpilot.android.data.deleteGroup
+import com.panelpilot.android.data.deleteHost
+import com.panelpilot.android.data.deleteSshCert
+import com.panelpilot.android.data.installApp
+import com.panelpilot.android.data.loadAppByKey
+import com.panelpilot.android.data.loadAppDetail
+import com.panelpilot.android.data.loadApps
+import com.panelpilot.android.data.loadCurrentUser
+import com.panelpilot.android.data.loadGroups
+import com.panelpilot.android.data.loadHosts
+import com.panelpilot.android.data.loadInstalledApps
+import com.panelpilot.android.data.loadSshCerts
+import com.panelpilot.android.data.loadSshInfo
+import com.panelpilot.android.data.loadSshLogs
+import com.panelpilot.android.data.loadSupervisorProcessFile
+import com.panelpilot.android.data.loadSupervisorProcesses
+import com.panelpilot.android.data.loadSupervisorStatus
+import com.panelpilot.android.data.operateInstalledApp
+import com.panelpilot.android.data.operateSsh
+import com.panelpilot.android.data.operateSupervisor
+import com.panelpilot.android.data.operateSupervisorProcess
+import com.panelpilot.android.data.saveHost
+import com.panelpilot.android.data.testHostById
+import com.panelpilot.android.data.updateCurrentUser
+import com.panelpilot.android.data.updateSshSetting
+import com.panelpilot.android.ui.components.MiuixCard
+import com.panelpilot.android.ui.components.MiuixErrorView
+import com.panelpilot.android.ui.components.MiuixHeroCard
+import com.panelpilot.android.ui.components.MiuixIconBadge
+import com.panelpilot.android.ui.components.MiuixLoadingView
+import com.panelpilot.android.ui.components.MiuixPill
+import com.panelpilot.android.ui.components.MiuixSectionTitle
+import com.panelpilot.android.ui.components.MiuixSpinner
+import com.panelpilot.android.ui.components.MiuixTextField
+import com.panelpilot.android.ui.theme.MiuixColors
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+
+@Composable
+private fun HeaderRow(title: String, onBack: (() -> Unit)?, onRefresh: (() -> Unit)? = null, action: (@Composable () -> Unit)? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, end = 8.dp, top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (onBack != null) {
+            IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, null, tint = MiuixColors.Ink) }
+        }
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        action?.invoke()
+        if (onRefresh != null) {
+            IconButton(onClick = onRefresh) { Icon(Icons.Rounded.Refresh, "刷新", tint = MiuixColors.Ink) }
+        }
+    }
+}
+
+@Composable
+fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf("store") }
+    var apps by remember { mutableStateOf<List<AppStoreItem>>(emptyList()) }
+    var installed by remember { mutableStateOf<List<AppInstalledItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var keyword by remember { mutableStateOf("") }
+    var detailApp by remember { mutableStateOf<AppStoreItem?>(null) }
+    var operating by remember { mutableStateOf(false) }
+
+    fun loadStore() {
+        loading = true
+        error = null
+        scope.launch {
+            try { apps = api.loadApps(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+        }
+    }
+    fun loadInstalled() {
+        loading = true
+        error = null
+        scope.launch {
+            try { installed = api.loadInstalledApps(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+        }
+    }
+    LaunchedEffect(tab) { if (tab == "store") loadStore() else loadInstalled() }
+
+    Column(Modifier.fillMaxSize()) {
+        HeaderRow("应用商店", onBack, onRefresh = { if (tab == "store") loadStore() else loadInstalled() })
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            ChipRow(listOf("store" to "应用商店", "installed" to "已安装"), tab) { tab = it }
+            if (tab == "store") {
+                Spacer(Modifier.height(8.dp))
+                MiuixTextField(value = keyword, onValueChange = { keyword = it }, placeholder = "搜索应用名称")
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        when {
+            loading && (if (tab == "store") apps.isEmpty() else installed.isEmpty()) -> MiuixLoadingView("正在加载应用…")
+            error != null && (if (tab == "store") apps.isEmpty() else installed.isEmpty()) -> MiuixErrorView(error ?: "加载失败", onRetry = { if (tab == "store") loadStore() else loadInstalled() })
+            tab == "store" -> {
+                val filtered = apps.filter { keyword.isBlank() || it.name.contains(keyword, true) || it.description.contains(keyword, true) }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    error?.let { item { ErrorBanner(it) } }
+                    if (filtered.isEmpty()) item { EmptyCard("没有找到应用") }
+                    items(filtered, key = { it.id }) { app ->
+                        MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp), onClick = { detailApp = app }) {
+                            Row(verticalAlignment = Alignment.Top) {
+                                MiuixIconBadge(icon = Icons.Rounded.Apps, size = 42.dp, gradient = app.installed)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(app.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                                        if (app.installed) MiuixPill("已安装", MiuixColors.Mint)
+                                    }
+                                    Spacer(Modifier.height(3.dp))
+                                    Text(app.description, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    if (app.tags.isNotEmpty()) {
+                                        Text(app.tags.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MiuixColors.Blue)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                error?.let { item { ErrorBanner(it) } }
+                if (installed.isEmpty()) item { EmptyCard("还没有已安装的应用") }
+                items(installed, key = { it.id }) { item ->
+                    val color = when {
+                        item.isRunning -> MiuixColors.Mint
+                        item.status.equals("failed", true) || item.status.equals("error", true) -> MiuixColors.Danger
+                        item.status.equals("stopped", true) -> MiuixColors.Amber
+                        else -> MiuixColors.Blue
+                    }
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.appName.ifEmpty { item.name }, style = MaterialTheme.typography.titleSmall)
+                                    Text(
+                                        listOf("实例 ${item.name}", if (item.version.isNotEmpty()) "v${item.version}" else "", if (item.httpPort > 0) "端口 ${item.httpPort}" else "").filter { it.isNotEmpty() }.joinToString(" · "),
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                MiuixPill(item.status, color)
+                            }
+                            if (item.canUpdate) {
+                                Text("有可用更新", style = MaterialTheme.typography.bodySmall, color = MiuixColors.Blue)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ActionButton(
+                                    text = if (item.isRunning) "停止" else "启动",
+                                    icon = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                                    outlined = true, enabled = !operating,
+                                    onClick = {
+                                        operating = true
+                                        scope.launch {
+                                            try { api.operateInstalledApp(item.id, if (item.isRunning) "stop" else "start"); loadInstalled() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                            operating = false
+                                        }
+                                    },
+                                )
+                                ActionButton(text = "重启", icon = Icons.Rounded.RestartAlt, outlined = true, enabled = !operating, onClick = {
+                                    operating = true
+                                    scope.launch {
+                                        try { api.operateInstalledApp(item.id, "restart"); loadInstalled() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                        operating = false
+                                    }
+                                })
+                                if (item.canUpdate) {
+                                    ActionButton(text = "升级", outlined = true, onClick = {
+                                        scope.launch {
+                                            try { api.operateInstalledApp(item.id, "upgrade"); loadInstalled() } catch (e: Exception) { error = e.message ?: "升级失败" }
+                                        }
+                                    })
+                                }
+                                ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, onClick = {
+                                    scope.launch {
+                                        try { api.operateInstalledApp(item.id, "delete"); loadInstalled() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                                    }
+                                })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    detailApp?.let { app ->
+        AppDetailDialog(api, app, onDismiss = { detailApp = null }, onInstalled = {
+            detailApp = null
+            loadStore()
+        })
+    }
+}
+
+@Composable
+private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> Unit, onInstalled: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var detail by remember { mutableStateOf<AppDetailData?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var showInstall by remember { mutableStateOf(false) }
+
+    LaunchedEffect(app.key) {
+        loading = true
+        scope.launch {
+            try {
+                val info = api.loadAppByKey(app.key)
+                val versions = info["versions"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNullSafe() } ?: emptyList()
+                val type = info["type"]?.jsonPrimitive?.contentOrNullSafe().orEmpty().ifEmpty { app.type.ifEmpty { "website" } }
+                val version = versions.firstOrNull() ?: ""
+                detail = api.loadAppDetail(app.id, version, type)
+                loading = false
+            } catch (e: Exception) { error = e.message ?: "加载详情失败"; loading = false }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(app.name) },
+        text = {
+            Column {
+                Text(app.description, style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.height(8.dp))
+                when {
+                    loading -> Row(verticalAlignment = Alignment.CenterVertically) { MiuixSpinner(size = 18.dp, strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); Text("加载版本信息…", style = MaterialTheme.typography.bodySmall) }
+                    error != null -> ErrorBanner(error ?: "")
+                    detail != null -> {
+                        val d = detail!!
+                        Text("版本 ${d.version}", style = MaterialTheme.typography.bodySmall)
+                        if (d.image.isNotEmpty()) Text("镜像 ${d.image}", style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(8.dp))
+                        Text("使用版本默认参数安装，空密码会自动生成。", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = detail != null && !loading, onClick = { showInstall = true }) { Text("安装") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
+        containerColor = Color.White,
+        shape = RoundedCornerShape(28.dp),
+    )
+
+    if (showInstall && detail != null) {
+        var name by remember { mutableStateOf(app.key) }
+        var installing by remember { mutableStateOf(false) }
+        var installError by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { if (!installing) showInstall = false },
+            title = { Text("安装 ${app.name}") },
+            text = {
+                Column {
+                    MiuixTextField(value = name, onValueChange = { name = it }, label = "实例名称")
+                    installError?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !installing, onClick = {
+                    if (name.trim().isEmpty()) { installError = "实例名称不能为空"; return@TextButton }
+                    installing = true
+                    scope.launch {
+                        try {
+                            api.installApp(detail!!.id, name.trim(), detail!!.defaultParams)
+                            onInstalled()
+                        } catch (e: Exception) { installError = e.message ?: "安装失败"; installing = false }
+                    }
+                }) { if (installing) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("安装") }
+            },
+            dismissButton = { TextButton(enabled = !installing, onClick = { showInstall = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}
+
+private fun kotlinx.serialization.json.JsonPrimitive.contentOrNullSafe(): String? =
+    try { content } catch (_: Exception) { null }
+
+@Composable
+fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<HostItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var editTarget by remember { mutableStateOf<HostItem?>(null) }
+    var showAdd by remember { mutableStateOf(false) }
+    var deleteTarget by remember { mutableStateOf<HostItem?>(null) }
+
+    fun load() {
+        loading = true
+        error = null
+        scope.launch {
+            try { items = api.loadHosts(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+        }
+    }
+
+    LaunchedEffect(Unit) { load() }
+
+    Column(Modifier.fillMaxSize()) {
+        HeaderRow("主机 SSH", onBack, onRefresh = { load() }, action = { ActionButton(text = "添加", onClick = { showAdd = true }) })
+        Spacer(Modifier.height(6.dp))
+        when {
+            loading && items.isEmpty() -> MiuixLoadingView("正在加载主机…")
+            error != null && items.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                error?.let { item { ErrorBanner(it) } }
+                if (items.isEmpty()) item { EmptyCard("还没有保存的主机") }
+                items(items, key = { it.id }) { host ->
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
+                        Column {
+                            Row(verticalAlignment = Alignment.Top) {
+                                MiuixIconBadge(icon = Icons.Rounded.Dns, size = 40.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(host.name, style = MaterialTheme.typography.titleSmall)
+                                    Text("${host.user}@${host.addr}:${host.port}", style = MaterialTheme.typography.bodySmall)
+                                    Text(when (host.authMode) { "key" -> "密钥认证"; "passwordless" -> "免密登录"; else -> "密码认证" }, style = MaterialTheme.typography.bodySmall)
+                                    if (host.description.isNotEmpty()) Text(host.description, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ActionButton(text = "终端", icon = Icons.Rounded.Terminal, onClick = { openTerminal(host) })
+                                ActionButton(text = "测试", outlined = true, onClick = {
+                                    scope.launch {
+                                        try { api.testHostById(host.id); error = "${host.name}：连接成功" } catch (e: Exception) { error = "${host.name}：${e.message ?: "连接失败"}" }
+                                    }
+                                })
+                                ActionButton(text = "编辑", outlined = true, onClick = { editTarget = host })
+                                ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, onClick = { deleteTarget = host })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAdd || editTarget != null) {
+        HostEditDialog(api, editTarget, onDismiss = { showAdd = false; editTarget = null }, onSaved = { showAdd = false; editTarget = null; load() })
+    }
+
+    deleteTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deleteTarget = null },
+            title = { Text("删除主机") },
+            text = { Text("确定删除主机「${target.name}」吗？") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteTarget = null
+                    scope.launch {
+                        try { api.deleteHost(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                    }
+                }) { Text("删除", color = MiuixColors.Danger) }
+            },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}
+
+@Composable
+private fun HostEditDialog(api: PanelApi, host: HostItem?, onDismiss: () -> Unit, onSaved: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(host?.name ?: "") }
+    var addr by remember { mutableStateOf(host?.addr ?: "") }
+    var port by remember { mutableStateOf((host?.port ?: 22).toString()) }
+    var user by remember { mutableStateOf(host?.user ?: "root") }
+    var authMode by remember { mutableStateOf(host?.authMode?.ifEmpty { "password" } ?: "password") }
+    var password by remember { mutableStateOf(host?.password ?: "") }
+    var privateKey by remember { mutableStateOf(host?.privateKey ?: "") }
+    var passPhrase by remember { mutableStateOf(host?.passPhrase ?: "") }
+    var description by remember { mutableStateOf(host?.description ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (host == null) "添加主机" else "编辑主机") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                MiuixTextField(value = name, onValueChange = { name = it }, label = "主机名称")
+                Spacer(Modifier.height(8.dp))
+                Row {
+                    Box(Modifier.weight(2f)) { MiuixTextField(value = addr, onValueChange = { addr = it }, label = "地址") }
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.weight(1f)) { MiuixTextField(value = port, onValueChange = { port = it }, label = "端口") }
+                }
+                Spacer(Modifier.height(8.dp))
+                MiuixTextField(value = user, onValueChange = { user = it }, label = "用户名")
+                Spacer(Modifier.height(8.dp))
+                Text("认证方式", style = MaterialTheme.typography.bodySmall)
+                ChipRow(listOf("password" to "密码", "key" to "私钥", "passwordless" to "免密"), authMode) { authMode = it }
+                if (authMode == "password") {
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = password, onValueChange = { password = it }, label = "密码", visualTransformation = PasswordVisualTransformation())
+                }
+                if (authMode == "key") {
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = privateKey, onValueChange = { privateKey = it }, label = "私钥（PEM）", singleLine = false, minLines = 4)
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = passPhrase, onValueChange = { passPhrase = it }, label = "私钥口令（可选）")
+                }
+                Spacer(Modifier.height(8.dp))
+                MiuixTextField(value = description, onValueChange = { description = it }, label = "备注（可选）")
+                error?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !saving, onClick = {
+                val portVal = port.trim().toIntOrNull()
+                if (name.trim().isEmpty() || addr.trim().isEmpty() || user.trim().isEmpty() || portVal == null) {
+                    error = "名称、地址、端口和用户名不能为空"
+                    return@TextButton
+                }
+                saving = true
+                scope.launch {
+                    try {
+                        api.saveHost(host?.id, name.trim(), addr.trim(), portVal, user.trim(), authMode, password, privateKey, passPhrase, description.trim())
+                        onSaved()
+                    } catch (e: Exception) { error = e.message ?: "保存失败"; saving = false }
+                }
+            }) { if (saving) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("保存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        containerColor = Color.White,
+        shape = RoundedCornerShape(28.dp),
+    )
+}
+
+@Composable
+fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf<SupervisorStatus?>(null) }
+    var processes by remember { mutableStateOf<List<SupervisorProcessItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var operating by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<SupervisorProcessItem?>(null) }
+    var showAdd by remember { mutableStateOf(false) }
+    var logTarget by remember { mutableStateOf<SupervisorProcessItem?>(null) }
+    var logFile by remember { mutableStateOf("out.log") }
+    var logContent by remember { mutableStateOf("") }
+    var logTitle by remember { mutableStateOf<String?>(null) }
+
+    fun load() {
+        loading = true
+        error = null
+        scope.launch {
+            try {
+                status = api.loadSupervisorStatus()
+                processes = api.loadSupervisorProcesses()
+                loading = false
+            } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+        }
+    }
+
+    LaunchedEffect(Unit) { load() }
+
+    Column(Modifier.fillMaxSize()) {
+        HeaderRow("Supervisor 进程", onBack, onRefresh = { load() }, action = { ActionButton(text = "添加", onClick = { showAdd = true }) })
+        when {
+            loading && status == null -> MiuixLoadingView("正在读取 Supervisor…")
+            error != null && status == null -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                status?.let { s ->
+                    item {
+                        MiuixHeroCard(modifier = Modifier.fillMaxWidth()) {
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    MiuixIconBadge(icon = Icons.Rounded.SettingsSuggest, size = 50.dp)
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(if (s.isExist) "Supervisor" else "Supervisor 未安装", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                                        Text(listOf(if (s.version.isNotEmpty()) "v${s.version}" else "", s.status).filter { it.isNotEmpty() }.joinToString(" · "), color = Color.White.copy(alpha = 0.86f), fontSize = 12.sp)
+                                    }
+                                }
+                                if (s.configPath.isNotEmpty()) {
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(s.configPath, color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp)
+                                }
+                                Spacer(Modifier.height(10.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("start" to "启动", "restart" to "重启", "stop" to "停止").forEach { (op, label) ->
+                                        ActionButton(text = label, outlined = true, enabled = !operating, onClick = {
+                                            operating = true
+                                            scope.launch {
+                                                try { api.operateSupervisor(op); load() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                                operating = false
+                                            }
+                                        })
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                error?.let { item { ErrorBanner(it) } }
+                if (processes.isEmpty()) item { EmptyCard("还没有 Supervisor 进程") }
+                items(processes, key = { it.name }) { item ->
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
+                        Column {
+                            Row(verticalAlignment = Alignment.Top) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(item.name, style = MaterialTheme.typography.titleSmall)
+                                    Text(item.command, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text("用户 ${item.user} · 目录 ${item.dir} · 进程数 ${item.numprocs}", style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            if (item.statuses.isNotEmpty()) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    item.statuses.joinToString("  ") { "${it.first}: ${it.second}" },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (item.isRunning) MiuixColors.Mint else MiuixColors.InkSoft,
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ActionButton(
+                                    text = if (item.isRunning) "停止" else "启动",
+                                    icon = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                                    outlined = true,
+                                    onClick = {
+                                        scope.launch {
+                                            try { api.operateSupervisorProcess(if (item.isRunning) "stop" else "start", item.name); load() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                        }
+                                    },
+                                )
+                                ActionButton(text = "重启", icon = Icons.Rounded.RestartAlt, outlined = true, onClick = {
+                                    scope.launch {
+                                        try { api.operateSupervisorProcess("restart", item.name); load() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                    }
+                                })
+                                ActionButton(text = "日志", outlined = true, onClick = {
+                                    logTarget = item; logFile = "out.log"; logTitle = "${item.name} · out.log"
+                                    scope.launch {
+                                        try { logContent = api.loadSupervisorProcessFile(item.name, "out.log") } catch (e: Exception) { logContent = e.message ?: "" }
+                                    }
+                                })
+                                ActionButton(text = "编辑", outlined = true, onClick = { editTarget = item })
+                                ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, onClick = {
+                                    scope.launch {
+                                        try { api.operateSupervisorProcess("delete", item.name); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                                    }
+                                })
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAdd || editTarget != null) {
+        SupervisorEditDialog(api, editTarget, onDismiss = { showAdd = false; editTarget = null }, onSaved = { showAdd = false; editTarget = null; load() })
+    }
+
+    logTitle?.let { title ->
+        AlertDialog(
+            onDismissRequest = { logTitle = null; logTarget = null },
+            title = { Text(title) },
+            text = {
+                Column {
+                    ChipRow(listOf("out.log" to "标准输出", "err.log" to "错误输出"), logFile) { file ->
+                        logFile = file
+                        logTarget?.let { item ->
+                            logTitle = "${item.name} · $file"
+                            scope.launch {
+                                try { logContent = api.loadSupervisorProcessFile(item.name, file) } catch (e: Exception) { logContent = e.message ?: "" }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    LogPanel(text = logContent, maxHeight = 300)
+                }
+            },
+            confirmButton = { TextButton(onClick = { logTitle = null; logTarget = null }) { Text("关闭") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}
+
+@Composable
+private fun SupervisorEditDialog(api: PanelApi, item: SupervisorProcessItem?, onDismiss: () -> Unit, onSaved: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(item?.name ?: "") }
+    var command by remember { mutableStateOf(item?.command ?: "") }
+    var dir by remember { mutableStateOf(item?.dir ?: "/root") }
+    var user by remember { mutableStateOf(item?.user ?: "root") }
+    var numprocs by remember { mutableStateOf(item?.numprocs ?: "1") }
+    var autoStart by remember { mutableStateOf(item?.autoStart ?: "true") }
+    var autoRestart by remember { mutableStateOf(item?.autoRestart ?: "true") }
+    var environment by remember { mutableStateOf(item?.environment ?: "") }
+    var error by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (item == null) "添加进程" else "编辑进程") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                MiuixTextField(value = name, onValueChange = { name = it }, label = "进程名称")
+                Spacer(Modifier.height(8.dp))
+                MiuixTextField(value = command, onValueChange = { command = it }, label = "启动命令")
+                Spacer(Modifier.height(8.dp))
+                MiuixTextField(value = dir, onValueChange = { dir = it }, label = "工作目录")
+                Spacer(Modifier.height(8.dp))
+                Row {
+                    Box(Modifier.weight(1f)) { MiuixTextField(value = user, onValueChange = { user = it }, label = "运行用户") }
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.weight(1f)) { MiuixTextField(value = numprocs, onValueChange = { numprocs = it }, label = "进程数") }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("自动启动", style = MaterialTheme.typography.bodySmall)
+                ChipRow(listOf("true" to "自动", "false" to "不自动"), autoStart) { autoStart = it }
+                Spacer(Modifier.height(8.dp))
+                Text("自动重启", style = MaterialTheme.typography.bodySmall)
+                ChipRow(listOf("true" to "自动", "false" to "不自动", "unexpected" to "异常退出时"), autoRestart) { autoRestart = it }
+                Spacer(Modifier.height(8.dp))
+                MiuixTextField(value = environment, onValueChange = { environment = it }, label = "环境变量（可选）")
+                error?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !saving, onClick = {
+                if (name.trim().isEmpty() || command.trim().isEmpty() || dir.trim().isEmpty() || user.trim().isEmpty()) {
+                    error = "名称、命令、目录、用户必填"
+                    return@TextButton
+                }
+                saving = true
+                scope.launch {
+                    try {
+                        api.operateSupervisorProcess(if (item == null) "create" else "update", name.trim(), command.trim(), user.trim(), dir.trim(), numprocs.trim().ifEmpty { "1" }, autoRestart, autoStart, environment.trim())
+                        onSaved()
+                    } catch (e: Exception) { error = e.message ?: "保存失败"; saving = false }
+                }
+            }) { if (saving) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("保存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+        containerColor = Color.White,
+        shape = RoundedCornerShape(28.dp),
+    )
+}
+
+@Composable
+fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf("config") }
+    var info by remember { mutableStateOf<SshInfo?>(null) }
+    var certs by remember { mutableStateOf<List<SshCertItem>>(emptyList()) }
+    var logs by remember { mutableStateOf<List<SshLogItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var operating by remember { mutableStateOf(false) }
+    var portDialog by remember { mutableStateOf(false) }
+    var rootDialog by remember { mutableStateOf(false) }
+    var certDialog by remember { mutableStateOf(false) }
+    var logStatus by remember { mutableStateOf("All") }
+
+    fun loadConfig() {
+        loading = true
+        error = null
+        scope.launch {
+            try { info = api.loadSshInfo(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+        }
+    }
+    fun loadCerts() {
+        loading = true
+        scope.launch {
+            try { certs = api.loadSshCerts(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+        }
+    }
+    fun loadLogs() {
+        loading = true
+        scope.launch {
+            try { logs = api.loadSshLogs(logStatus); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+        }
+    }
+
+    LaunchedEffect(tab, logStatus) {
+        when (tab) {
+            "config" -> loadConfig()
+            "certs" -> loadCerts()
+            else -> loadLogs()
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        HeaderRow("SSH 配置", onBack, onRefresh = { when (tab) { "config" -> loadConfig(); "certs" -> loadCerts(); else -> loadLogs() } })
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            ChipRow(listOf("config" to "配置", "certs" to "密钥", "logs" to "登录日志"), tab) { tab = it }
+        }
+        Spacer(Modifier.height(8.dp))
+        when {
+            loading && when (tab) { "config" -> info == null; "certs" -> certs.isEmpty(); else -> logs.isEmpty() } -> MiuixLoadingView()
+            error != null && when (tab) { "config" -> info == null; "certs" -> certs.isEmpty(); else -> logs.isEmpty() } -> MiuixErrorView(error ?: "加载失败", onRetry = { when (tab) { "config" -> loadConfig(); "certs" -> loadCerts(); else -> loadLogs() } })
+            tab == "config" -> {
+                val current = info ?: return@Column
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp)
+                ) {
+                    error?.let { ErrorBanner(it); Spacer(Modifier.height(8.dp)) }
+                    MiuixHeroCard(modifier = Modifier.fillMaxWidth()) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                MiuixIconBadge(icon = Icons.Rounded.Terminal, size = 50.dp)
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(if (current.isActive) "SSH 服务运行中" else "SSH 服务未运行", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                                    if (current.message.isNotEmpty()) Text(current.message, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ActionButton(text = if (current.isActive) "停止" else "启动", outlined = true, enabled = !operating, onClick = {
+                                    operating = true
+                                    scope.launch {
+                                        try { api.operateSsh(if (current.isActive) "stop" else "start"); loadConfig() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                        operating = false
+                                    }
+                                })
+                                ActionButton(text = "重启", icon = Icons.Rounded.RestartAlt, outlined = true, enabled = !operating, onClick = {
+                                    operating = true
+                                    scope.launch {
+                                        try { api.operateSsh("restart"); loadConfig() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                        operating = false
+                                    }
+                                })
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("开机自启", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                Switch(checked = current.autoStart, onCheckedChange = { on ->
+                                    scope.launch { try { api.operateSsh(if (on) "enable" else "disable"); loadConfig() } catch (e: Exception) { error = e.message ?: "操作失败" } }
+                                })
+                            }
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickable { portDialog = true }, verticalAlignment = Alignment.CenterVertically) {
+                                Text("端口", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                Text(current.port, color = MiuixColors.Blue, fontWeight = FontWeight.Bold)
+                            }
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickable { rootDialog = true }, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Root 登录", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                Text(current.permitRootLogin, color = MiuixColors.Blue, fontWeight = FontWeight.Bold)
+                            }
+                            listOf(
+                                Triple("密码登录", "PasswordAuthentication", current.passwordAuthentication),
+                                Triple("密钥登录", "PubkeyAuthentication", current.pubkeyAuthentication),
+                                Triple("反向 DNS 解析", "UseDNS", current.useDNS),
+                            ).forEach { (label, key, value) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                    Switch(checked = value == "yes", onCheckedChange = { on ->
+                                        scope.launch {
+                                            try { api.updateSshSetting(key, if (on) "yes" else "no"); loadConfig() } catch (e: Exception) { error = e.message ?: "更新失败" }
+                                        }
+                                    })
+                                }
+                            }
+                            if (current.listenAddress.isNotEmpty()) {
+                                InfoRow("监听地址", current.listenAddress)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(20.dp))
+                }
+            }
+            tab == "certs" -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                error?.let { item { ErrorBanner(it) } }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("共 ${certs.size} 个密钥", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        ActionButton(text = "生成密钥", onClick = { certDialog = true })
+                    }
+                }
+                if (certs.isEmpty()) item { EmptyCard("还没有 SSH 密钥") }
+                items(certs, key = { it.id }) { cert ->
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            MiuixIconBadge(icon = Icons.Rounded.Key, size = 38.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(cert.name, style = MaterialTheme.typography.titleSmall)
+                                Text(listOf(cert.encryptionMode.uppercase(), cert.description, cert.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            IconButton(onClick = {
+                                scope.launch { try { api.deleteSshCert(cert.id); loadCerts() } catch (e: Exception) { error = e.message ?: "删除失败" } }
+                            }) { Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.Danger) }
+                        }
+                    }
+                }
+            }
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                error?.let { item { ErrorBanner(it) } }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ChipRow(listOf("All" to "全部", "Success" to "成功", "Failed" to "失败"), logStatus) { logStatus = it }
+                    }
+                }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("共 ${logs.size} 条登录日志", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        ActionButton(text = "清理日志", outlined = true, danger = true, onClick = {
+                            scope.launch { try { api.cleanSshLogs(); loadLogs() } catch (e: Exception) { error = e.message ?: "清理失败" } }
+                        })
+                    }
+                }
+                if (logs.isEmpty()) item { EmptyCard("暂无登录日志") }
+                items(logs, key = { it.date + it.address + it.user + it.status }) { log ->
+                    val color = if (log.status == "Success") MiuixColors.Mint else MiuixColors.Danger
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("${log.user}@${log.address}${if (log.port.isNotEmpty()) ":${log.port}" else ""}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                MiuixPill(log.status, color)
+                            }
+                            Text(listOf(log.date, log.authMode, log.area).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                            if (log.message.isNotEmpty()) Text(log.message, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (portDialog && info != null) {
+        var port by remember(info!!.port) { mutableStateOf(info!!.port) }
+        var err by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { portDialog = false },
+            title = { Text("修改 SSH 端口") },
+            text = { Column { MiuixTextField(value = port, onValueChange = { port = it }, label = "端口"); err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) } } },
+            confirmButton = {
+                TextButton(onClick = {
+                    val valid = port.split(',').all { (it.trim().toIntOrNull() ?: 0) in 1..65535 } && port.isNotBlank()
+                    if (!valid) { err = "端口需为 1-65535 的数字"; return@TextButton }
+                    scope.launch {
+                        try { api.updateSshSetting("Port", port.trim()); portDialog = false; loadConfig() } catch (e: Exception) { err = e.message ?: "更新失败" }
+                    }
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { portDialog = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+
+    if (rootDialog && info != null) {
+        val options = listOf("yes" to "允许 root 密码和密钥登录", "no" to "禁止 root 登录", "without-password" to "仅允许 root 使用密钥登录", "forced-commands-only" to "仅允许 root 执行指定命令")
+        AlertDialog(
+            onDismissRequest = { rootDialog = false },
+            title = { Text("Root 登录方式") },
+            text = {
+                Column {
+                    options.forEach { (value, label) ->
+                        TextButton(onClick = {
+                            rootDialog = false
+                            scope.launch {
+                                try { api.updateSshSetting("PermitRootLogin", value); loadConfig() } catch (e: Exception) { error = e.message ?: "更新失败" }
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text(label, color = if (value == info?.permitRootLogin) MiuixColors.Blue else MiuixColors.Ink, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { rootDialog = false }) { Text("关闭") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+
+    if (certDialog) {
+        var name by remember { mutableStateOf("") }
+        var alg by remember { mutableStateOf("ed25519") }
+        var passPhrase by remember { mutableStateOf("") }
+        var err by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { certDialog = false },
+            title = { Text("新建 SSH 密钥") },
+            text = {
+                Column {
+                    MiuixTextField(value = name, onValueChange = { name = it }, label = "名称")
+                    Spacer(Modifier.height(8.dp))
+                    Text("算法", style = MaterialTheme.typography.bodySmall)
+                    ChipRow(listOf("ed25519" to "ED25519", "ecdsa" to "ECDSA", "rsa" to "RSA", "dsa" to "DSA"), alg) { alg = it }
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = passPhrase, onValueChange = { passPhrase = it }, label = "私钥口令（可选）")
+                    err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (name.trim().isEmpty()) { err = "名称不能为空"; return@TextButton }
+                    scope.launch {
+                        try { api.createSshCert(name.trim(), "generate", alg, passPhrase); certDialog = false; loadCerts() } catch (e: Exception) { err = e.message ?: "保存失败" }
+                    }
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { certDialog = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}
+
+@Composable
+fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf("account") }
+    var user by remember { mutableStateOf<UserAccount?>(null) }
+    var groups by remember { mutableStateOf<List<GroupItem>>(emptyList()) }
+    var groupType by remember { mutableStateOf("website") }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var editDialog by remember { mutableStateOf(false) }
+    var addGroupDialog by remember { mutableStateOf(false) }
+
+    fun loadUser() {
+        loading = true
+        scope.launch { try { user = api.loadCurrentUser(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false } }
+    }
+    fun loadGroups() {
+        loading = true
+        scope.launch { try { groups = api.loadGroups(groupType); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false } }
+    }
+
+    LaunchedEffect(tab, groupType) { if (tab == "account") loadUser() else loadGroups() }
+
+    Column(Modifier.fillMaxSize()) {
+        HeaderRow("用户与权限", onBack, onRefresh = { if (tab == "account") loadUser() else loadGroups() })
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            ChipRow(listOf("account" to "账号", "groups" to "分组"), tab) { tab = it }
+        }
+        Spacer(Modifier.height(8.dp))
+        when {
+            loading && (if (tab == "account") user == null else groups.isEmpty()) -> MiuixLoadingView()
+            error != null && (if (tab == "account") user == null else groups.isEmpty()) -> MiuixErrorView(error ?: "加载失败", onRetry = { if (tab == "account") loadUser() else loadGroups() })
+            tab == "account" -> {
+                val current = user ?: return@Column
+                Column(Modifier.padding(horizontal = 16.dp).verticalScroll(rememberScrollState())) {
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                MiuixIconBadge(icon = Icons.Rounded.PeopleAlt, size = 46.dp, gradient = true)
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text(current.name, style = MaterialTheme.typography.titleMedium)
+                                    Text("当前登录用户", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            InfoRow("角色", current.role.ifEmpty { "-" })
+                            InfoRow("两步验证", if (current.mfaStatus.contains("nable", true)) "已开启" else "未开启")
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    ActionButton(text = "修改用户名或密码", onClick = { editDialog = true }, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "1Panel 社区版是单用户面板，多用户与角色权限属于专业版/企业版功能；分组用于给网站、脚本等资源归类。",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Spacer(Modifier.height(20.dp))
+                }
+            }
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                error?.let { item { ErrorBanner(it) } }
+                item {
+                    ChipRow(
+                        listOf("website" to "网站", "script" to "脚本", "command" to "命令", "host" to "主机", "cronjob" to "计划任务"),
+                        groupType,
+                    ) { groupType = it }
+                }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${groups.size} 个分组", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        ActionButton(text = "新建", onClick = { addGroupDialog = true })
+                    }
+                }
+                if (groups.isEmpty()) item { EmptyCard("这个类型还没有分组") }
+                items(groups, key = { it.id }) { group ->
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(group.name, style = MaterialTheme.typography.titleSmall)
+                                if (group.isDefault) Text("默认分组", style = MaterialTheme.typography.bodySmall, color = MiuixColors.Blue)
+                            }
+                            IconButton(onClick = {
+                                scope.launch { try { api.deleteGroup(group.id); loadGroups() } catch (e: Exception) { error = e.message ?: "删除失败" } }
+                            }) { Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixColors.Danger) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (editDialog && user != null) {
+        var name by remember(user!!.name) { mutableStateOf(user!!.name) }
+        var oldPassword by remember { mutableStateOf("") }
+        var newPassword by remember { mutableStateOf("") }
+        var err by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { editDialog = false },
+            title = { Text("修改账号") },
+            text = {
+                Column {
+                    MiuixTextField(value = name, onValueChange = { name = it }, label = "用户名")
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = oldPassword, onValueChange = { oldPassword = it }, label = "当前密码（改密码时必填）", visualTransformation = PasswordVisualTransformation())
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = newPassword, onValueChange = { newPassword = it }, label = "新密码（不改留空）", visualTransformation = PasswordVisualTransformation())
+                    err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (name.trim().isEmpty()) { err = "用户名不能为空"; return@TextButton }
+                    if (newPassword.isNotEmpty() && newPassword.length < 8) { err = "新密码至少 8 位"; return@TextButton }
+                    scope.launch {
+                        try { api.updateCurrentUser(name.trim(), newPassword, oldPassword); editDialog = false; loadUser() } catch (e: Exception) { err = e.message ?: "更新失败" }
+                    }
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { editDialog = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+
+    if (addGroupDialog) {
+        var name by remember { mutableStateOf("") }
+        var err by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { addGroupDialog = false },
+            title = { Text("新建分组") },
+            text = { Column { MiuixTextField(value = name, onValueChange = { name = it }, label = "分组名称"); err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) } } },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (name.trim().isEmpty()) { err = "名称不能为空"; return@TextButton }
+                    scope.launch {
+                        try { api.createGroup(name.trim(), groupType); addGroupDialog = false; loadGroups() } catch (e: Exception) { err = e.message ?: "创建失败" }
+                    }
+                }) { Text("创建") }
+            },
+            dismissButton = { TextButton(onClick = { addGroupDialog = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}

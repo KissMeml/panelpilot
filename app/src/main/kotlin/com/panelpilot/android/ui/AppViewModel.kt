@@ -53,6 +53,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     private var api: PanelApi? = null
 
+    val apiOrNull: PanelApi? get() = api
+
     init {
         viewModelScope.launch {
             repository.configFlow.collect { config ->

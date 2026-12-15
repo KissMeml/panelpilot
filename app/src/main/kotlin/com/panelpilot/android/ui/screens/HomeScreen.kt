@@ -103,8 +103,54 @@ private val navItems = listOf(
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var openModule by remember { mutableStateOf<String?>(null) }
+    var terminalRoute by remember { mutableStateOf<TerminalRoute?>(null) }
     val titles = listOf("概览", "网站", "容器", "文件", "更多")
     val config by viewModel.config.collectAsState()
+    val api = viewModel.apiOrNull
+
+    if (api != null) {
+        val route = terminalRoute
+        if (route != null) {
+            TerminalScreen(
+                api = api,
+                title = route.title,
+                path = route.path,
+                query = route.query,
+                onBack = { terminalRoute = null },
+            )
+            return
+        }
+        val module = openModule
+        if (module != null) {
+            when (module) {
+                "images" -> ImagesScreen(api, onBack = { openModule = null })
+                "apps" -> AppStoreScreen(api, onBack = { openModule = null })
+                "databases" -> DatabasesScreen(api, onBack = { openModule = null })
+                "monitor" -> MonitorScreen(api, onBack = { openModule = null })
+                "runtimes" -> RuntimesScreen(api, onBack = { openModule = null })
+                "supervisor" -> SupervisorScreen(api, onBack = { openModule = null })
+                "cronjobs" -> CronjobsScreen(api, onBack = { openModule = null })
+                "backups" -> BackupsScreen(api, onBack = { openModule = null })
+                "firewall" -> FirewallScreen(api, onBack = { openModule = null })
+                "ssh" -> SshConfigScreen(api, onBack = { openModule = null })
+                "hosts" -> HostsScreen(
+                    api = api,
+                    onBack = { openModule = null },
+                    openTerminal = { host ->
+                        terminalRoute = TerminalRoute(
+                            title = "${host.name} · SSH",
+                            path = "/api/v2/hosts/terminal/ssh",
+                            query = mapOf("id" to host.id.toString()),
+                        )
+                    },
+                )
+                "account" -> AccountScreen(api, onBack = { openModule = null })
+                else -> openModule = null
+            }
+            return
+        }
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -157,22 +203,31 @@ fun HomeScreen(viewModel: AppViewModel) {
         ) {
             when (selectedTab) {
                 0 -> OverviewScreen(viewModel)
-                1 -> PlaceholderScreen(
-                    title = "网站管理",
-                    description = "原生版网站列表、启停与日志将在下一阶段实现。",
-                    icon = Icons.Rounded.Language,
+                1 -> if (api != null) WebsitesScreen(api) else MiuixLoadingView()
+                2 -> ContainersScreen(viewModel, onOpenImages = { openModule = "images" })
+                3 -> if (api != null) FilesScreen(api) else MiuixLoadingView()
+                4 -> MoreScreen(
+                    viewModel = viewModel,
+                    baseUrl = config?.baseUrl ?: "-",
+                    onOpenModule = { openModule = it },
+                    onOpenTerminal = {
+                        terminalRoute = TerminalRoute(
+                            title = "本机终端",
+                            path = "/api/v2/hosts/terminal/local",
+                            query = emptyMap(),
+                        )
+                    },
                 )
-                2 -> ContainersScreen(viewModel)
-                3 -> PlaceholderScreen(
-                    title = "文件管理",
-                    description = "原生版文件浏览、编辑、上传下载将在下一阶段实现。",
-                    icon = Icons.Rounded.Folder,
-                )
-                4 -> MoreScreen(viewModel, config?.baseUrl ?: "-")
             }
         }
     }
 }
+
+data class TerminalRoute(
+    val title: String,
+    val path: String,
+    val query: Map<String, String>,
+)
 
 @Composable
 private fun PlaceholderScreen(
@@ -595,7 +650,7 @@ private fun DiskRow(disk: DiskData) {
 }
 
 @Composable
-private fun ContainersScreen(viewModel: AppViewModel) {
+private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) {
     val state by viewModel.containers.collectAsState()
     var filter by rememberSaveable { mutableStateOf("all") }
 
@@ -628,6 +683,8 @@ private fun ContainersScreen(viewModel: AppViewModel) {
                         if (state.operating) {
                             MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
                         }
+                        Spacer(Modifier.width(8.dp))
+                        ActionButton(text = "镜像管理", outlined = true, onClick = onOpenImages)
                     }
                 }
                 item {
@@ -757,9 +814,7 @@ private fun ContainerCard(
                         Spacer(Modifier.height(3.dp))
                         Text(
                             text = item.ports.joinToString(", "),
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MiuixColors.Blue,
-                            ),
+                            style = MaterialTheme.typography.bodySmall.copy(color = MiuixColors.Blue),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -787,7 +842,7 @@ private fun ContainerCard(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text(item.isRunning.let { if (it) "停止" else "启动" }, fontSize = 12.5.sp)
+                    Text(if (item.isRunning) "停止" else "启动", fontSize = 12.5.sp)
                 }
                 OutlinedButton(
                     onClick = onRestart,
@@ -810,21 +865,31 @@ private fun ContainerCard(
 }
 
 @Composable
-private fun MoreScreen(viewModel: AppViewModel, baseUrl: String) {
+private fun MoreScreen(
+    viewModel: AppViewModel,
+    baseUrl: String,
+    onOpenModule: (String) -> Unit,
+    onOpenTerminal: () -> Unit,
+) {
     var showLogoutDialog by remember { mutableStateOf(false) }
-    val planned = listOf(
-        Triple(Icons.Rounded.Apps, "应用商店", "浏览、安装和管理应用"),
-        Triple(Icons.Rounded.Storage, "数据库", "MySQL / PostgreSQL 数据库管理"),
-        Triple(Icons.Rounded.ShowChart, "系统监控", "CPU、内存、网络、磁盘 I/O 曲线"),
-        Triple(Icons.Rounded.Memory, "运行环境", "PHP / Node / Java / Go / Python / .NET"),
-        Triple(Icons.Rounded.SettingsSuggest, "Supervisor 进程", "进程守护配置、启停与日志"),
-        Triple(Icons.Rounded.Schedule, "计划任务", "Shell 脚本、启停、执行记录"),
-        Triple(Icons.Rounded.Backup, "备份管理", "备份账号与备份记录"),
-        Triple(Icons.Rounded.Security, "防火墙", "状态开关与端口规则"),
-        Triple(Icons.Rounded.Terminal, "SSH 配置", "SSH 服务启停、端口与登录方式"),
-        Triple(Icons.Rounded.Dns, "主机 SSH", "保存主机、测试连接与 SSH 终端"),
-        Triple(Icons.Rounded.PeopleAlt, "用户与权限", "当前账号、密码与资源分组"),
-        Triple(Icons.Rounded.Code, "本机终端", "打开面板所在服务器的终端"),
+    val groups = listOf(
+        "常用" to listOf(
+            Triple(Icons.Rounded.Apps, "应用商店", "浏览、安装和管理应用") to "apps",
+            Triple(Icons.Rounded.Storage, "数据库", "MySQL / PostgreSQL 数据库管理") to "databases",
+            Triple(Icons.Rounded.Memory, "运行环境", "PHP / Node / Java / Go / Python / .NET") to "runtimes",
+            Triple(Icons.Rounded.ShowChart, "系统监控", "CPU、内存、网络、磁盘 I/O 曲线") to "monitor",
+        ),
+        "运维与安全" to listOf(
+            Triple(Icons.Rounded.SettingsSuggest, "Supervisor 进程", "进程守护配置、启停与日志") to "supervisor",
+            Triple(Icons.Rounded.Schedule, "计划任务", "Shell 脚本、启停、执行记录") to "cronjobs",
+            Triple(Icons.Rounded.Backup, "备份管理", "备份账号与备份记录") to "backups",
+            Triple(Icons.Rounded.Security, "防火墙", "状态开关与端口规则") to "firewall",
+            Triple(Icons.Rounded.Terminal, "SSH 配置", "SSH 服务启停、端口与登录方式") to "ssh",
+            Triple(Icons.Rounded.Dns, "主机 SSH", "保存主机、测试连接与 SSH 终端") to "hosts",
+        ),
+        "系统" to listOf(
+            Triple(Icons.Rounded.PeopleAlt, "用户与权限", "当前账号、密码与资源分组") to "account",
+        ),
     )
 
     LazyColumn(
@@ -850,74 +915,74 @@ private fun MoreScreen(viewModel: AppViewModel, baseUrl: String) {
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "PanelPilot",
-                            color = Color.White,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
+                        Text("PanelPilot", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
                         Spacer(Modifier.height(3.dp))
-                        Text(
-                            text = "1Panel 移动管理台 · 原生 Android 版",
-                            color = Color.White.copy(alpha = 0.86f),
-                            fontSize = 12.sp,
-                        )
+                        Text("1Panel 移动管理台 · 原生 Android 版", color = Color.White.copy(alpha = 0.86f), fontSize = 12.sp)
                     }
                 }
             }
             Spacer(Modifier.height(18.dp))
-            MiuixSectionTitle("已实现")
-            Spacer(Modifier.height(10.dp))
-            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
-                Column {
-                    ModuleRow(Icons.Rounded.GridView, "概览", "主机状态、资源计数、网络与磁盘", enabled = true)
-                    ModuleDivider()
-                    ModuleRow(Icons.Rounded.Widgets, "容器", "列表、筛选、启动/停止/重启", enabled = true)
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-            MiuixSectionTitle("规划中")
-            Spacer(Modifier.height(10.dp))
-            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
-                Column {
-                    planned.forEachIndexed { index, item ->
-                        if (index > 0) ModuleDivider()
-                        ModuleRow(item.first, item.second, item.third, enabled = false)
+        }
+        groups.forEach { (title, entries) ->
+            item {
+                MiuixSectionTitle(title)
+                Spacer(Modifier.height(10.dp))
+                MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
+                    Column {
+                        entries.forEachIndexed { index, pair ->
+                            if (index > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 66.dp, end = 12.dp)
+                                        .height(1.dp)
+                                        .background(MiuixColors.Line.copy(alpha = 0.7f))
+                                )
+                            }
+                            IconActionRow(pair.first.first, pair.first.second, pair.first.third) {
+                                onOpenModule(pair.second)
+                            }
+                        }
                     }
                 }
+                Spacer(Modifier.height(18.dp))
             }
-            Spacer(Modifier.height(18.dp))
-            MiuixSectionTitle("设置")
+        }
+        item {
+            MiuixSectionTitle("系统与设置")
             Spacer(Modifier.height(10.dp))
-            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
+            MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
                 Column {
-                    Text("面板地址", style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = baseUrl,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                        ),
+                    IconActionRow(Icons.Rounded.Code, "本机终端", "打开面板所在服务器的终端") {
+                        onOpenTerminal()
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 66.dp, end = 12.dp)
+                            .height(1.dp)
+                            .background(MiuixColors.Line.copy(alpha = 0.7f))
                     )
-                    Spacer(Modifier.height(14.dp))
-                    OutlinedButton(
-                        onClick = { showLogoutDialog = true },
-                        modifier = Modifier.fillMaxWidth().height(44.dp),
-                        shape = RoundedCornerShape(999.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MiuixColors.Danger,
-                        ),
-                    ) {
-                        Text("清除配置并退出")
+                    Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Text("面板地址", style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(4.dp))
+                        Text(baseUrl, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = { showLogoutDialog = true },
+                            modifier = Modifier.fillMaxWidth().height(44.dp),
+                            shape = RoundedCornerShape(999.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MiuixColors.Danger),
+                        ) {
+                            Text("清除配置并退出")
+                        }
                     }
                 }
             }
             Spacer(Modifier.height(20.dp))
             Text(
                 text = "PanelPilot 1.0.0 · 独立开源项目，与 1Panel 官方无关",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = MiuixColors.InkSoft.copy(alpha = 0.7f),
-                ),
+                style = MaterialTheme.typography.bodySmall.copy(color = MiuixColors.InkSoft.copy(alpha = 0.7f)),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -932,74 +997,13 @@ private fun MoreScreen(viewModel: AppViewModel, baseUrl: String) {
                 TextButton(onClick = {
                     showLogoutDialog = false
                     viewModel.logout()
-                }) {
-                    Text("清除", color = MiuixColors.Danger)
-                }
+                }) { Text("清除", color = MiuixColors.Danger) }
             },
-            dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) {
-                    Text("取消")
-                }
-            },
+            dismissButton = { TextButton(onClick = { showLogoutDialog = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
     }
-}
-
-@Composable
-private fun ModuleRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    enabled: Boolean,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MiuixIconBadge(
-            icon = icon,
-            size = 42.dp,
-            gradient = enabled,
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(
-                    color = if (enabled) MiuixColors.Ink else MiuixColors.Ink.copy(alpha = 0.65f),
-                ),
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (!enabled) {
-            Text(
-                text = "规划中",
-                style = MaterialTheme.typography.labelSmall,
-                color = MiuixColors.InkSoft.copy(alpha = 0.7f),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ModuleDivider() {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 66.dp, end = 12.dp)
-            .height(1.dp)
-            .background(MiuixColors.Line.copy(alpha = 0.7f))
-    )
 }
 
 private fun formatBytes(bytes: Long): String {

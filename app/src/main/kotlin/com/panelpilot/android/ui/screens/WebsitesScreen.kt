@@ -1,0 +1,446 @@
+package com.panelpilot.android.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Html
+import androidx.compose.material.icons.rounded.Lan
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.panelpilot.android.data.PanelApi
+import com.panelpilot.android.data.WebsiteItem
+import com.panelpilot.android.data.WebsiteLogResult
+import com.panelpilot.android.data.loadWebsiteLog
+import com.panelpilot.android.data.loadWebsites
+import com.panelpilot.android.data.deleteWebsite
+import com.panelpilot.android.data.operateWebsite
+import com.panelpilot.android.ui.components.MiuixCard
+import com.panelpilot.android.ui.components.MiuixErrorView
+import com.panelpilot.android.ui.components.MiuixHeroCard
+import com.panelpilot.android.ui.components.MiuixIconBadge
+import com.panelpilot.android.ui.components.MiuixLoadingView
+import com.panelpilot.android.ui.components.MiuixPill
+import com.panelpilot.android.ui.components.MiuixSectionTitle
+import com.panelpilot.android.ui.components.MiuixSpinner
+import com.panelpilot.android.ui.components.MiuixTextField
+import com.panelpilot.android.ui.theme.MiuixColors
+import kotlinx.coroutines.launch
+
+private fun websiteIcon(type: String): ImageVector = when (type) {
+    "proxy" -> Icons.Rounded.SwapHoriz
+    "static" -> Icons.Rounded.Html
+    "stream" -> Icons.Rounded.Lan
+    else -> Icons.Rounded.Language
+}
+
+@Composable
+fun WebsitesScreen(api: PanelApi) {
+    val scope = rememberCoroutineScope()
+    var items by remember { mutableStateOf<List<WebsiteItem>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var keyword by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("all") }
+    var selected by remember { mutableStateOf<WebsiteItem?>(null) }
+    var operating by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf<WebsiteItem?>(null) }
+
+    fun load() {
+        loading = true
+        error = null
+        scope.launch {
+            try {
+                items = api.loadWebsites()
+                loading = false
+            } catch (e: Exception) {
+                error = e.message ?: "加载失败"
+                loading = false
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) { load() }
+
+    fun operate(item: WebsiteItem, op: String) {
+        operating = true
+        scope.launch {
+            try {
+                api.operateWebsite(item.id, op)
+                val updated = item.copy(status = if (op == "start") "running" else "stopped")
+                items = items.map { if (it.id == item.id) updated else it }
+                if (selected?.id == item.id) selected = updated
+                operating = false
+            } catch (e: Exception) {
+                error = e.message ?: "操作失败"
+                operating = false
+            }
+        }
+    }
+
+    fun delete(item: WebsiteItem) {
+        operating = true
+        scope.launch {
+            try {
+                api.deleteWebsite(item.id)
+                items = items.filter { it.id != item.id }
+                selected = null
+                operating = false
+                confirmDelete = null
+            } catch (e: Exception) {
+                error = e.message ?: "删除失败"
+                operating = false
+            }
+        }
+    }
+
+    val current = selected
+    if (current != null) {
+        WebsiteDetail(
+            api = api,
+            item = current,
+            operating = operating,
+            error = error,
+            onBack = { selected = null; error = null },
+            onOperate = { operate(current, it) },
+            onDelete = { confirmDelete = current },
+        )
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                MiuixTextField(
+                    value = keyword,
+                    onValueChange = { keyword = it },
+                    placeholder = "搜索域名 / 别名",
+                    leadingIcon = Icons.Rounded.Search,
+                )
+                Spacer(Modifier.height(10.dp))
+                ChipRow(
+                    options = listOf(
+                        "all" to "全部", "static" to "静态",
+                        "proxy" to "反向代理", "runtime" to "运行环境", "stream" to "TCP/UDP",
+                    ),
+                    selected = filter,
+                    onSelect = { filter = it },
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "共 ${items.size} 个网站",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (operating) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                }
+            }
+            val filtered = items.filter {
+                (filter == "all" || it.type == filter) &&
+                    (keyword.isBlank() || it.primaryDomain.contains(keyword, true) || it.alias.contains(keyword, true))
+            }
+            when {
+                loading && items.isEmpty() -> MiuixLoadingView("正在加载网站…")
+                error != null && items.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    error?.let { errorMsg ->
+                        item { ErrorBanner(errorMsg) }
+                    }
+                    if (filtered.isEmpty()) {
+                        item { EmptyCard("没有找到网站") }
+                    } else {
+                        items(filtered, key = { it.id }) { item ->
+                            WebsiteCard(
+                                item = item,
+                                operating = operating,
+                                onOpen = { selected = item },
+                                onStartStop = { operate(item, if (item.isRunning) "stop" else "start") },
+                                onDelete = { confirmDelete = item },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    confirmDelete?.let { target ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("删除网站") },
+            text = { Text("确定删除网站「${target.primaryDomain}」吗？\n仅删除网站配置，关联应用、数据库和备份不会一并删除。") },
+            confirmButton = {
+                TextButton(onClick = { delete(target) }) {
+                    Text("删除", color = MiuixColors.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = null }) { Text("取消") }
+            },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+}
+
+@Composable
+private fun WebsiteCard(
+    item: WebsiteItem,
+    operating: Boolean,
+    onOpen: () -> Unit,
+    onStartStop: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val statusColor = if (item.isRunning) MiuixColors.Mint else MiuixColors.Amber
+    MiuixCard(
+        modifier = Modifier.fillMaxWidth(),
+        padding = PaddingValues(14.dp),
+        onClick = onOpen,
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.Top) {
+                MiuixIconBadge(icon = websiteIcon(item.type), size = 40.dp)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = item.primaryDomain.ifEmpty { item.alias },
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = listOf(
+                            item.typeLabel,
+                            item.alias,
+                            item.protocol.uppercase(),
+                        ).filter { it.isNotEmpty() }.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (item.remark.isNotEmpty()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = item.remark,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                MiuixPill(text = if (item.isRunning) "运行中" else "已停止", color = statusColor)
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionButton(
+                    text = if (item.isRunning) "停止" else "启动",
+                    icon = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                    outlined = true,
+                    enabled = !operating,
+                    onClick = onStartStop,
+                )
+                ActionButton(
+                    text = "删除",
+                    icon = Icons.Rounded.DeleteOutline,
+                    outlined = true,
+                    danger = true,
+                    enabled = !operating,
+                    onClick = onDelete,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WebsiteDetail(
+    api: PanelApi,
+    item: WebsiteItem,
+    operating: Boolean,
+    error: String?,
+    onBack: () -> Unit,
+    onOperate: (String) -> Unit,
+    onDelete: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var logType by remember { mutableStateOf("access.log") }
+    var log by remember { mutableStateOf<WebsiteLogResult?>(null) }
+    var loadingLog by remember { mutableStateOf(true) }
+    var logError by remember { mutableStateOf<String?>(null) }
+
+    fun loadLog() {
+        loadingLog = true
+        logError = null
+        scope.launch {
+            try {
+                log = api.loadWebsiteLog(item.id, logType)
+                loadingLog = false
+            } catch (e: Exception) {
+                logError = e.message ?: "日志加载失败"
+                loadingLog = false
+            }
+        }
+    }
+
+    LaunchedEffect(logType) { loadLog() }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixColors.Ink)
+            }
+            Text(
+                text = item.primaryDomain.ifEmpty { item.alias },
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            IconButton(onClick = { loadLog() }) {
+                Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixColors.Ink)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        val statusColor = if (item.isRunning) MiuixColors.Mint else MiuixColors.Amber
+        MiuixHeroCard(modifier = Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.Top) {
+                MiuixIconBadge(icon = websiteIcon(item.type), size = 54.dp, gradient = false)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = item.alias.ifEmpty { item.primaryDomain },
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = item.primaryDomain,
+                        color = Color.White.copy(alpha = 0.86f),
+                        fontSize = 12.sp,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MiuixPill(if (item.isRunning) "运行中" else "已停止", statusColor)
+                        MiuixPill(item.typeLabel, MiuixColors.BlueLight)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ActionButton(
+                text = if (item.isRunning) "停止" else "启动",
+                icon = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                enabled = !operating,
+                loading = operating,
+                onClick = { onOperate(if (item.isRunning) "stop" else "start") },
+                modifier = Modifier.weight(1f),
+            )
+            ActionButton(
+                text = "删除",
+                icon = Icons.Rounded.DeleteOutline,
+                outlined = true,
+                danger = true,
+                enabled = !operating,
+                onClick = onDelete,
+            )
+        }
+        error?.let {
+            Spacer(Modifier.height(10.dp))
+            ErrorBanner(it)
+        }
+        Spacer(Modifier.height(18.dp))
+        MiuixSectionTitle("站点信息")
+        Spacer(Modifier.height(8.dp))
+        MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+            Column {
+                InfoRow("主域名", item.primaryDomain)
+                InfoRow("类型", item.typeLabel)
+                if (item.protocol.isNotEmpty()) InfoRow("协议", item.protocol.uppercase())
+                if (item.sitePath.isNotEmpty()) InfoRow("站点目录", item.sitePath, mono = true)
+                if (item.appName.isNotEmpty()) InfoRow("应用", item.appName)
+                if (item.runtimeName.isNotEmpty()) InfoRow("运行环境", item.runtimeName)
+                if (item.sslStatus.isNotEmpty()) InfoRow("SSL", item.sslStatus)
+                if (item.createdAt.isNotEmpty()) InfoRow("创建时间", item.createdAt)
+                if (item.expireDate.isNotEmpty()) InfoRow("到期时间", item.expireDate)
+                if (item.remark.isNotEmpty()) InfoRow("备注", item.remark)
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MiuixSectionTitle(title = "网站日志", modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(8.dp))
+        ChipRow(
+            options = listOf("access.log" to "访问", "error.log" to "错误"),
+            selected = logType,
+            onSelect = { logType = it },
+        )
+        Spacer(Modifier.height(10.dp))
+        MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
+            when {
+                loadingLog -> MiuixLoadingView("正在加载日志…", modifier = Modifier.height(160.dp))
+                logError != null -> ErrorBanner(logError ?: "日志加载失败")
+                log != null && !log!!.enable -> Text(
+                    "该日志未启用",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MiuixColors.InkSoft,
+                    modifier = Modifier.padding(16.dp),
+                )
+                else -> LogPanel(text = log?.content ?: "", maxHeight = 380)
+            }
+        }
+    }
+}
