@@ -267,7 +267,7 @@ class _AppStorePageState extends State<AppStorePage> {
 
   Widget _buildStore(ThemeData theme) {
     if (_loadingStore && _storeItems.isEmpty) {
-      return const MiuixLoadingView();
+      return const MiuixListSkeleton();
     }
     if (_storeError != null && _storeItems.isEmpty) {
       return ErrorView(message: _storeError!, onRetry: _loadStore);
@@ -385,7 +385,7 @@ class _AppStorePageState extends State<AppStorePage> {
 
   Widget _buildInstalled(ThemeData theme) {
     if (_loadingInstalled && _installedItems.isEmpty) {
-      return const MiuixLoadingView();
+      return const MiuixListSkeleton();
     }
     if (_installedError != null && _installedItems.isEmpty) {
       return ErrorView(message: _installedError!, onRetry: _loadInstalled);

@@ -503,7 +503,7 @@ class _FilesPageState extends State<FilesPage> {
         ),
         Expanded(
           child: _loading && _items.isEmpty
-              ? const MiuixLoadingView()
+              ? const MiuixListSkeleton()
               : _error != null && _items.isEmpty
                   ? ErrorView(message: _error!, onRetry: _load)
                   : RefreshIndicator(

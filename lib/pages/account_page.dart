@@ -338,7 +338,7 @@ class _AccountPageState extends State<AccountPage> {
 
   Widget _buildAccount(ThemeData theme) {
     if (_loadingUser && _user == null) {
-      return const MiuixLoadingView();
+      return const MiuixListSkeleton();
     }
     if (_userError != null && _user == null) {
       return Center(
@@ -481,7 +481,7 @@ class _AccountPageState extends State<AccountPage> {
         ),
         Expanded(
           child: _loadingGroups && _groups.isEmpty
-              ? const MiuixLoadingView()
+              ? const MiuixListSkeleton()
               : _groupsError != null && _groups.isEmpty
                   ? Center(
                       child: Padding(

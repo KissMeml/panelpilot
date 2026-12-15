@@ -134,7 +134,7 @@ class _HostsPageState extends State<HostsPage> {
         child: const Icon(Icons.add),
       ),
       body: _loading && _hosts.isEmpty
-          ? const MiuixLoadingView()
+          ? const MiuixListSkeleton()
           : _error != null && _hosts.isEmpty
               ? ErrorView(message: _error!, onRetry: _load)
               : RefreshIndicator(

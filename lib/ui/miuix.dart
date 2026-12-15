@@ -992,3 +992,328 @@ class MiuixTheme {
     );
   }
 }
+
+/// Animated shimmer skeleton block used for loading placeholders.
+class MiuixSkeletonBox extends StatefulWidget {
+  final double? width;
+  final double? height;
+  final double radius;
+
+  const MiuixSkeletonBox({
+    super.key,
+    this.width,
+    this.height,
+    this.radius = 10,
+  });
+
+  @override
+  State<MiuixSkeletonBox> createState() => _MiuixSkeletonBoxState();
+}
+
+class _MiuixSkeletonBoxState extends State<MiuixSkeletonBox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1350),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = -1.6 + _controller.value * 3.2;
+        return Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            gradient: LinearGradient(
+              begin: Alignment(t, 0),
+              end: Alignment(t + 1.0, 0),
+              colors: const [
+                Color(0xFFE1EBFB),
+                Color(0xFFF4F9FF),
+                Color(0xFFE1EBFB),
+              ],
+              stops: const [0.0, 0.5, 1.0],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class MiuixSkeletonLine extends StatelessWidget {
+  final double widthFactor;
+  final double height;
+
+  const MiuixSkeletonLine({
+    super.key,
+    this.widthFactor = 0.7,
+    this.height = 11,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return FractionallySizedBox(
+      widthFactor: widthFactor,
+      alignment: Alignment.centerLeft,
+      child: MiuixSkeletonBox(height: height, radius: 6),
+    );
+  }
+}
+
+/// Skeleton placeholder for card-style list pages.
+class MiuixListSkeleton extends StatelessWidget {
+  final int count;
+  final EdgeInsetsGeometry padding;
+  final bool showStatus;
+
+  const MiuixListSkeleton({
+    super.key,
+    this.count = 6,
+    this.padding = const EdgeInsets.fromLTRB(16, 10, 16, 24),
+    this.showStatus = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: padding,
+      itemCount: count,
+      itemBuilder: (context, index) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.78),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.92),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: MiuixColors.blue.withValues(alpha: 0.05),
+                blurRadius: 20,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const MiuixSkeletonBox(width: 42, height: 42, radius: 14),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: MiuixSkeletonLine(widthFactor: 0.72, height: 14),
+                        ),
+                        if (showStatus) ...[
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 58,
+                            child: MiuixSkeletonBox(
+                              height: 22,
+                              radius: 11,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const MiuixSkeletonLine(widthFactor: 0.9, height: 10),
+                    const SizedBox(height: 8),
+                    const MiuixSkeletonLine(widthFactor: 0.55, height: 10),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Skeleton placeholder for the system monitor chart page.
+class MiuixMonitorSkeleton extends StatelessWidget {
+  const MiuixMonitorSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+      children: [
+        const Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 14),
+          child: SizedBox(
+            width: 130,
+            child: MiuixSkeletonBox(height: 12, radius: 6),
+          ),
+        ),
+        _chartCard(height: 196, doubleLine: true),
+        const SizedBox(height: 14),
+        _chartCard(height: 176, doubleLine: true),
+        const SizedBox(height: 14),
+        _chartCard(height: 176, doubleLine: true),
+      ],
+    );
+  }
+
+  Widget _chartCard({required double height, bool doubleLine = false}) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.92)),
+        boxShadow: [
+          BoxShadow(
+            color: MiuixColors.blue.withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(
+            width: 110,
+            child: MiuixSkeletonBox(height: 15, radius: 7),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const MiuixSkeletonBox(width: 8, height: 8, radius: 4),
+              const SizedBox(width: 6),
+              const SizedBox(
+                width: 88,
+                child: MiuixSkeletonBox(height: 10, radius: 5),
+              ),
+              const SizedBox(width: 14),
+              const MiuixSkeletonBox(width: 8, height: 8, radius: 4),
+              const SizedBox(width: 6),
+              const SizedBox(
+                width: 88,
+                child: MiuixSkeletonBox(height: 10, radius: 5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: height,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _SkeletonChartPainter(animate: doubleLine),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkeletonChartPainter extends CustomPainter {
+  final bool animate;
+
+  _SkeletonChartPainter({required this.animate});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gridPaint = Paint()
+      ..color = const Color(0xFFE7EFFF)
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 4; i++) {
+      final y = size.height * i / 4;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
+    final linePaint = Paint()
+      ..color = const Color(0xFFD7E4FA)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final path = Path();
+    final points = <Offset>[];
+    const segments = 24;
+    for (var i = 0; i <= segments; i++) {
+      final x = size.width * i / segments;
+      final wave = 0.52 +
+          0.16 * math.sin(i * 0.55) +
+          0.08 * math.cos(i * 1.3) +
+          (i > 14 ? 0.04 : 0);
+      final y = size.height * (1 - wave.clamp(0.12, 0.9));
+      final point = Offset(x, y);
+      points.add(point);
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    canvas.drawPath(path, linePaint);
+
+    final fill = Path.from(path)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    final fillPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          const Color(0xFFDCE8FC).withValues(alpha: 0.55),
+          const Color(0xFFDCE8FC).withValues(alpha: 0.0),
+        ],
+      ).createShader(Offset.zero & size);
+    canvas.drawPath(fill, fillPaint);
+
+    if (animate) {
+      final secondPaint = Paint()
+        ..color = const Color(0xFFE3EDFC)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..strokeCap = StrokeCap.round;
+      final second = Path();
+      for (var i = 0; i <= segments; i++) {
+        final x = size.width * i / segments;
+        final wave = 0.68 + 0.07 * math.sin(i * 0.9 + 1.2);
+        final y = size.height * (1 - wave);
+        if (i == 0) {
+          second.moveTo(x, y);
+        } else {
+          second.lineTo(x, y);
+        }
+      }
+      canvas.drawPath(second, secondPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SkeletonChartPainter oldDelegate) =>
+      oldDelegate.animate != animate;
+}

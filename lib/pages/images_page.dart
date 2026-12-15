@@ -236,7 +236,7 @@ class _ImagesPageState extends State<ImagesPage> {
           ),
           Expanded(
             child: _loading && _images.isEmpty
-                ? const MiuixLoadingView()
+                ? const MiuixListSkeleton()
                 : _error != null && _images.isEmpty
                     ? ErrorView(message: _error!, onRetry: _load)
                     : RefreshIndicator(

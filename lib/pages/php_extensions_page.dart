@@ -129,7 +129,7 @@ class _PhpExtensionsPageState extends State<PhpExtensionsPage> {
           if (_operating) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: _loading && _data == null
-                ? const MiuixLoadingView()
+                ? const MiuixListSkeleton()
                 : _error != null && _data == null
                     ? ErrorView(message: _error!, onRetry: _load)
                     : RefreshIndicator(

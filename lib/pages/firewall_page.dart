@@ -356,7 +356,7 @@ class _FirewallPageState extends State<FirewallPage> {
             )
           : null,
       body: _loading && base == null
-          ? const MiuixLoadingView()
+          ? const MiuixListSkeleton()
           : _error != null && base == null
               ? ErrorView(message: _error!, onRetry: _load)
               : RefreshIndicator(

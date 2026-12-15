@@ -356,7 +356,7 @@ class _DatabasesPageState extends State<DatabasesPage> {
             ),
           Expanded(
             child: _loading && _entries.isEmpty
-                ? const MiuixLoadingView()
+                ? const MiuixListSkeleton()
                 : _error != null && _entries.isEmpty
                     ? ErrorView(message: _error!, onRetry: _loadConnections)
                     : connection == null

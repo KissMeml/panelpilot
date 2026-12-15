@@ -92,7 +92,7 @@ PanelPilot 是一个面向移动端的开源 1Panel 管理客户端，使用 Flu
 - `shared_preferences`：本地保存面板配置
 - `xterm`：终端渲染
 - `fl_chart`：监控图表
-- 自研 MIUI X 设计系统（`lib/ui/miuix.dart`）：蓝白配色、液态玻璃卡片、胶囊悬浮底栏、旋转渐变加载动画
+- 自研 MIUI X 设计系统（`lib/ui/miuix.dart`）：蓝白配色、液态玻璃卡片、胶囊悬浮底栏、旋转渐变加载动画、列表/监控骨架屏
 - `file_picker` / `path_provider` / `open_filex`：文件选择、临时目录与打开下载文件
 - 原生 MethodChannel：通过 Android MediaStore 将下载文件保存到系统 Download 目录
 

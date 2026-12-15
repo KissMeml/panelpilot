@@ -60,7 +60,7 @@ class _CronjobRecordsPageState extends State<CronjobRecordsPage> {
             future: api.loadCronjobRecordLog(record.id),
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
-                return const MiuixLoadingView();
+                return const MiuixListSkeleton();
               }
               if (snapshot.hasError) {
                 return Center(child: Text('读取失败：${snapshot.error}'));
@@ -134,7 +134,7 @@ class _CronjobRecordsPageState extends State<CronjobRecordsPage> {
         ],
       ),
       body: _loading && _records.isEmpty
-          ? const MiuixLoadingView()
+          ? const MiuixListSkeleton()
           : _error != null && _records.isEmpty
               ? Center(
                   child: Padding(

@@ -598,7 +598,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
         ),
         Expanded(
           child: _loadingCerts && _certs.isEmpty
-              ? const MiuixLoadingView()
+              ? const MiuixListSkeleton()
               : _certsError != null && _certs.isEmpty
                   ? Center(
                       child: Padding(
@@ -756,7 +756,7 @@ class _SshKeysLogsPageState extends State<SshKeysLogsPage> {
         ),
         Expanded(
           child: _loadingLogs && _logs.isEmpty
-              ? const MiuixLoadingView()
+              ? const MiuixListSkeleton()
               : _logsError != null && _logs.isEmpty
                   ? Center(
                       child: Padding(

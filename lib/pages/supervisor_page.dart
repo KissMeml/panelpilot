@@ -180,7 +180,7 @@ class _SupervisorPageState extends State<SupervisorPage> {
         child: const Icon(Icons.add),
       ),
       body: _loading && status == null
-          ? const MiuixLoadingView()
+          ? const MiuixListSkeleton()
           : _error != null && status == null
               ? ErrorView(message: _error!, onRetry: _load)
               : RefreshIndicator(
@@ -759,7 +759,7 @@ class _SupervisorLogPageState extends State<SupervisorLogPage> {
           ),
           Expanded(
             child: _loading
-                ? const MiuixLoadingView()
+                ? const MiuixListSkeleton()
                 : _error != null
                     ? Center(
                         child: Padding(

@@ -242,7 +242,7 @@ class _BackupsPageState extends State<BackupsPage> {
 
   Widget _buildAccounts(ThemeData theme) {
     if (_loadingAccounts && _accounts.isEmpty) {
-      return const MiuixLoadingView();
+      return const MiuixListSkeleton();
     }
     if (_accountsError != null && _accounts.isEmpty) {
       return Center(
@@ -348,7 +348,7 @@ class _BackupsPageState extends State<BackupsPage> {
         ),
         Expanded(
           child: _loadingRecords && _records.isEmpty
-              ? const MiuixLoadingView()
+              ? const MiuixListSkeleton()
               : _recordsError != null && _records.isEmpty
                   ? Center(
                       child: Padding(
