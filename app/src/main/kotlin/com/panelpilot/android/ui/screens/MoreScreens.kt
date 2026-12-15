@@ -30,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -1094,10 +1096,15 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                                         )
                                     }
                                 }
+                                Spacer(Modifier.width(8.dp))
+                                MiuixPill(
+                                    text = if (current.isActive) "运行中" else "未运行",
+                                    color = if (current.isActive) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                )
                             }
                             Spacer(Modifier.height(12.dp))
                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ActionButton(text = if (current.isActive) "停止" else "启动", outlined = true, enabled = !operating, onClick = {
+                                ActionButton(text = if (current.isActive) "停止" else "启动", outlined = current.isActive, enabled = !operating, onClick = {
                                     operating = true
                                     scope.launch {
                                         try { api.operateSsh(if (current.isActive) "stop" else "start"); loadConfig() } catch (e: Exception) { error = e.message ?: "操作失败" }
@@ -1115,28 +1122,34 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
                         Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                                 Text("开机自启", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
                                 Switch(checked = current.autoStart, onCheckedChange = { on ->
                                     scope.launch { try { api.operateSsh(if (on) "enable" else "disable"); loadConfig() } catch (e: Exception) { error = e.message ?: "操作失败" } }
                                 })
                             }
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickable { portDialog = true }, verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(MiuixTheme.colorScheme.dividerLine))
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).clickable { portDialog = true }, verticalAlignment = Alignment.CenterVertically) {
                                 Text("端口", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
-                                Text(current.port, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                Text(current.port, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                                Icon(Icons.Rounded.KeyboardArrowRight, null, tint = MiuixTheme.colorScheme.onSurfaceContainerVariant, modifier = Modifier.size(20.dp))
                             }
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickable { rootDialog = true }, verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(MiuixTheme.colorScheme.dividerLine))
+                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).clickable { rootDialog = true }, verticalAlignment = Alignment.CenterVertically) {
                                 Text("Root 登录", style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
-                                Text(current.permitRootLogin, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                                Text(current.permitRootLogin, style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                                Icon(Icons.Rounded.KeyboardArrowRight, null, tint = MiuixTheme.colorScheme.onSurfaceContainerVariant, modifier = Modifier.size(20.dp))
                             }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(MiuixTheme.colorScheme.dividerLine))
                             listOf(
                                 Triple("密码登录", "PasswordAuthentication", current.passwordAuthentication),
                                 Triple("密钥登录", "PubkeyAuthentication", current.pubkeyAuthentication),
                                 Triple("反向 DNS 解析", "UseDNS", current.useDNS),
-                            ).forEach { (label, key, value) ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                            ).forEachIndexed { index, (label, key, value) ->
+                                if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(MiuixTheme.colorScheme.dividerLine))
+                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                                     Text(label, style = MiuixTheme.textStyles.body2, modifier = Modifier.weight(1f))
                                     Switch(checked = value == "yes", onCheckedChange = { on ->
                                         scope.launch {
@@ -1146,6 +1159,7 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                                 }
                             }
                             if (current.listenAddress.isNotEmpty()) {
+                                Box(Modifier.fillMaxWidth().height(1.dp).background(MiuixTheme.colorScheme.dividerLine))
                                 InfoRow("监听地址", current.listenAddress)
                             }
                         }
@@ -1173,14 +1187,37 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                             MiuixIconBadge(icon = Icons.Rounded.Key, size = 38.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(cert.name, style = MiuixTheme.textStyles.headline1)
-                                Text(listOf(cert.encryptionMode.uppercase(), cert.description, cert.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(cert.name, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (cert.encryptionMode.isNotEmpty()) {
+                                        Spacer(Modifier.width(6.dp))
+                                        MiuixPill(cert.encryptionMode.uppercase(), MiuixTheme.colorScheme.primary)
+                                    }
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                Text(listOf(cert.description, cert.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
-                            IconButton(onClick = { editCert = cert }) {
-                                Icon(Icons.Rounded.Edit, "编辑", tint = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                            Spacer(Modifier.width(4.dp))
+                            IconButton(
+                                onClick = { editCert = cert },
+                                modifier = Modifier.size(34.dp),
+                                backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
+                                cornerRadius = 999.dp,
+                                minWidth = 34.dp,
+                                minHeight = 34.dp,
+                            ) {
+                                Icon(Icons.Rounded.Edit, "编辑", tint = MiuixTheme.colorScheme.onSurfaceContainerVariant, modifier = Modifier.size(17.dp))
                             }
-                            IconButton(onClick = { deleteCert = cert }) {
-                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixTheme.colorScheme.error)
+                            Spacer(Modifier.width(2.dp))
+                            IconButton(
+                                onClick = { deleteCert = cert },
+                                modifier = Modifier.size(34.dp),
+                                backgroundColor = MiuixTheme.colorScheme.errorContainer,
+                                cornerRadius = 999.dp,
+                                minWidth = 34.dp,
+                                minHeight = 34.dp,
+                            ) {
+                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixTheme.colorScheme.error, modifier = Modifier.size(17.dp))
                             }
                         }
                     }
@@ -1194,12 +1231,13 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                 error?.let { item { ErrorBanner(it) } }
                 notice?.let { item { NoticeBanner(it) } }
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        ChipRow(listOf("All" to "全部", "Success" to "成功", "Failed" to "失败"), logStatus) { logStatus = it }
-                    }
+                    ChipRow(listOf("All" to "全部", "Success" to "成功", "Failed" to "失败"), logStatus) { logStatus = it }
                 }
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text("共 ${logs.size} 条登录日志", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), modifier = Modifier.weight(1f))
                         ActionButton(text = "导出", icon = Icons.Rounded.FileDownload, outlined = true, onClick = {
                             if (!hasLegacyStoragePermission(context)) {
@@ -1217,13 +1255,32 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                 itemsIndexed(logs) { _, log ->
                     val color = if (log.status == "Success") MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("${log.user}@${log.address}${if (log.port.isNotEmpty()) ":${log.port}" else ""}", style = MiuixTheme.textStyles.headline1, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                MiuixPill(log.status, color)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(color.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = if (log.status == "Success") Icons.Rounded.Check else Icons.Rounded.Close,
+                                    contentDescription = null,
+                                    tint = color,
+                                    modifier = Modifier.size(18.dp),
+                                )
                             }
-                            Text(listOf(log.date, log.authMode, log.area).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                            if (log.message.isNotEmpty()) Text(log.message, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("${log.user}@${log.address}${if (log.port.isNotEmpty()) ":${log.port}" else ""}", style = MiuixTheme.textStyles.headline1, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Spacer(Modifier.width(6.dp))
+                                    MiuixPill(log.status, color)
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                Text(listOf(log.date, log.authMode, log.area).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (log.message.isNotEmpty()) Text(log.message, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
