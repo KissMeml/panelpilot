@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_store_plus/media_store_plus.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
@@ -282,34 +282,28 @@ class _FilesPageState extends State<FilesPage> {
       final dir = await getTemporaryDirectory();
       final tempPath = '${dir.path}/${entry.name}';
       await api.downloadFile(entry.path, tempPath);
-      MediaStore.appFolder = 'PanelPilot';
-      await MediaStore.ensureInitialized();
-      final saved = await MediaStore().saveFile(
-        tempFilePath: tempPath,
-        dirType: DirType.download,
-        dirName: DirName.download,
-        relativePath: FilePath.root,
+      const channel = MethodChannel('com.panelpilot/downloads');
+      final saved = await channel.invokeMapMethod<String, dynamic>(
+        'saveToDownloads',
+        {
+          'tempPath': tempPath,
+          'fileName': entry.name,
+          'mimeType': _mimeTypeFor(entry.name),
+        },
       );
       if (!mounted) return;
       Navigator.of(context).pop();
-      final savedName = saved?.name ?? entry.name;
-      if (saved != null) {
+      final savedName = saved?['name']?.toString() ?? entry.name;
+      final savedUri = saved?['uri']?.toString();
+      if (savedUri != null && savedUri.isNotEmpty) {
         try {
-          await OpenFilex.open(saved.uri.toString());
-        } catch (_) {}
-      } else {
-        try {
-          await OpenFilex.open(tempPath);
+          await OpenFilex.open(savedUri);
         } catch (_) {}
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            saved == null
-                ? '已下载到临时目录：$tempPath'
-                : '已保存到手机下载目录：Download/$savedName',
-          ),
+          content: Text('已保存到手机下载目录：Download/$savedName'),
         ),
       );
     } catch (e) {
@@ -318,6 +312,47 @@ class _FilesPageState extends State<FilesPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('下载失败：$e')),
       );
+    }
+  }
+
+  String _mimeTypeFor(String name) {
+    final index = name.lastIndexOf('.');
+    final ext = index == -1 ? '' : name.substring(index + 1).toLowerCase();
+    switch (ext) {
+      case 'txt':
+      case 'log':
+      case 'md':
+      case 'conf':
+        return 'text/plain';
+      case 'json':
+        return 'application/json';
+      case 'xml':
+        return 'application/xml';
+      case 'pdf':
+        return 'application/pdf';
+      case 'png':
+        return 'image/png';
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg';
+      case 'gif':
+        return 'image/gif';
+      case 'webp':
+        return 'image/webp';
+      case 'svg':
+        return 'image/svg+xml';
+      case 'zip':
+        return 'application/zip';
+      case 'gz':
+        return 'application/gzip';
+      case 'tar':
+        return 'application/x-tar';
+      case 'mp4':
+        return 'video/mp4';
+      case 'mp3':
+        return 'audio/mpeg';
+      default:
+        return 'application/octet-stream';
     }
   }
 
