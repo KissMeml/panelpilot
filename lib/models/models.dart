@@ -182,6 +182,95 @@ class DiskData {
   }
 }
 
+class FirewallBaseData {
+  final String name;
+  final String backend;
+  final bool isActive;
+  final bool isInit;
+  final String version;
+  final String pingStatus;
+
+  const FirewallBaseData({
+    required this.name,
+    required this.backend,
+    required this.isActive,
+    required this.isInit,
+    required this.version,
+    required this.pingStatus,
+  });
+
+  factory FirewallBaseData.fromJson(Map<String, dynamic> json) {
+    return FirewallBaseData(
+      name: json['name']?.toString() ?? '',
+      backend: json['backend']?.toString() ?? '',
+      isActive: json['isActive'] == true,
+      isInit: json['isInit'] == true,
+      version: json['version']?.toString() ?? '',
+      pingStatus: json['pingStatus']?.toString() ?? '',
+    );
+  }
+}
+
+class FirewallRule {
+  final String protocol;
+  final String sourceAddress;
+  final String destinationPort;
+  final String action;
+  final String description;
+  final bool protected;
+  final bool isWhitelist;
+  final Map<String, dynamic> rawScope;
+  final Map<String, dynamic> rawObserved;
+  final String instanceKey;
+
+  const FirewallRule({
+    required this.protocol,
+    required this.sourceAddress,
+    required this.destinationPort,
+    required this.action,
+    required this.description,
+    required this.protected,
+    required this.isWhitelist,
+    required this.rawScope,
+    required this.rawObserved,
+    required this.instanceKey,
+  });
+
+  bool get isAllow => action == 'accept';
+
+  bool get canDelete =>
+      !protected && !isWhitelist && instanceKey.isNotEmpty;
+
+  factory FirewallRule.fromJson(Map<String, dynamic> json) {
+    final rule = json['rule'] is Map
+        ? Map<String, dynamic>.from(json['rule'] as Map)
+        : <String, dynamic>{};
+    final observed = json['observed'] is Map
+        ? Map<String, dynamic>.from(json['observed'] as Map)
+        : <String, dynamic>{};
+    final scope = rule['scope'] is Map
+        ? Map<String, dynamic>.from(rule['scope'] as Map)
+        : <String, dynamic>{};
+    var description = rule['description']?.toString() ?? '';
+    if (description.isEmpty && observed['rule'] is Map) {
+      description =
+          (observed['rule'] as Map)['description']?.toString() ?? '';
+    }
+    return FirewallRule(
+      protocol: rule['protocol']?.toString() ?? '',
+      sourceAddress: rule['sourceAddress']?.toString() ?? '',
+      destinationPort: rule['destinationPort']?.toString() ?? '',
+      action: rule['action']?.toString() ?? '',
+      description: description,
+      protected: observed['protected'] == true,
+      isWhitelist: json['isWhitelist'] == true,
+      rawScope: scope,
+      rawObserved: observed,
+      instanceKey: observed['instanceKey']?.toString() ?? '',
+    );
+  }
+}
+
 class DbConnection {
   final int id;
   final String database;

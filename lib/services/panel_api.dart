@@ -153,6 +153,133 @@ class PanelApi {
         .toList();
   }
 
+  Future<FirewallBaseData> loadFirewallBase() async {
+    final data = await post('/api/v2/hosts/firewall/base', {'name': 'system'});
+    if (data is Map) {
+      return FirewallBaseData.fromJson(Map<String, dynamic>.from(data));
+    }
+    throw PanelApiException('防火墙状态格式异常');
+  }
+
+  Future<void> operateFirewall(bool start) async {
+    await post('/api/v2/hosts/firewall/operate', {
+      'operation': start ? 'start' : 'stop',
+      'withDockerRestart': true,
+    });
+  }
+
+  List<Map<String, dynamic>> _firewallScopes(FirewallBaseData base) {
+    final backend = base.backend;
+    if (backend == 'iptables' || backend == 'nftables') {
+      return [
+        for (final family in ['ipv4', 'ipv6'])
+          for (final chain in [
+            '1PANEL_BASIC_BEFORE',
+            '1PANEL_BASIC',
+            '1PANEL_BASIC_AFTER',
+          ])
+            {
+              'provider': backend,
+              'family': family,
+              'table': 'filter',
+              'chain': chain,
+              'direction': 'input',
+            },
+      ];
+    }
+    if (backend == 'firewalld') {
+      return [
+        {
+          'provider': 'firewalld',
+          'family': 'inet',
+          'zone': 'public',
+          'direction': 'input',
+        },
+      ];
+    }
+    if (backend == 'ufw') {
+      return [
+        {
+          'provider': 'ufw',
+          'family': 'inet',
+          'chain': 'incoming',
+          'direction': 'input',
+        },
+      ];
+    }
+    return const [];
+  }
+
+  Future<List<FirewallRule>> loadFirewallRules(FirewallBaseData base) async {
+    final scopes = _firewallScopes(base);
+    if (scopes.isEmpty) return const [];
+    final data = await post('/api/v2/hosts/firewall/rules/search', {
+      'page': 1,
+      'pageSize': 200,
+      'info': '',
+      'scopes': scopes,
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => FirewallRule.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<void> createFirewallRule({
+    required FirewallBaseData base,
+    required String protocol,
+    required String port,
+    required String sourceAddress,
+    required String action,
+    String description = '',
+  }) async {
+    final scopes = _firewallScopes(base);
+    if (scopes.isEmpty) {
+      throw PanelApiException('当前防火墙后端不支持添加规则');
+    }
+    final baseScope = scopes.first;
+    final family = base.backend == 'firewalld' || base.backend == 'ufw'
+        ? 'inet'
+        : (sourceAddress.contains(':') ? 'ipv6' : 'ipv4');
+    final scope = <String, dynamic>{
+      ...baseScope,
+      'family': family,
+      if (base.backend == 'iptables' || base.backend == 'nftables')
+        'chain': '1PANEL_BASIC',
+    };
+    await post('/api/v2/hosts/firewall/rules', {
+      'items': [
+        {
+          'sourceKind': 'user',
+          'rule': {
+            'scope': scope,
+            'protocol': protocol,
+            'sourceAddress': sourceAddress,
+            'destinationPort': port,
+            'action': action,
+            'description': description,
+          },
+        },
+      ],
+    });
+  }
+
+  Future<void> deleteFirewallRule(FirewallRule rule) async {
+    if (!rule.canDelete) {
+      throw PanelApiException('该规则受保护，不能删除');
+    }
+    await post('/api/v2/hosts/firewall/rules/delete', {
+      'targets': [
+        {
+          'scope': rule.rawScope,
+          'instanceKey': rule.instanceKey,
+          'observed': rule.rawObserved,
+        },
+      ],
+    });
+  }
+
   Future<List<DbConnection>> loadDbConnections(String engines) async {
     final data = await get('/api/v2/databases/db/list/$engines');
     if (data is List) {

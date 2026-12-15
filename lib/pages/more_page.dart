@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app_store_page.dart';
 import 'cronjobs_page.dart';
 import 'databases_page.dart';
+import 'firewall_page.dart';
 import 'settings_page.dart';
 import 'terminal_page.dart';
 
@@ -45,6 +46,20 @@ class MorePage extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (_) => const DatabasesPage(),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.security),
+                title: const Text('防火墙'),
+                subtitle: const Text('状态开关与端口规则'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const FirewallPage(),
                     ),
                   );
                 },
