@@ -182,6 +182,106 @@ class DiskData {
   }
 }
 
+class CronjobItem {
+  final int id;
+  final String name;
+  final String type;
+  final String spec;
+  final String status;
+  final String script;
+  final String command;
+  final String lastRecordStatus;
+  final String lastRecordTime;
+
+  const CronjobItem({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.spec,
+    required this.status,
+    required this.script,
+    required this.command,
+    required this.lastRecordStatus,
+    required this.lastRecordTime,
+  });
+
+  bool get isEnabled => status == 'Enable';
+
+  String get typeLabel {
+    switch (type) {
+      case 'shell':
+        return 'Shell 脚本';
+      case 'website':
+        return '备份网站';
+      case 'database':
+        return '备份数据库';
+      case 'app':
+        return '备份应用';
+      case 'url':
+        return '访问 URL';
+      case 'cutWebsiteLog':
+        return '切割日志';
+      case 'clean':
+        return '清理';
+      case 'snapshot':
+        return '快照';
+      default:
+        return type;
+    }
+  }
+
+  factory CronjobItem.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return CronjobItem(
+      id: i(json['id']),
+      name: json['name']?.toString() ?? '',
+      type: json['type']?.toString() ?? '',
+      spec: json['spec']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      script: json['script']?.toString() ?? '',
+      command: json['command']?.toString() ?? '',
+      lastRecordStatus: json['lastRecordStatus']?.toString() ?? '',
+      lastRecordTime: json['lastRecordTime']?.toString() ?? '',
+    );
+  }
+}
+
+class CronjobRecord {
+  final int id;
+  final int cronjobId;
+  final String startTime;
+  final String status;
+  final String records;
+  final String message;
+  final String targetPath;
+  final String file;
+
+  const CronjobRecord({
+    required this.id,
+    required this.cronjobId,
+    required this.startTime,
+    required this.status,
+    required this.records,
+    required this.message,
+    required this.targetPath,
+    required this.file,
+  });
+
+  factory CronjobRecord.fromJson(Map<String, dynamic> json) {
+    int i(dynamic v) => (v is num) ? v.toInt() : int.tryParse('$v') ?? 0;
+    return CronjobRecord(
+      id: i(json['id']),
+      cronjobId: i(json['cronjobID']),
+      startTime: json['startTime']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+      records: json['records']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+      targetPath: json['targetPath']?.toString() ?? '',
+      file: json['file']?.toString() ?? '',
+    );
+  }
+}
+
 class AppStoreItem {
   final int id;
   final String name;

@@ -153,6 +153,131 @@ class PanelApi {
         .toList();
   }
 
+  Future<List<CronjobItem>> loadCronjobs({
+    String info = '',
+    int page = 1,
+    int pageSize = 100,
+  }) async {
+    final data = await post('/api/v2/cronjobs/search', {
+      'page': page,
+      'pageSize': pageSize,
+      'info': info,
+      'groupIDs': <int>[],
+      'orderBy': 'createdAt',
+      'order': 'null',
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => CronjobItem.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Map<String, dynamic> _cronjobPayload({
+    int? id,
+    required String name,
+    required String spec,
+    required String script,
+    String type = 'shell',
+  }) {
+    final data = <String, dynamic>{
+      'name': name,
+      'type': type,
+      'groupID': 0,
+      'specCustom': false,
+      'spec': spec,
+      'executor': 'bash',
+      'scriptMode': 'custom',
+      'script': script,
+      'command': '',
+      'containerName': '',
+      'user': '',
+      'retainCopies': 1,
+      'retryTimes': 0,
+      'timeout': 3600,
+      'ignoreErr': false,
+      'compressType': '',
+      'secret': '',
+      'args': '',
+      'alertCount': 0,
+      'alertTriggerMode': '',
+    };
+    if (id != null) data['id'] = id;
+    return data;
+  }
+
+  Future<void> createCronjob({
+    required String name,
+    required String spec,
+    required String script,
+  }) async {
+    await post(
+      '/api/v2/cronjobs',
+      _cronjobPayload(name: name, spec: spec, script: script),
+    );
+  }
+
+  Future<void> updateCronjob({
+    required int id,
+    required String name,
+    required String spec,
+    required String script,
+    String type = 'shell',
+  }) async {
+    await post(
+      '/api/v2/cronjobs/update',
+      _cronjobPayload(
+        id: id,
+        name: name,
+        spec: spec,
+        script: script,
+        type: type,
+      ),
+    );
+  }
+
+  Future<void> deleteCronjobs(List<int> ids) async {
+    await post('/api/v2/cronjobs/del', {
+      'ids': ids,
+      'cleanData': false,
+      'cleanRemoteData': false,
+    });
+  }
+
+  Future<void> setCronjobStatus(int id, bool enabled) async {
+    await post('/api/v2/cronjobs/status', {
+      'id': id,
+      'status': enabled ? 'Enable' : 'Disable',
+    });
+  }
+
+  Future<void> runCronjobOnce(int id) async {
+    await post('/api/v2/cronjobs/handle', {'id': id});
+  }
+
+  Future<List<CronjobRecord>> loadCronjobRecords(int cronjobId) async {
+    final data = await post('/api/v2/cronjobs/search/records', {
+      'page': 1,
+      'pageSize': 50,
+      'cronjobID': cronjobId,
+      'startTime': '',
+      'endTime': '',
+      'status': '',
+    });
+    final items = _extractItems(data);
+    return items
+        .whereType<Map>()
+        .map((e) => CronjobRecord.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  Future<String> loadCronjobRecordLog(int recordId) async {
+    final data = await post('/api/v2/cronjobs/records/log', {
+      'id': recordId,
+    });
+    return data?.toString() ?? '';
+  }
+
   Future<List<AppStoreItem>> loadAppStore({
     String name = '',
     int page = 1,

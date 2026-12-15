@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'app_store_page.dart';
 import 'containers_page.dart';
 import 'files_page.dart';
+import 'more_page.dart';
 import 'overview_page.dart';
-import 'settings_page.dart';
 import 'terminal_page.dart';
 import 'websites_page.dart';
 
@@ -18,7 +17,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  static const _titles = ['概览', '网站', '容器', '文件', '应用', '设置'];
+  static const _titles = ['概览', '网站', '容器', '文件', '更多'];
 
   @override
   Widget build(BuildContext context) {
@@ -46,8 +45,7 @@ class _HomeShellState extends State<HomeShell> {
           WebsitesPage(),
           ContainersPage(),
           FilesPage(),
-          AppStorePage(),
-          SettingsPage(),
+          MorePage(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -75,14 +73,9 @@ class _HomeShellState extends State<HomeShell> {
             label: '文件',
           ),
           NavigationDestination(
-            icon: Icon(Icons.apps_outlined),
-            selectedIcon: Icon(Icons.apps),
-            label: '应用',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: '设置',
+            icon: Icon(Icons.more_horiz_outlined),
+            selectedIcon: Icon(Icons.more_horiz),
+            label: '更多',
           ),
         ],
       ),
