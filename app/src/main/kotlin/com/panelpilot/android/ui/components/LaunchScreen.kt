@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -119,6 +120,39 @@ fun MiuixLaunchScreen(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(28.dp))
             MiuixSpinner(size = 22.dp, strokeWidth = 2.dp)
+        }
+    }
+}
+
+@Composable
+fun PanelPilotLogo(
+    modifier: Modifier = Modifier,
+    size: Dp = 72.dp,
+) {
+    val scale = size.value / 108f
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape((26f * scale).dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(Color(0xFF4C8FFF), Color(0xFF2F6BEB))
+                )
+            )
+    ) {
+        launchTiles.forEach { tile ->
+            val x = (tile.x * scale).dp
+            val y = (tile.y * scale).dp
+            val w = (tile.w * scale).dp
+            val h = (tile.h * scale).dp
+            val r = (tile.radius * scale).dp
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(x.roundToPx(), y.roundToPx()) }
+                    .size(w, h)
+                    .clip(RoundedCornerShape(r))
+                    .background(tile.color)
+            )
         }
     }
 }

@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Search
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -228,51 +229,72 @@ fun FilesScreen(api: PanelApi) {
                 }, enabled = path != "/") {
                     Icon(Icons.Rounded.ArrowUpward, contentDescription = "上一级", tint = MiuixTheme.colorScheme.onSurface)
                 }
-                Box(
+                Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .height(38.dp)
-                        .background(MiuixTheme.colorScheme.tertiaryContainer, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.CenterStart,
+                        .height(42.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MiuixTheme.colorScheme.secondaryContainer,
                 ) {
-                    Text(
-                        text = path,
-                        style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(fontFamily = FontFamily.Monospace),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                IconButton(onClick = { uploadLauncher.launch("*/*") }) {
-                    Icon(Icons.Rounded.UploadFile, contentDescription = "上传文件", tint = MiuixTheme.colorScheme.primary)
-                }
-                IconButton(onClick = { showRecycle = true }) {
-                    Icon(Icons.Rounded.RestoreFromTrash, contentDescription = "回收站", tint = MiuixTheme.colorScheme.primary)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Folder,
+                            contentDescription = null,
+                            tint = MiuixTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = path,
+                            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(fontFamily = FontFamily.Monospace),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 IconButton(onClick = { load() }) {
                     Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixTheme.colorScheme.onSurface)
                 }
-                IconButton(onClick = { createDir = false }) {
-                    Icon(Icons.Rounded.CreateNewFolder, contentDescription = "新建", tint = MiuixTheme.colorScheme.primary)
-                }
             }
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             MiuixTextField(
                 value = keyword,
                 onValueChange = { keyword = it; load(path, it) },
                 placeholder = "在当前目录搜索",
                 leadingIcon = Icons.Rounded.Search,
             )
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "新建：",
-                    style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
-                )
-                MiuixTextButton(onClick = { createDir = true }) { Text("文件夹") }
-                MiuixTextButton(onClick = { createDir = false }) { Text("文件") }
+            Spacer(Modifier.height(2.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MiuixTextButton(onClick = { uploadLauncher.launch("*/*") }) {
+                    Icon(Icons.Rounded.UploadFile, null, tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("上传", color = MiuixTheme.colorScheme.primary)
+                }
+                MiuixTextButton(onClick = { createDir = true }) {
+                    Icon(Icons.Rounded.CreateNewFolder, null, tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("文件夹", color = MiuixTheme.colorScheme.primary)
+                }
+                MiuixTextButton(onClick = { createDir = false }) {
+                    Icon(Icons.Rounded.InsertDriveFile, null, tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("文件", color = MiuixTheme.colorScheme.primary)
+                }
                 Spacer(Modifier.weight(1f))
                 if (actionLoading) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                MiuixTextButton(onClick = { showRecycle = true }) {
+                    Icon(Icons.Rounded.RestoreFromTrash, null, tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("回收站", color = MiuixTheme.colorScheme.primary)
+                }
             }
         }
         when {

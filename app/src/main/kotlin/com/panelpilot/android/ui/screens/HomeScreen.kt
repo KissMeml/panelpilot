@@ -2,6 +2,7 @@ package com.panelpilot.android.ui.screens
 
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -653,9 +654,14 @@ private fun DiskRow(disk: DiskData) {
             )
         }
         Spacer(Modifier.height(8.dp))
+        val animatedDiskProgress by animateFloatAsState(
+            targetValue = (disk.usedPercent / 100.0).coerceIn(0.0, 1.0).toFloat(),
+            animationSpec = androidx.compose.animation.core.tween(600),
+            label = "disk-progress",
+        )
         LinearProgressIndicator(
             modifier = Modifier.fillMaxWidth(),
-            progress = (disk.usedPercent / 100.0).coerceIn(0.0, 1.0).toFloat(),
+            progress = animatedDiskProgress,
             height = 8.dp,
             colors = ProgressIndicatorDefaults.progressIndicatorColors(
                 foregroundColor = if (danger) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
@@ -940,7 +946,7 @@ private fun MoreScreen(
         item {
             MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    MiuixIconBadge(icon = Icons.Rounded.Apps, size = 46.dp, gradient = true)
+                    com.panelpilot.android.ui.components.PanelPilotLogo(size = 46.dp)
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

@@ -109,21 +109,15 @@ fun SetupScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(
-                modifier = Modifier
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = RoundedCornerShape(26.dp),
-                        ambientColor = Color.Black.copy(alpha = 0.08f),
-                        spotColor = Color.Black.copy(alpha = 0.08f),
-                    )
-            ) {
-                MiuixIconBadge(
-                    icon = Icons.Rounded.Dns,
-                    size = 80.dp,
-                    gradient = true,
-                )
-            }
+            com.panelpilot.android.ui.components.PanelPilotLogo(
+                size = 86.dp,
+                modifier = Modifier.shadow(
+                    elevation = 12.dp,
+                    shape = RoundedCornerShape(21.dp),
+                    ambientColor = Color(0xFF3482FF).copy(alpha = 0.25f),
+                    spotColor = Color(0xFF3482FF).copy(alpha = 0.25f),
+                ),
+            )
             Spacer(Modifier.height(22.dp))
             Text(
                 text = "PanelPilot",
