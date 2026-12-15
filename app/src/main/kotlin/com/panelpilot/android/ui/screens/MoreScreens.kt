@@ -1,5 +1,7 @@
 package com.panelpilot.android.ui.screens
 
+import android.util.Base64
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.PeopleAlt
@@ -50,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +73,8 @@ import com.panelpilot.android.data.SupervisorProcessItem
 import com.panelpilot.android.data.SupervisorStatus
 import com.panelpilot.android.data.UserAccount
 import com.panelpilot.android.data.cleanSshLogs
+import com.panelpilot.android.data.downloadFileToDownloads
+import com.panelpilot.android.data.exportSshLogs
 import com.panelpilot.android.data.createGroup
 import com.panelpilot.android.data.createSshCert
 import com.panelpilot.android.data.deleteGroup
@@ -82,6 +89,8 @@ import com.panelpilot.android.data.loadGroups
 import com.panelpilot.android.data.loadHosts
 import com.panelpilot.android.data.loadInstalledApps
 import com.panelpilot.android.data.loadSshCerts
+import com.panelpilot.android.data.loadSupervisorProcessConfig
+import com.panelpilot.android.data.loadSupervisorServiceConfig
 import com.panelpilot.android.data.loadSshInfo
 import com.panelpilot.android.data.loadSshLogs
 import com.panelpilot.android.data.loadSupervisorProcessFile
@@ -94,7 +103,10 @@ import com.panelpilot.android.data.operateSupervisorProcess
 import com.panelpilot.android.data.saveHost
 import com.panelpilot.android.data.testHostById
 import com.panelpilot.android.data.updateCurrentUser
+import com.panelpilot.android.data.updateSshCert
 import com.panelpilot.android.data.updateSshSetting
+import com.panelpilot.android.data.updateSupervisorProcessConfig
+import com.panelpilot.android.data.updateSupervisorServiceConfig
 import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixErrorView
 import com.panelpilot.android.ui.components.MiuixHeroCard
@@ -533,6 +545,10 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
     var logFile by remember { mutableStateOf("out.log") }
     var logContent by remember { mutableStateOf("") }
     var logTitle by remember { mutableStateOf<String?>(null) }
+    var serviceConfigDialog by remember { mutableStateOf(false) }
+    var serviceConfigText by remember { mutableStateOf("") }
+    var configTarget by remember { mutableStateOf<SupervisorProcessItem?>(null) }
+    var processConfigText by remember { mutableStateOf("") }
 
     fun load() {
         loading = true
@@ -585,6 +601,14 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                                             }
                                         })
                                     }
+                                    ActionButton(text = "服务配置", outlined = true, onClick = {
+                                        scope.launch {
+                                            try {
+                                                serviceConfigText = api.loadSupervisorServiceConfig()
+                                                serviceConfigDialog = true
+                                            } catch (e: Exception) { error = e.message ?: "加载配置失败" }
+                                        }
+                                    })
                                 }
                             }
                         }
@@ -634,6 +658,14 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                                     }
                                 })
                                 ActionButton(text = "编辑", outlined = true, onClick = { editTarget = item })
+                                ActionButton(text = "配置", outlined = true, onClick = {
+                                    scope.launch {
+                                        try {
+                                            processConfigText = api.loadSupervisorProcessConfig(item.name)
+                                            configTarget = item
+                                        } catch (e: Exception) { error = e.message ?: "加载配置失败" }
+                                    }
+                                })
                                 ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, onClick = {
                                     scope.launch {
                                         try { api.operateSupervisorProcess("delete", item.name); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
@@ -671,6 +703,71 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                 }
             },
             confirmButton = { TextButton(onClick = { logTitle = null; logTarget = null }) { Text("关闭") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+    if (serviceConfigDialog) {
+        var text by remember(serviceConfigText) { mutableStateOf(serviceConfigText) }
+        var err by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { serviceConfigDialog = false },
+            title = { Text("Supervisor 服务配置") },
+            text = {
+                Column {
+                    MiuixTextField(
+                        value = text, onValueChange = { text = it },
+                        label = "配置文件", singleLine = false, minLines = 10,
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    )
+                    err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            api.updateSupervisorServiceConfig(text)
+                            serviceConfigDialog = false
+                            load()
+                        } catch (e: Exception) { err = e.message ?: "保存失败" }
+                    }
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { serviceConfigDialog = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+
+    configTarget?.let { target ->
+        var text by remember(target.name, processConfigText) { mutableStateOf(processConfigText) }
+        var err by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { configTarget = null },
+            title = { Text("进程配置 · ${target.name}") },
+            text = {
+                Column {
+                    MiuixTextField(
+                        value = text, onValueChange = { text = it },
+                        label = "配置文件", singleLine = false, minLines = 10,
+                        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    )
+                    err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    scope.launch {
+                        try {
+                            api.updateSupervisorProcessConfig(target.name, text)
+                            configTarget = null
+                            load()
+                        } catch (e: Exception) { err = e.message ?: "保存失败" }
+                    }
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { configTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -737,6 +834,7 @@ private fun SupervisorEditDialog(api: PanelApi, item: SupervisorProcessItem?, on
         containerColor = Color.White,
         shape = RoundedCornerShape(28.dp),
     )
+
 }
 
 @Composable
@@ -752,7 +850,10 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
     var portDialog by remember { mutableStateOf(false) }
     var rootDialog by remember { mutableStateOf(false) }
     var certDialog by remember { mutableStateOf(false) }
+    var editCert by remember { mutableStateOf<SshCertItem?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
     var logStatus by remember { mutableStateOf("All") }
+    val context = LocalContext.current
 
     fun loadConfig() {
         loading = true
@@ -874,10 +975,11 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
+                notice?.let { item { NoticeBanner(it) } }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("共 ${certs.size} 个密钥", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        ActionButton(text = "生成密钥", onClick = { certDialog = true })
+                        ActionButton(text = "新建密钥", onClick = { certDialog = true })
                     }
                 }
                 if (certs.isEmpty()) item { EmptyCard("还没有 SSH 密钥") }
@@ -889,6 +991,9 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                             Column(Modifier.weight(1f)) {
                                 Text(cert.name, style = MaterialTheme.typography.titleSmall)
                                 Text(listOf(cert.encryptionMode.uppercase(), cert.description, cert.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            IconButton(onClick = { editCert = cert }) {
+                                Icon(Icons.Rounded.Edit, "编辑", tint = MiuixColors.InkSoft)
                             }
                             IconButton(onClick = {
                                 scope.launch { try { api.deleteSshCert(cert.id); loadCerts() } catch (e: Exception) { error = e.message ?: "删除失败" } }
@@ -903,6 +1008,7 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
+                notice?.let { item { NoticeBanner(it) } }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         ChipRow(listOf("All" to "全部", "Success" to "成功", "Failed" to "失败"), logStatus) { logStatus = it }
@@ -911,7 +1017,19 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("共 ${logs.size} 条登录日志", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        ActionButton(text = "清理日志", outlined = true, danger = true, onClick = {
+                        ActionButton(text = "导出", icon = Icons.Rounded.FileDownload, outlined = true, onClick = {
+                            notice = null
+                            scope.launch {
+                                try {
+                                    val remote = api.exportSshLogs(logStatus)
+                                    if (remote.isEmpty()) throw Exception("没有可导出的日志")
+                                    val name = remote.substringAfterLast('/')
+                                    val saved = api.downloadFileToDownloads(context, remote, name, "text/csv")
+                                    notice = "日志已导出到 $saved"
+                                } catch (e: Exception) { error = e.message ?: "导出失败" }
+                            }
+                        })
+                        ActionButton(text = "清理", outlined = true, danger = true, onClick = {
                             scope.launch { try { api.cleanSshLogs(); loadLogs() } catch (e: Exception) { error = e.message ?: "清理失败" } }
                         })
                     }
@@ -983,32 +1101,115 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
 
     if (certDialog) {
         var name by remember { mutableStateOf("") }
+        var mode by remember { mutableStateOf("generate") }
         var alg by remember { mutableStateOf("ed25519") }
         var passPhrase by remember { mutableStateOf("") }
+        var privateKey by remember { mutableStateOf("") }
+        var publicKey by remember { mutableStateOf("") }
+        var description by remember { mutableStateOf("") }
         var err by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { certDialog = false },
             title = { Text("新建 SSH 密钥") },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     MiuixTextField(value = name, onValueChange = { name = it }, label = "名称")
                     Spacer(Modifier.height(8.dp))
-                    Text("算法", style = MaterialTheme.typography.bodySmall)
-                    ChipRow(listOf("ed25519" to "ED25519", "ecdsa" to "ECDSA", "rsa" to "RSA", "dsa" to "DSA"), alg) { alg = it }
+                    ChipRow(listOf("generate" to "生成", "input" to "导入"), mode) { mode = it }
+                    if (mode == "generate") {
+                        Spacer(Modifier.height(8.dp))
+                        Text("算法", style = MaterialTheme.typography.bodySmall)
+                        ChipRow(listOf("ed25519" to "ED25519", "ecdsa" to "ECDSA", "rsa" to "RSA", "dsa" to "DSA"), alg) { alg = it }
+                        Spacer(Modifier.height(8.dp))
+                        MiuixTextField(value = passPhrase, onValueChange = { passPhrase = it }, label = "私钥口令（可选）")
+                    } else {
+                        Spacer(Modifier.height(8.dp))
+                        MiuixTextField(value = privateKey, onValueChange = { privateKey = it }, label = "私钥（PEM）", singleLine = false, minLines = 4)
+                        Spacer(Modifier.height(8.dp))
+                        MiuixTextField(value = publicKey, onValueChange = { publicKey = it }, label = "公钥", singleLine = false, minLines = 3)
+                        Spacer(Modifier.height(8.dp))
+                        MiuixTextField(value = passPhrase, onValueChange = { passPhrase = it }, label = "私钥口令（可选）")
+                    }
                     Spacer(Modifier.height(8.dp))
-                    MiuixTextField(value = passPhrase, onValueChange = { passPhrase = it }, label = "私钥口令（可选）")
+                    MiuixTextField(value = description, onValueChange = { description = it }, label = "备注（可选）")
                     err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     if (name.trim().isEmpty()) { err = "名称不能为空"; return@TextButton }
+                    if (mode == "input" && (privateKey.trim().isEmpty() || publicKey.trim().isEmpty())) {
+                        err = "导入密钥需要填写私钥和公钥"; return@TextButton
+                    }
                     scope.launch {
-                        try { api.createSshCert(name.trim(), "generate", alg, passPhrase); certDialog = false; loadCerts() } catch (e: Exception) { err = e.message ?: "保存失败" }
+                        try {
+                            api.createSshCert(
+                                name = name.trim(),
+                                mode = mode,
+                                encryptionMode = if (mode == "generate") alg else "",
+                                passPhrase = passPhrase,
+                                privateKey = if (mode == "input") privateKey.trim() else "",
+                                publicKey = if (mode == "input") publicKey.trim() else "",
+                                description = description.trim(),
+                            )
+                            certDialog = false
+                            loadCerts()
+                        } catch (e: Exception) { err = e.message ?: "保存失败" }
                     }
                 }) { Text("保存") }
             },
             dismissButton = { TextButton(onClick = { certDialog = false }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
+    }
+
+    editCert?.let { cert ->
+        fun decode64(value: String): String {
+            if (value.isEmpty()) return ""
+            return try { String(Base64.decode(value, Base64.DEFAULT), Charsets.UTF_8) } catch (_: Exception) { value }
+        }
+        var name by remember(cert.id) { mutableStateOf(cert.name) }
+        var privateKey by remember(cert.id) { mutableStateOf(decode64(cert.privateKey)) }
+        var publicKey by remember(cert.id) { mutableStateOf(decode64(cert.publicKey)) }
+        var passPhrase by remember(cert.id) {
+            mutableStateOf(decode64(cert.passPhrase).let { if (it == "<UN-SET>") "" else it })
+        }
+        var description by remember(cert.id) { mutableStateOf(cert.description) }
+        var err by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { editCert = null },
+            title = { Text("编辑密钥 · ${cert.name}") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    MiuixTextField(value = name, onValueChange = { name = it }, label = "名称")
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = privateKey, onValueChange = { privateKey = it }, label = "私钥", singleLine = false, minLines = 4)
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = publicKey, onValueChange = { publicKey = it }, label = "公钥", singleLine = false, minLines = 3)
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = passPhrase, onValueChange = { passPhrase = it }, label = "私钥口令（可选）")
+                    Spacer(Modifier.height(8.dp))
+                    MiuixTextField(value = description, onValueChange = { description = it }, label = "备注（可选）")
+                    err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (name.trim().isEmpty() || privateKey.trim().isEmpty() || publicKey.trim().isEmpty()) {
+                        err = "名称、私钥和公钥不能为空"; return@TextButton
+                    }
+                    scope.launch {
+                        try {
+                            api.updateSshCert(cert.id, name.trim(), passPhrase, privateKey.trim(), publicKey.trim(), description.trim())
+                            editCert = null
+                            notice = "密钥已更新"
+                            loadCerts()
+                        } catch (e: Exception) { err = e.message ?: "保存失败" }
+                    }
+                }) { Text("保存") }
+            },
+            dismissButton = { TextButton(onClick = { editCert = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )

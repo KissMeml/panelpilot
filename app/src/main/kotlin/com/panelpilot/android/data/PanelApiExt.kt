@@ -606,15 +606,52 @@ suspend fun PanelApi.updateSshSetting(key: String, value: String) {
 suspend fun PanelApi.loadSshCerts(): List<SshCertItem> {
     val data = post("/api/v2/hosts/ssh/cert/search", buildJsonObject { put("page", 1); put("pageSize", 100) })
     return data.jsonObject.items().map {
-        SshCertItem(it.i("id"), it.s("name"), it.s("encryptionMode"), it.s("description"), it.s("createdAt"))
+        SshCertItem(
+            it.i("id"), it.s("name"), it.s("encryptionMode"), it.s("description"), it.s("createdAt"),
+            it.s("passPhrase"), it.s("privateKey"), it.s("publicKey"),
+        )
     }
 }
 
-suspend fun PanelApi.createSshCert(name: String, mode: String, encryptionMode: String, passPhrase: String) {
+suspend fun PanelApi.createSshCert(
+    name: String,
+    mode: String,
+    encryptionMode: String,
+    passPhrase: String,
+    privateKey: String = "",
+    publicKey: String = "",
+    description: String = "",
+) {
     post("/api/v2/hosts/ssh/cert", buildJsonObject {
         put("name", name); put("mode", mode); put("encryptionMode", encryptionMode)
-        put("passPhrase", b64(passPhrase)); put("privateKey", ""); put("publicKey", ""); put("description", "")
+        put("passPhrase", if (passPhrase.isEmpty()) "" else b64(passPhrase))
+        put("privateKey", if (privateKey.isEmpty()) "" else b64(privateKey))
+        put("publicKey", if (publicKey.isEmpty()) "" else b64(publicKey))
+        put("description", description)
     })
+}
+
+suspend fun PanelApi.updateSshCert(
+    id: Int,
+    name: String,
+    passPhrase: String,
+    privateKey: String,
+    publicKey: String,
+    description: String,
+) {
+    post("/api/v2/hosts/ssh/cert/update", buildJsonObject {
+        put("id", id); put("name", name); put("mode", "input"); put("encryptionMode", "")
+        put("passPhrase", if (passPhrase.isEmpty()) "" else b64(passPhrase))
+        put("privateKey", if (privateKey.isEmpty()) "" else b64(privateKey))
+        put("publicKey", if (publicKey.isEmpty()) "" else b64(publicKey))
+        put("description", description)
+    })
+}
+
+suspend fun PanelApi.exportSshLogs(status: String = "All", info: String = ""): String {
+    return post("/api/v2/hosts/ssh/log/export", buildJsonObject {
+        put("page", 1); put("pageSize", 1000); put("info", info); put("Status", status)
+    }).jsonPrimitive.contentOrNull ?: ""
 }
 
 suspend fun PanelApi.deleteSshCert(id: Int) {
@@ -726,5 +763,30 @@ suspend fun PanelApi.installApp(appDetailId: Int, name: String, params: Map<Stri
         put("appDetailId", appDetailId); put("name", name)
         put("params", buildJsonObject { params.forEach { (k, v) -> put(k, v) } })
         put("taskID", System.currentTimeMillis().toString())
+    })
+}
+
+
+suspend fun PanelApi.loadSupervisorServiceConfig(): String {
+    val data = post("/api/v2/hosts/tool/config/get", buildJsonObject { put("type", "supervisord") })
+    return if (data is JsonObject) data.s("content") else data.jsonPrimitive.contentOrNull ?: ""
+}
+
+suspend fun PanelApi.updateSupervisorServiceConfig(content: String) {
+    post("/api/v2/hosts/tool/config/set", buildJsonObject {
+        put("type", "supervisord"); put("content", content)
+    })
+}
+
+suspend fun PanelApi.loadSupervisorProcessConfig(name: String): String {
+    val data = post("/api/v2/hosts/tool/supervisor/process/file/get", buildJsonObject {
+        put("name", name); put("file", "config")
+    })
+    return if (data is JsonObject) data.s("content") else data.jsonPrimitive.contentOrNull ?: ""
+}
+
+suspend fun PanelApi.updateSupervisorProcessConfig(name: String, content: String) {
+    post("/api/v2/hosts/tool/supervisor/process/file", buildJsonObject {
+        put("name", name); put("operate", "update"); put("file", "config"); put("content", content)
     })
 }

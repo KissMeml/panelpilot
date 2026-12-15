@@ -1,5 +1,11 @@
 package com.panelpilot.android.ui.screens
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +31,8 @@ import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
@@ -50,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -62,6 +71,7 @@ import com.panelpilot.android.data.RecycleBinItem
 import com.panelpilot.android.data.clearRecycleBin
 import com.panelpilot.android.data.createFile
 import com.panelpilot.android.data.deleteFile
+import com.panelpilot.android.data.downloadFileToDownloads
 import com.panelpilot.android.data.loadFileContent
 import com.panelpilot.android.data.loadFiles
 import com.panelpilot.android.data.loadRecycleBin
@@ -102,7 +112,8 @@ fun FilesScreen(api: PanelApi) {
     var renameTarget by remember { mutableStateOf<FileEntry?>(null) }
     var deleteTarget by remember { mutableStateOf<FileEntry?>(null) }
     var actionLoading by remember { mutableStateOf(false) }
-
+    var notice by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
     fun load(target: String = path, search: String = keyword) {
         loading = true
         error = null
@@ -119,6 +130,32 @@ fun FilesScreen(api: PanelApi) {
     }
 
     LaunchedEffect(Unit) { load() }
+
+    val uploadLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            actionLoading = true
+            notice = null
+            scope.launch {
+                try {
+                    val files = uris.map { uri ->
+                        val name = queryDisplayName(context, uri)
+                        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                        name to bytes
+                    }
+                    api.uploadFiles(path, files)
+                    notice = "已上传 ${files.size} 个文件到 $path"
+                    actionLoading = false
+                    load()
+                } catch (e: Exception) {
+                    error = e.message ?: "上传失败"
+                    actionLoading = false
+                }
+            }
+        }
+    }
+
 
     fun parentPath(): String {
         if (path == "/" || path.isEmpty()) return "/"
@@ -165,6 +202,9 @@ fun FilesScreen(api: PanelApi) {
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                IconButton(onClick = { uploadLauncher.launch("*/*") }) {
+                    Icon(Icons.Rounded.UploadFile, contentDescription = "上传文件", tint = MiuixColors.Blue)
+                }
                 IconButton(onClick = { showRecycle = true }) {
                     Icon(Icons.Rounded.RestoreFromTrash, contentDescription = "回收站", tint = MiuixColors.Blue)
                 }
@@ -203,6 +243,7 @@ fun FilesScreen(api: PanelApi) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
+                notice?.let { item { NoticeBanner(it) } }
                 if (items.isEmpty()) {
                     item { EmptyCard("目录为空") }
                 } else {
@@ -233,6 +274,24 @@ fun FilesScreen(api: PanelApi) {
                                             text = listOf(fmtBytes(entry.size), entry.mode).filter { it.isNotEmpty() }.joinToString(" · "),
                                             style = MaterialTheme.typography.bodySmall,
                                         )
+                                    }
+                                }
+                                if (!entry.isDir) {
+                                    IconButton(onClick = {
+                                        actionLoading = true
+                                        scope.launch {
+                                            try {
+                                                val saved = api.downloadFileToDownloads(
+                                                    context, entry.path, entry.name, mimeFor(entry.name)
+                                                )
+                                                notice = "已保存到 $saved"
+                                            } catch (e: Exception) {
+                                                error = e.message ?: "下载失败"
+                                            }
+                                            actionLoading = false
+                                        }
+                                    }) {
+                                        Icon(Icons.Rounded.Download, contentDescription = "下载", tint = MiuixColors.Blue, modifier = Modifier.size(18.dp))
                                     }
                                 }
                                 IconButton(onClick = { renameTarget = entry }) {
@@ -545,4 +604,39 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
             shape = RoundedCornerShape(28.dp),
         )
     }
+}
+
+
+private fun queryDisplayName(context: Context, uri: Uri): String {
+    var name = "upload.bin"
+    try {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0) cursor.getString(index)?.let { if (it.isNotEmpty()) name = it }
+            }
+        }
+    } catch (_: Exception) {
+    }
+    if (name == "upload.bin") {
+        name = uri.lastPathSegment?.substringAfterLast('/') ?: name
+    }
+    return name
+}
+
+private fun mimeFor(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+    "txt", "log", "md", "conf" -> "text/plain"
+    "json" -> "application/json"
+    "xml" -> "application/xml"
+    "pdf" -> "application/pdf"
+    "png" -> "image/png"
+    "jpg", "jpeg" -> "image/jpeg"
+    "gif" -> "image/gif"
+    "webp" -> "image/webp"
+    "zip" -> "application/zip"
+    "gz" -> "application/gzip"
+    "tar" -> "application/x-tar"
+    "mp4" -> "video/mp4"
+    "mp3" -> "audio/mpeg"
+    else -> "application/octet-stream"
 }

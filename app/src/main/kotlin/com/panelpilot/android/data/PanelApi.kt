@@ -22,6 +22,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -177,6 +178,50 @@ class PanelApi(val config: PanelConfig) {
         val params = query.entries.joinToString("&") { "${it.key}=${it.value}" }
         return "$base?$params"
     }
+
+    suspend fun uploadFiles(targetDir: String, files: List<Pair<String, ByteArray>>): JsonElement =
+        withContext(Dispatchers.IO) {
+            try {
+                val builder = MultipartBody.Builder().setType(MultipartBody.FORM)
+                builder.addFormDataPart("path", targetDir)
+                builder.addFormDataPart("overwrite", "true")
+                files.forEach { (name, bytes) ->
+                    builder.addFormDataPart(
+                        "file", name,
+                        bytes.toRequestBody("application/octet-stream".toMediaType()),
+                    )
+                }
+                val request = Request.Builder()
+                    .url(buildUrl("/api/v2/files/upload"))
+                    .apply { authHeaders().forEach { (k, v) -> header(k, v) } }
+                    .post(builder.build())
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    parseResponse(response.body?.string().orEmpty(), response.code)
+                }
+            } catch (e: Exception) {
+                throw describeError(e)
+            }
+        }
+
+    suspend fun downloadRaw(path: String, query: Map<String, String>? = null): ByteArray =
+        withContext(Dispatchers.IO) {
+            try {
+                val request = Request.Builder()
+                    .url(buildUrl(path, query))
+                    .apply { authHeaders().forEach { (k, v) -> header(k, v) } }
+                    .get()
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw PanelApiException("下载失败（HTTP ${response.code}）", response.code)
+                    }
+                    response.body?.bytes() ?: ByteArray(0)
+                }
+            } catch (e: Exception) {
+                throw describeError(e)
+            }
+        }
 
     companion object {
         private val sharedClient: OkHttpClient by lazy {

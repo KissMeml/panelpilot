@@ -385,6 +385,9 @@ data class SshCertItem(
     val encryptionMode: String,
     val description: String,
     val createdAt: String,
+    val passPhrase: String = "",
+    val privateKey: String = "",
+    val publicKey: String = "",
 )
 
 data class SshLogItem(

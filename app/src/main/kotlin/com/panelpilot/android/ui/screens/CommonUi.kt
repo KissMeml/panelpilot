@@ -263,3 +263,16 @@ fun IconActionRow(
         }
     }
 }
+
+@Composable
+fun NoticeBanner(message: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color(0xFFE4F8F4))
+            .padding(12.dp)
+    ) {
+        Text(text = message, color = Color(0xFF157A6E), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
