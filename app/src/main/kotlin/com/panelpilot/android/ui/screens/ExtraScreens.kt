@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -143,7 +145,25 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
             }
         }
         Column(Modifier.padding(horizontal = 16.dp)) {
-            MiuixTextField(value = keyword, onValueChange = { keyword = it }, placeholder = "搜索镜像名称 / 标签")
+            MiuixTextField(
+                value = keyword,
+                onValueChange = { keyword = it },
+                placeholder = "搜索镜像名称 / 标签",
+                leadingIcon = Icons.Rounded.Search,
+                trailingIcon = if (keyword.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { keyword = "" }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Clear,
+                                contentDescription = "清空搜索",
+                                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
         }
         Spacer(Modifier.height(8.dp))
         val filtered = items.filter { keyword.isBlank() || it.displayName.contains(keyword, true) }
@@ -652,7 +672,25 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
                 ) {
                     error?.let { item { ErrorBanner(it) } }
                     item {
-                        MiuixTextField(value = keyword, onValueChange = { keyword = it }, placeholder = "搜索可安装扩展")
+                        MiuixTextField(
+                            value = keyword,
+                            onValueChange = { keyword = it },
+                            placeholder = "搜索可安装扩展",
+                            leadingIcon = Icons.Rounded.Search,
+                            trailingIcon = if (keyword.isNotEmpty()) {
+                                {
+                                    IconButton(onClick = { keyword = "" }) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Clear,
+                                            contentDescription = "清空搜索",
+                                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                        )
+                                    }
+                                }
+                            } else {
+                                null
+                            },
+                        )
                     }
                     item {
                         MiuixSectionTitle("已加载扩展（${current?.extensions?.size ?: 0}）")

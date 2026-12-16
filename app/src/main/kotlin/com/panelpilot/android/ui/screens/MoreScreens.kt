@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -221,36 +222,39 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                 if (it != tab) {
                     tab = it
                     error = null
+                    keyword = ""
                 }
             }
-            if (tab == "store") {
-                Spacer(Modifier.height(8.dp))
-                MiuixTextField(
-                    value = keyword,
-                    onValueChange = { keyword = it },
-                    placeholder = "搜索应用名称",
-                    trailingIcon = if (keyword.isNotEmpty()) {
-                        {
-                            IconButton(onClick = { keyword = "" }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Clear,
-                                    contentDescription = "清空搜索",
-                                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                                )
-                            }
+            Spacer(Modifier.height(8.dp))
+            MiuixTextField(
+                value = keyword,
+                onValueChange = { keyword = it },
+                placeholder = if (tab == "store") "搜索应用名称" else "搜索已安装应用",
+                leadingIcon = Icons.Rounded.Search,
+                trailingIcon = if (keyword.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { keyword = "" }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Clear,
+                                contentDescription = "清空搜索",
+                                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            )
                         }
-                    } else {
-                        null
-                    },
-                )
-            }
+                    }
+                } else {
+                    null
+                },
+            )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val installedFiltered = installed.filter {
+                    keyword.isBlank() || it.appName.contains(keyword, true) || it.name.contains(keyword, true) || it.version.contains(keyword, true)
+                }
                 val summary = if (tab == "store") {
                     val count = apps.count { keyword.isBlank() || it.name.contains(keyword, true) || it.description.contains(keyword, true) }
                     "共 $count 个应用"
                 } else {
-                    "共 ${installed.size} 个 · 运行 ${installed.count { it.isRunning }} · 可更新 ${installed.count { it.canUpdate }}"
+                    "共 ${installedFiltered.size} 个 · 运行 ${installedFiltered.count { it.isRunning }} · 可更新 ${installedFiltered.count { it.canUpdate }}"
                 }
                 Text(
                     text = summary,
@@ -325,8 +329,11 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
             ) {
                 error?.let { item { ErrorBanner(it) } }
                 notice?.let { item { NoticeBanner(it) } }
-                if (installed.isEmpty()) item { EmptyCard("还没有已安装的应用") }
-                items(installed, key = { it.id }) { item ->
+                val installedFiltered = installed.filter {
+                    keyword.isBlank() || it.appName.contains(keyword, true) || it.name.contains(keyword, true) || it.version.contains(keyword, true)
+                }
+                if (installedFiltered.isEmpty()) item { EmptyCard(if (installed.isEmpty()) "还没有已安装的应用" else "没有找到匹配的应用") }
+                items(installedFiltered, key = { it.id }) { item ->
                     val color = when {
                         item.isRunning -> MiuixTheme.colorScheme.primary
                         item.status.equals("failed", true) || item.status.equals("error", true) -> MiuixTheme.colorScheme.error

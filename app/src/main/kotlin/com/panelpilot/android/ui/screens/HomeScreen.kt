@@ -26,6 +26,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Backup
@@ -99,6 +101,7 @@ import com.panelpilot.android.ui.components.MiuixLoadingView
 import com.panelpilot.android.ui.components.MiuixNavItem
 import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixSectionTitle
+import com.panelpilot.android.ui.components.MiuixTextField
 import com.panelpilot.android.ui.components.MiuixSpinner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -717,6 +720,7 @@ private fun DiskRow(disk: DiskData) {
 private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) {
     val state by viewModel.containers.collectAsState()
     var filter by rememberSaveable { mutableStateOf("all") }
+    var containerKeyword by rememberSaveable { mutableStateOf("") }
     var logTarget by remember { mutableStateOf<ContainerItem?>(null) }
     val api = viewModel.apiOrNull
     val currentLog = logTarget
@@ -733,11 +737,16 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
         )
         else -> {
             val filtered = state.items.filter { item ->
-                when (filter) {
+                val matchFilter = when (filter) {
                     "running" -> item.isRunning
                     "exited" -> item.state == "exited"
                     else -> true
                 }
+                val matchKeyword = containerKeyword.isBlank() ||
+                    item.name.contains(containerKeyword, true) ||
+                    item.imageName.contains(containerKeyword, true) ||
+                    item.ports.any { it.contains(containerKeyword, true) }
+                matchFilter && matchKeyword
             }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -758,6 +767,27 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                         Spacer(Modifier.width(8.dp))
                         ActionButton(text = "镜像管理", outlined = true, onClick = onOpenImages)
                     }
+                }
+                item {
+                    MiuixTextField(
+                        value = containerKeyword,
+                        onValueChange = { containerKeyword = it },
+                        placeholder = "搜索容器名称 / 镜像",
+                        leadingIcon = Icons.Rounded.Search,
+                        trailingIcon = if (containerKeyword.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { containerKeyword = "" }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Clear,
+                                        contentDescription = "清空搜索",
+                                        tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                    )
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                    )
                 }
                 item {
                     ChipRow(
@@ -783,7 +813,10 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                     item {
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(24.dp)) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                Text(if (state.items.isEmpty()) "还没有容器" else "没有找到容器", style = MiuixTheme.textStyles.body2)
+                                Text(
+                                    if (state.items.isEmpty()) "还没有容器" else if (containerKeyword.isNotBlank()) "没有找到匹配的容器" else "没有找到容器",
+                                    style = MiuixTheme.textStyles.body2,
+                                )
                             }
                         }
                     }
