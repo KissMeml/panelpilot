@@ -500,6 +500,8 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
     var items by remember { mutableStateOf<List<HostItem>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var testingId by remember { mutableStateOf<Int?>(null) }
     var editTarget by remember { mutableStateOf<HostItem?>(null) }
     var showAdd by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<HostItem?>(null) }
@@ -525,31 +527,80 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "共 ${items.size} 台主机",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (testingId != null) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp)
+                    }
+                }
                 error?.let { item { ErrorBanner(it) } }
+                notice?.let { item { NoticeBanner(it) } }
                 if (items.isEmpty()) item { EmptyCard("还没有保存的主机") }
                 items(items, key = { it.id }) { host ->
-                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Column {
                             Row(verticalAlignment = Alignment.Top) {
                                 MiuixIconBadge(icon = Icons.Rounded.Dns, size = 40.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(host.name, style = MiuixTheme.textStyles.headline1)
-                                    Text("${host.user}@${host.addr}:${host.port}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                                    Text(when (host.authMode) { "key" -> "密钥认证"; "passwordless" -> "免密登录"; else -> "密码认证" }, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                                    if (host.description.isNotEmpty()) Text(host.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = host.name,
+                                            style = MiuixTheme.textStyles.headline1,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.weight(1f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        MiuixPill(
+                                            text = when (host.authMode) { "key" -> "密钥认证"; "passwordless" -> "免密登录"; else -> "密码认证" },
+                                            color = if (host.authMode == "password") MiuixTheme.colorScheme.onSurfaceContainerVariant else MiuixTheme.colorScheme.primary,
+                                        )
+                                    }
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = "${host.user}@${host.addr}:${host.port}",
+                                        style = MiuixTheme.textStyles.footnote1.copy(fontFamily = FontFamily.Monospace, color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (host.description.isNotEmpty()) {
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(host.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
                             }
-                            Spacer(Modifier.height(8.dp))
-                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ActionButton(text = "终端", icon = Icons.Rounded.Terminal, onClick = { openTerminal(host) })
-                                ActionButton(text = "测试", outlined = true, onClick = {
-                                    scope.launch {
-                                        try { api.testHostById(host.id); error = "${host.name}：连接成功" } catch (e: Exception) { error = "${host.name}：${e.message ?: "连接失败"}" }
-                                    }
-                                })
-                                ActionButton(text = "编辑", outlined = true, onClick = { editTarget = host })
-                                ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, onClick = { deleteTarget = host })
+                            Spacer(Modifier.height(10.dp))
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ActionButton(text = "终端", icon = Icons.Rounded.Terminal, enabled = testingId == null, onClick = { openTerminal(host) })
+                                ActionButton(
+                                    text = "测试",
+                                    outlined = true,
+                                    enabled = testingId == null,
+                                    loading = testingId == host.id,
+                                    onClick = {
+                                        testingId = host.id
+                                        notice = null
+                                        error = null
+                                        scope.launch {
+                                            try {
+                                                api.testHostById(host.id)
+                                                notice = "${host.name}：连接成功"
+                                            } catch (e: Exception) {
+                                                error = "${host.name}：${e.message ?: "连接失败"}"
+                                            }
+                                            testingId = null
+                                        }
+                                    },
+                                )
+                                ActionButton(text = "编辑", outlined = true, enabled = testingId == null, onClick = { editTarget = host })
+                                ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, enabled = testingId == null, onClick = { deleteTarget = host })
                             }
                         }
                     }
@@ -571,7 +622,7 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
                 MiuixTextButton(onClick = {
                     deleteTarget = null
                     scope.launch {
-                        try { api.deleteHost(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                        try { api.deleteHost(target.id); notice = "已删除主机 ${target.name}"; load() } catch (e: Exception) { error = e.message ?: "删除失败" }
                     }
                 }) { Text("删除", color = MiuixTheme.colorScheme.error) }
             },
@@ -613,7 +664,18 @@ private fun HostEditDialog(api: PanelApi, host: HostItem?, onDismiss: () -> Unit
                 MiuixTextField(value = user, onValueChange = { user = it }, label = "用户名")
                 Spacer(Modifier.height(8.dp))
                 Text("认证方式", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                Spacer(Modifier.height(4.dp))
                 ChipRow(listOf("password" to "密码", "key" to "私钥", "passwordless" to "免密"), authMode) { authMode = it }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = when (authMode) {
+                        "key" -> "使用 PEM 私钥登录，如私钥加密请填写口令"
+                        "passwordless" -> "目标主机已配置免密登录，无需填写密码"
+                        else -> "使用用户名和密码登录"
+                    },
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                )
                 if (authMode == "password") {
                     Spacer(Modifier.height(8.dp))
                     MiuixTextField(value = password, onValueChange = { password = it }, label = "密码", visualTransformation = PasswordVisualTransformation())
