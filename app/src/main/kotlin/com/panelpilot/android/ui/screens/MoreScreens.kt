@@ -3,11 +3,13 @@ package com.panelpilot.android.ui.screens
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
 import android.Manifest
+import android.graphics.BitmapFactory
 import android.util.Base64
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.horizontalScroll
@@ -56,6 +58,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -63,12 +66,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.panelpilot.android.data.AppDetailData
 import com.panelpilot.android.data.AppInstalledItem
@@ -239,7 +245,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                     items(filtered, key = { it.id }) { app ->
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp), onClick = { detailApp = app }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                MiuixIconBadge(icon = Icons.Rounded.Apps, size = 42.dp, gradient = app.installed)
+                                PanelAppIcon(api = api, app = app, size = 42.dp)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -413,7 +419,13 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
 
     MiuixDialog(
         onDismissRequest = onDismiss,
-        title = { Text(app.name) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PanelAppIcon(api = api, app = app, size = 30.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(app.name)
+            }
+        },
         text = {
             Column {
                 Text(app.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
@@ -489,6 +501,49 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
+    }
+}
+
+private object AppIconCache {
+    private val icons = mutableMapOf<String, ImageBitmap>()
+
+    fun get(baseUrl: String, key: String): ImageBitmap? = synchronized(icons) { icons["$baseUrl|$key"] }
+
+    fun put(baseUrl: String, key: String, bitmap: ImageBitmap) {
+        synchronized(icons) { icons["$baseUrl|$key"] = bitmap }
+    }
+}
+
+@Composable
+private fun PanelAppIcon(api: PanelApi, app: AppStoreItem, size: Dp = 42.dp) {
+    val bitmap by produceState<ImageBitmap?>(
+        initialValue = AppIconCache.get(api.config.baseUrl, app.key),
+        api.config.baseUrl,
+        app.key,
+    ) {
+        if (value != null) return@produceState
+        val loaded = api.loadAppIcon(app.key)?.let { bytes ->
+            runCatching {
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            }.getOrNull()
+        }
+        if (loaded != null) AppIconCache.put(api.config.baseUrl, app.key, loaded)
+        value = loaded
+    }
+    val shape = RoundedCornerShape(size * 0.28f)
+    val bmp = bitmap
+    if (bmp != null) {
+        Image(
+            bitmap = bmp,
+            contentDescription = app.name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(size)
+                .clip(shape)
+                .background(MiuixTheme.colorScheme.secondaryContainer),
+        )
+    } else {
+        MiuixIconBadge(icon = Icons.Rounded.Apps, size = size, gradient = app.installed)
     }
 }
 

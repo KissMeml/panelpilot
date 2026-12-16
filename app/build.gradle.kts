@@ -35,8 +35,8 @@ android {
         applicationId = "com.panelpilot.android"
         minSdk = 24
         targetSdk = 36
-        versionCode = 22
-        versionName = "1.2.10"
+        versionCode = 23
+        versionName = "1.2.11"
     }
 
     signingConfigs {

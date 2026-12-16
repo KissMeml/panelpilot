@@ -186,6 +186,34 @@ class PanelApi(val config: PanelConfig) {
 
     fun authHeaderMap(): Map<String, String> = authHeaders()
 
+    suspend fun loadAppIcon(appKey: String): ByteArray? = withContext(Dispatchers.IO) {
+        if (appKey.isBlank()) return@withContext null
+        try {
+            val encoded = URLEncoder.encode(appKey, "UTF-8")
+            val request = Request.Builder()
+                .url(buildUrl("/api/v2/apps/icon/$encoded"))
+                .apply { authHeaders().forEach { (k, v) -> header(k, v) } }
+                .get()
+                .build()
+            iconClient.newCall(request).execute().use { response ->
+                when {
+                    response.isRedirect -> {
+                        val location = response.header("Location").orEmpty()
+                        if (location.isBlank()) return@use null
+                        val iconRequest = Request.Builder().url(location).get().build()
+                        sharedClient.newCall(iconRequest).execute().use { iconResponse ->
+                            if (iconResponse.isSuccessful) iconResponse.body?.bytes() else null
+                        }
+                    }
+                    response.isSuccessful -> response.body?.bytes()
+                    else -> null
+                }
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun logStreamRequest(path: String, query: Map<String, String>): Request =
         Request.Builder()
             .url(buildUrl(path, query))
@@ -261,6 +289,13 @@ class PanelApi(val config: PanelConfig) {
         }
 
     companion object {
+        private val iconClient: OkHttpClient by lazy {
+            sharedClient.newBuilder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .build()
+        }
+
         private val sharedClient: OkHttpClient by lazy {
             OkHttpClient.Builder()
                 .connectTimeout(15, TimeUnit.SECONDS)
