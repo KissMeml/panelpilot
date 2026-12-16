@@ -78,6 +78,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     private var api: PanelApi? = null
     private var apiGeneration = 0
     private var setupGeneration = 0
+    private var dashboardRequest = 0
+    private var containersRequest = 0
 
     val apiOrNull: PanelApi? get() = api
 
@@ -161,17 +163,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun loadDashboard(silent: Boolean = false) {
         val client = api ?: return
         val generation = apiGeneration
+        val request = ++dashboardRequest
         if (!silent) {
             _dashboard.value = _dashboard.value.copy(loading = true, error = null)
         }
         viewModelScope.launch {
             try {
                 val data = client.loadDashboard()
-                // Ignore late responses from a panel we already switched away from.
-                if (generation != apiGeneration) return@launch
+                // Drop responses for an older panel or an older refresh already superseded.
+                if (generation != apiGeneration || request != dashboardRequest) return@launch
                 _dashboard.value = DashboardUiState(data = data, loading = false, error = null)
             } catch (e: Exception) {
-                if (generation != apiGeneration) return@launch
+                if (generation != apiGeneration || request != dashboardRequest) return@launch
                 val message = (e as? PanelApiException)?.message ?: e.message ?: "加载失败"
                 if (silent && _dashboard.value.data != null) {
                     _dashboard.value = _dashboard.value.copy(error = message)
@@ -189,18 +192,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun loadContainers(state: String = "all") {
         val client = api ?: return
         val generation = apiGeneration
+        val request = ++containersRequest
         _containers.value = _containers.value.copy(loading = true, error = null)
         viewModelScope.launch {
             try {
                 val items = client.loadContainers(state = state)
-                if (generation != apiGeneration) return@launch
+                if (generation != apiGeneration || request != containersRequest) return@launch
                 _containers.value = _containers.value.copy(
                     items = items,
                     loading = false,
                     error = null,
                 )
             } catch (e: Exception) {
-                if (generation != apiGeneration) return@launch
+                if (generation != apiGeneration || request != containersRequest) return@launch
                 val message = (e as? PanelApiException)?.message ?: e.message ?: "加载失败"
                 _containers.value = _containers.value.copy(
                     loading = false,
@@ -212,6 +216,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun operateContainer(name: String, operation: String) {
         val client = api ?: return
+        if (_containers.value.operating) return
         val generation = apiGeneration
         _containers.value = _containers.value.copy(operating = true)
         viewModelScope.launch {

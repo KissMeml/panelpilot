@@ -61,7 +61,7 @@ fun ContainerLogScreen(
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val scrollState = rememberScrollState()
 
-    DisposableEffect(containerName, reloadKey) {
+    DisposableEffect(api, containerName, reloadKey) {
         var cancelled = false
         val client = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)

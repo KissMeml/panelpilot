@@ -347,6 +347,7 @@ private fun WebsiteDetail(
         if (!silent) {
             loadingLog = true
             logError = null
+            logRefreshFailed = false
         }
         refreshing = true
         try {

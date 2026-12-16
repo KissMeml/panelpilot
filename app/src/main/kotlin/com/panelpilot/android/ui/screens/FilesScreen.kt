@@ -229,7 +229,12 @@ fun FilesScreen(api: PanelApi) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {
-                    if (path != "/") { path = parentPath(); keyword = ""; load(path, "") }
+                    if (path != "/") {
+                        path = parentPath()
+                        keyword = ""
+                        notice = null
+                        load(path, "")
+                    }
                 }, enabled = path != "/") {
                     Icon(Icons.Rounded.ArrowUpward, contentDescription = "上一级", tint = MiuixTheme.colorScheme.onSurface)
                 }
@@ -341,7 +346,10 @@ fun FilesScreen(api: PanelApi) {
                             padding = PaddingValues(10.dp),
                             onClick = {
                                 if (entry.isDir) {
-                                    path = entry.path; keyword = ""; load(entry.path, "")
+                                    path = entry.path
+                                    keyword = ""
+                                    notice = null
+                                    load(entry.path, "")
                                 } else {
                                     editing = entry
                                 }
@@ -661,16 +669,22 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
+    val gate = remember { LoadGate() }
 
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
             try {
-                status = api.loadRecycleStatus()
-                items = api.loadRecycleBin()
+                val nextStatus = api.loadRecycleStatus()
+                val nextItems = api.loadRecycleBin()
+                if (!gate.isCurrent(token)) return@launch
+                status = nextStatus
+                items = nextItems
                 loading = false
             } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
                 error = e.message ?: "加载失败"
                 loading = false
             }
