@@ -29,7 +29,7 @@ PanelPilot 是一个面向 **1Panel v2** 的非官方原生 Android 管理客户
 - **系统监控**：CPU/内存、负载、网络、磁盘 I/O 曲线，1 小时 / 6 小时 / 24 小时 / 7 天切换，30 秒自动刷新
 - **运行环境**：PHP/Node/Java/Go/Python/.NET 列表与类型/状态筛选、启停/重启、同步、删除；Node 模块安装/更新/卸载；PHP 扩展安装/卸载
 - **Supervisor**：服务状态与启停/重启、进程列表、新建/编辑/删除、进程启停/重启、标准/错误输出日志、服务与进程配置文件编辑
-- **计划任务**：列表搜索与启用/禁用筛选、新建/编辑任务、启停、立即执行、删除、执行记录与记录日志
+- **计划任务**：列表按启用/禁用筛选、新建/编辑任务、启停、立即执行、删除、执行记录与记录日志
 - **备份管理**：备份账号与本地备份目录、备份记录按类型/结果筛选与搜索、获取下载地址、删除记录
 - **防火墙**：状态启停、规则按允许/拒绝筛选、添加端口/端口段/多端口规则（IPv4/IPv6/自动）、删除自建规则
 - **SSH 配置**：服务启停/重启、端口、Root 登录方式、密码/密钥登录、UseDNS；SSH 密钥生成/导入/编辑/删除；登录日志筛选/导出/清理
@@ -70,9 +70,18 @@ Release APK 输出在 `app/build/outputs/apk/release/`。仓库通过 GitHub Act
 Release 版本使用固定签名，避免跨版本覆盖安装时出现签名冲突。仓库不包含密钥文件，通过环境变量或本地属性提供：
 
 - GitHub Actions：配置仓库 Secrets `KEYSTORE_BASE64`（keystore 的 Base64）、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`
-- 本地构建：在项目根目录创建 `.signing/keystore.properties`（已在 `.gitignore` 中忽略），写入 `KEYSTORE_FILE`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`
+- 本地构建：在项目根目录创建 `.signing/keystore.properties`（已在 `.gitignore` 中忽略），格式示例：
 
-Secrets 未配置时（例如 Fork 仓库的 PR 构建）会回退为 debug 签名。
+```properties
+KEYSTORE_FILE=.signing/panelpilot-release.jks
+KEYSTORE_PASSWORD=你的仓库密码
+KEY_ALIAS=panelpilot
+KEY_PASSWORD=你的密钥密码
+```
+
+`KEYSTORE_FILE` 为相对项目根目录的路径（也可以写绝对路径）。
+
+Secrets 未配置或不完整时（例如 Fork 仓库的 PR 构建）会回退为 debug 签名。
 
 ## 项目结构
 
