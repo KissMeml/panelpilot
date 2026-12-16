@@ -94,6 +94,8 @@ import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixTextField
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -125,6 +127,7 @@ fun FilesScreen(api: PanelApi) {
     var notice by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val loadToken = remember { intArrayOf(0) }
+    var searchJob by remember { mutableStateOf<Job?>(null) }
     fun load(target: String = path, search: String = keyword) {
         val token = ++loadToken[0]
         loading = true
@@ -230,6 +233,7 @@ fun FilesScreen(api: PanelApi) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {
                     if (path != "/") {
+                        searchJob?.cancel()
                         path = parentPath()
                         keyword = ""
                         notice = null
@@ -273,12 +277,23 @@ fun FilesScreen(api: PanelApi) {
             Spacer(Modifier.height(8.dp))
             MiuixTextField(
                 value = keyword,
-                onValueChange = { keyword = it; load(path, it) },
+                onValueChange = { newKeyword ->
+                    keyword = newKeyword
+                    searchJob?.cancel()
+                    searchJob = scope.launch {
+                        delay(300)
+                        load(path, keyword)
+                    }
+                },
                 placeholder = "在当前目录搜索",
                 leadingIcon = Icons.Rounded.Search,
                 trailingIcon = if (keyword.isNotEmpty()) {
                     {
-                        IconButton(onClick = { keyword = ""; load(path, "") }) {
+                        IconButton(onClick = {
+                            searchJob?.cancel()
+                            keyword = ""
+                            load(path, "")
+                        }) {
                             Icon(
                                 imageVector = Icons.Rounded.Clear,
                                 contentDescription = "清空搜索",
@@ -346,6 +361,7 @@ fun FilesScreen(api: PanelApi) {
                             padding = PaddingValues(10.dp),
                             onClick = {
                                 if (entry.isDir) {
+                                    searchJob?.cancel()
                                     path = entry.path
                                     keyword = ""
                                     notice = null

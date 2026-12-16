@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Check
@@ -1016,6 +1018,8 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
     var records by remember { mutableStateOf<List<BackupRecordItem>>(emptyList()) }
     var localDir by remember { mutableStateOf("") }
     var recordType by remember { mutableStateOf("") }
+    var recordKeyword by remember { mutableStateOf("") }
+    var recordStatusFilter by remember { mutableStateOf("all") }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var downloadUrl by remember { mutableStateOf<String?>(null) }
@@ -1075,6 +1079,31 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                     listOf("" to "全部", "website" to "网站", "app" to "应用", "mysql" to "MySQL", "postgresql" to "PostgreSQL", "redis" to "Redis", "mongodb" to "MongoDB", "container" to "容器", "compose" to "Compose"),
                     recordType,
                 ) { recordType = it }
+                Spacer(Modifier.height(8.dp))
+                MiuixTextField(
+                    value = recordKeyword,
+                    onValueChange = { recordKeyword = it },
+                    placeholder = "搜索文件名 / 账号 / 备注",
+                    leadingIcon = Icons.Rounded.Search,
+                    trailingIcon = if (recordKeyword.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { recordKeyword = "" }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Clear,
+                                    contentDescription = "清空搜索",
+                                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
+                )
+                Spacer(Modifier.height(6.dp))
+                ChipRow(
+                    listOf("all" to "全部结果", "success" to "成功", "failed" to "失败"),
+                    recordStatusFilter,
+                ) { recordStatusFilter = it }
             }
         }
         Spacer(Modifier.height(10.dp))
@@ -1141,15 +1170,28 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
+                val filteredRecords = records.filter { record ->
+                    val matchStatus = when (recordStatusFilter) {
+                        "success" -> record.status == "Success"
+                        "failed" -> record.status == "Failed" || record.status == "Error"
+                        else -> true
+                    }
+                    val matchKeyword = recordKeyword.isBlank() ||
+                        record.fileName.contains(recordKeyword, true) ||
+                        record.accountName.contains(recordKeyword, true) ||
+                        record.description.contains(recordKeyword, true) ||
+                        record.message.contains(recordKeyword, true)
+                    matchStatus && matchKeyword
+                }
                 item {
                     Text(
-                        "共 ${records.size} 条备份记录",
+                        "共 ${filteredRecords.size} 条备份记录",
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     )
                 }
-                if (records.isEmpty()) item { EmptyCard("还没有备份记录") }
-                items(records, key = { it.id }) { record ->
+                if (filteredRecords.isEmpty()) item { EmptyCard(if (records.isEmpty()) "还没有备份记录" else "没有找到匹配的备份记录") }
+                items(filteredRecords, key = { it.id }) { record ->
                     val color = when (record.status) {
                         "Success" -> MiuixTheme.colorScheme.primary
                         "Failed", "Error" -> MiuixTheme.colorScheme.error

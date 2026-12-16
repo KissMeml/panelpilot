@@ -763,6 +763,7 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
     var editTarget by remember { mutableStateOf<HostItem?>(null) }
     var showAdd by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<HostItem?>(null) }
+    var keyword by remember { mutableStateOf("") }
     val gate = remember { LoadGate() }
 
     fun load() {
@@ -785,8 +786,38 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
 
     LaunchedEffect(Unit) { load() }
 
+    val filteredHosts = items.filter { host ->
+        keyword.isBlank() ||
+            host.name.contains(keyword, true) ||
+            host.addr.contains(keyword, true) ||
+            host.user.contains(keyword, true) ||
+            host.description.contains(keyword, true)
+    }
+
     Column(Modifier.fillMaxSize()) {
         HeaderRow("主机 SSH", onBack, onRefresh = { load() }, action = { ActionButton(text = "添加", onClick = { showAdd = true }) })
+        Spacer(Modifier.height(6.dp))
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            MiuixTextField(
+                value = keyword,
+                onValueChange = { keyword = it },
+                placeholder = "搜索主机名称 / 地址 / 用户名",
+                leadingIcon = Icons.Rounded.Search,
+                trailingIcon = if (keyword.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { keyword = "" }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Clear,
+                                contentDescription = "清空搜索",
+                                tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            )
+                        }
+                    }
+                } else {
+                    null
+                },
+            )
+        }
         Spacer(Modifier.height(6.dp))
         when {
             loading && items.isEmpty() -> MiuixLoadingView("正在加载主机…")
@@ -799,7 +830,7 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "共 ${items.size} 台主机",
+                            text = "共 ${filteredHosts.size} 台主机",
                             style = MiuixTheme.textStyles.footnote1,
                             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             modifier = Modifier.weight(1f),
@@ -809,8 +840,8 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
                 }
                 error?.let { item { ErrorBanner(it) } }
                 notice?.let { item { NoticeBanner(it) } }
-                if (items.isEmpty()) item { EmptyCard("还没有保存的主机") }
-                items(items, key = { it.id }) { host ->
+                if (filteredHosts.isEmpty()) item { EmptyCard(if (items.isEmpty()) "还没有保存的主机" else "没有找到匹配的主机") }
+                items(filteredHosts, key = { it.id }) { host ->
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Column {
                             Row(verticalAlignment = Alignment.Top) {
