@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Html
 import androidx.compose.material.icons.rounded.Lan
@@ -174,6 +175,19 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
                     onValueChange = { keyword = it },
                     placeholder = "搜索域名 / 别名",
                     leadingIcon = Icons.Rounded.Search,
+                    trailingIcon = if (keyword.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { keyword = "" }) {
+                                Icon(
+                                    Icons.Rounded.Clear,
+                                    contentDescription = "清空搜索",
+                                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                )
+                            }
+                        }
+                    } else {
+                        null
+                    },
                 )
                 Spacer(Modifier.height(10.dp))
                 ChipRow(

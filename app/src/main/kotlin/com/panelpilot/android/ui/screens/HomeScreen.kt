@@ -100,6 +100,9 @@ import com.panelpilot.android.ui.components.MiuixNavItem
 import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixSectionTitle
 import com.panelpilot.android.ui.components.MiuixSpinner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 private val navItems = listOf(
@@ -120,6 +123,8 @@ fun HomeScreen(viewModel: AppViewModel) {
     val titles = listOf("概览", "网站", "容器", "文件", "更多")
     val config by viewModel.config.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
+    val dashboardState by viewModel.dashboard.collectAsState()
+    val containersState by viewModel.containers.collectAsState()
     var showUpdateDialog by remember { mutableStateOf(false) }
     val api = viewModel.apiOrNull
 
@@ -200,20 +205,34 @@ fun HomeScreen(viewModel: AppViewModel) {
             if (!(selectedTab == 1 && websiteDetailOpen)) SmallTopAppBar(
                 title = titles[selectedTab],
                 actions = {
-                    if (selectedTab == 0 || selectedTab == 2) {
-                        IconButton(
-                            onClick = {
-                                when (selectedTab) {
-                                    0 -> viewModel.loadDashboard()
-                                    2 -> viewModel.loadContainers()
+                    when (selectedTab) {
+                        0 -> {
+                            if (dashboardState.loading) {
+                                MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                                Spacer(Modifier.width(12.dp))
+                            } else {
+                                IconButton(onClick = { viewModel.loadDashboard() }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = "刷新",
+                                        tint = MiuixTheme.colorScheme.onSurface,
+                                    )
                                 }
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "刷新",
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
+                        }
+                        2 -> {
+                            if (containersState.loading) {
+                                MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                                Spacer(Modifier.width(12.dp))
+                            } else {
+                                IconButton(onClick = { viewModel.loadContainers() }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = "刷新",
+                                        tint = MiuixTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
                         }
                     }
                 },
@@ -329,10 +348,16 @@ private fun PlaceholderScreen(
 private fun OverviewScreen(viewModel: AppViewModel) {
     val state by viewModel.dashboard.collectAsState()
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(5000)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // Refresh immediately on entering the screen or returning to foreground,
+            // then keep polling every 5 seconds while the app stays resumed.
             viewModel.loadDashboard(silent = true)
+            while (true) {
+                delay(5000)
+                viewModel.loadDashboard(silent = true)
+            }
         }
     }
 
