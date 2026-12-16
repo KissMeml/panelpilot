@@ -104,6 +104,7 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var keyword by remember { mutableStateOf("") }
+    var usageFilter by remember { mutableStateOf("all") }
     var showPull by remember { mutableStateOf(false) }
     var operating by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -164,9 +165,22 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
                     null
                 },
             )
+            Spacer(Modifier.height(6.dp))
+            ChipRow(
+                options = listOf("all" to "全部", "used" to "使用中", "unused" to "未使用"),
+                selected = usageFilter,
+                onSelect = { usageFilter = it },
+            )
         }
         Spacer(Modifier.height(8.dp))
-        val filtered = items.filter { keyword.isBlank() || it.displayName.contains(keyword, true) }
+        val filtered = items.filter { image ->
+            val matchUsage = when (usageFilter) {
+                "used" -> image.isUsed
+                "unused" -> !image.isUsed
+                else -> true
+            }
+            matchUsage && (keyword.isBlank() || image.displayName.contains(keyword, true))
+        }
         when {
             loading && items.isEmpty() -> MiuixLoadingView("正在加载镜像…")
             error != null && items.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
@@ -289,6 +303,7 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var filter by remember { mutableStateOf("") }
+    var statusFilter by remember { mutableStateOf("all") }
     var operating by remember { mutableStateOf(false) }
     var nodeRuntime by remember { mutableStateOf<RuntimeItem?>(null) }
     var phpRuntime by remember { mutableStateOf<RuntimeItem?>(null) }
@@ -349,6 +364,12 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                 selected = filter,
                 onSelect = { filter = it },
             )
+            Spacer(Modifier.height(6.dp))
+            ChipRow(
+                options = listOf("all" to "全部状态", "running" to "运行中", "stopped" to "已停止"),
+                selected = statusFilter,
+                onSelect = { statusFilter = it },
+            )
         }
         Spacer(Modifier.height(8.dp))
         when {
@@ -360,15 +381,22 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
+                val statusFiltered = items.filter {
+                    when (statusFilter) {
+                        "running" -> it.isRunning
+                        "stopped" -> !it.isRunning
+                        else -> true
+                    }
+                }
                 item {
                     Text(
-                        "共 ${items.size} 个运行环境 · 运行 ${items.count { it.isRunning }}",
+                        "共 ${statusFiltered.size} 个运行环境 · 运行 ${statusFiltered.count { it.isRunning }}",
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     )
                 }
-                if (items.isEmpty()) item { EmptyCard(if (filter.isBlank()) "还没有运行环境" else "没有匹配的运行环境") }
-                items(items, key = { it.id }) { item ->
+                if (statusFiltered.isEmpty()) item { EmptyCard(if (items.isEmpty()) "还没有运行环境" else "没有匹配的运行环境") }
+                items(statusFiltered, key = { it.id }) { item ->
                     val statusColor = when (item.status) {
                         "Running" -> MiuixTheme.colorScheme.primary
                         "Stopped" -> MiuixTheme.colorScheme.onSurfaceContainerVariant

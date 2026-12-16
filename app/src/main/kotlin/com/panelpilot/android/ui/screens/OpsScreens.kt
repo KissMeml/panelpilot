@@ -137,6 +137,7 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
     var deleteTarget by remember { mutableStateOf<CronjobItem?>(null) }
     var operating by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var enabledFilter by remember { mutableStateOf("all") }
 
     val gate = remember { LoadGate() }
 
@@ -193,10 +194,24 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                         if (operating) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp)
                     }
                 }
+                item {
+                    ChipRow(
+                        options = listOf("all" to "全部", "enabled" to "已启用", "disabled" to "已禁用"),
+                        selected = enabledFilter,
+                        onSelect = { enabledFilter = it },
+                    )
+                }
                 error?.let { item { ErrorBanner(it) } }
                 notice?.let { item { NoticeBanner(it) } }
-                if (items.isEmpty()) item { EmptyCard("还没有计划任务") }
-                items(items, key = { it.id }) { item ->
+                val filteredItems = items.filter {
+                    when (enabledFilter) {
+                        "enabled" -> it.isEnabled
+                        "disabled" -> !it.isEnabled
+                        else -> true
+                    }
+                }
+                if (filteredItems.isEmpty()) item { EmptyCard(if (items.isEmpty()) "还没有计划任务" else "没有匹配的计划任务") }
+                items(filteredItems, key = { it.id }) { item ->
                     val recordColor = when (item.lastRecordStatus) {
                         "Success" -> MiuixTheme.colorScheme.primary
                         "Failed", "Error" -> MiuixTheme.colorScheme.error

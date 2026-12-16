@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Language
@@ -121,6 +122,7 @@ fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var websiteDetailOpen by remember { mutableStateOf(false) }
     var showAddPanel by remember { mutableStateOf(false) }
+    var editPanelTarget by remember { mutableStateOf<PanelProfile?>(null) }
     var openModule by remember { mutableStateOf<String?>(null) }
     var terminalRoute by remember { mutableStateOf<TerminalRoute?>(null) }
     val titles = listOf("概览", "网站", "容器", "文件", "更多")
@@ -182,15 +184,22 @@ fun HomeScreen(viewModel: AppViewModel) {
         }
     }
 
-    if (showAddPanel) {
+    if (showAddPanel || editPanelTarget != null) {
+        val editing = editPanelTarget
         SetupScreen(
             viewModel = viewModel,
+            profileId = editing?.id,
+            initialName = editing?.name.orEmpty(),
+            initialBaseUrl = editing?.baseUrl.orEmpty(),
+            initialApiKey = editing?.apiKey.orEmpty(),
             onSaved = {
                 showAddPanel = false
+                editPanelTarget = null
                 viewModel.clearSetupMessage()
             },
             onCancel = {
                 showAddPanel = false
+                editPanelTarget = null
                 viewModel.clearSetupMessage()
             },
         )
@@ -286,7 +295,13 @@ fun HomeScreen(viewModel: AppViewModel) {
                         onOpenModule = { openModule = it },
                         onAddPanel = {
                             viewModel.clearSetupMessage()
+                            editPanelTarget = null
                             showAddPanel = true
+                        },
+                        onEditPanel = { profile ->
+                            viewModel.clearSetupMessage()
+                            showAddPanel = false
+                            editPanelTarget = profile
                         },
                         onOpenUpdate = {
                             showUpdateDialog = true
@@ -967,6 +982,7 @@ private fun MoreScreen(
     baseUrl: String,
     onOpenModule: (String) -> Unit,
     onAddPanel: () -> Unit,
+    onEditPanel: (PanelProfile) -> Unit,
     onOpenUpdate: () -> Unit,
     onOpenTerminal: () -> Unit,
 ) {
@@ -1085,6 +1101,23 @@ private fun MoreScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            Spacer(Modifier.width(4.dp))
+                            IconButton(
+                                onClick = { onEditPanel(profile) },
+                                modifier = Modifier.size(34.dp),
+                                backgroundColor = MiuixTheme.colorScheme.secondaryContainer,
+                                cornerRadius = 999.dp,
+                                minWidth = 34.dp,
+                                minHeight = 34.dp,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = "编辑面板",
+                                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                                    modifier = Modifier.size(17.dp),
+                                )
+                            }
+                            Spacer(Modifier.width(4.dp))
                             if (profile.id == activeId) {
                                 MiuixPill("当前", MiuixTheme.colorScheme.primary)
                             } else {

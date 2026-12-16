@@ -66,15 +66,19 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun SetupScreen(
     viewModel: AppViewModel,
     modifier: Modifier = Modifier,
+    profileId: String? = null,
+    initialName: String = "",
+    initialBaseUrl: String = "",
+    initialApiKey: String = "",
     onSaved: (() -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
 ) {
     val state by viewModel.setupState.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
     var showUpdateDialog by remember { mutableStateOf(false) }
-    var panelName by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
-    var apiKey by remember { mutableStateOf("") }
+    var panelName by remember { mutableStateOf(initialName) }
+    var url by remember { mutableStateOf(initialBaseUrl) }
+    var apiKey by remember { mutableStateOf(initialApiKey) }
     var obscureKey by remember { mutableStateOf(true) }
 
     // Ignore a success message left over from a previous connection; only react to a
@@ -143,7 +147,7 @@ fun SetupScreen(
                     .padding(horizontal = 14.dp, vertical = 5.dp)
             ) {
                 Text(
-                    text = "非官方 1Panel 管理客户端",
+                    text = if (profileId != null) "编辑面板连接配置" else "非官方 1Panel 管理客户端",
                     color = MiuixTheme.colorScheme.primary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -237,7 +241,7 @@ fun SetupScreen(
                     }
                     Spacer(Modifier.height(18.dp))
                     Button(
-                        onClick = { viewModel.saveAndTest(url, apiKey, panelName) },
+                        onClick = { viewModel.saveAndTest(url, apiKey, panelName, profileId) },
                         enabled = !state.loading,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
                         cornerRadius = 16.dp,

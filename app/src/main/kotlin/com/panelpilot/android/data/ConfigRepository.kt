@@ -79,14 +79,21 @@ class ConfigRepository(private val context: Context) {
             baseUrl = normalized,
             apiKey = trimmedKey,
         )
-        val updated = if (current.profiles.any { it.id == targetId }) {
+        val isExisting = current.profiles.any { it.id == targetId }
+        val updated = if (isExisting) {
             current.profiles.map { if (it.id == targetId) profile else it }
         } else {
             current.profiles + profile
         }
+        // Adding a panel switches to it; editing an inactive panel keeps the current one.
+        val nextActive = if (isExisting && current.activeId != null && current.activeId != targetId) {
+            current.activeId
+        } else {
+            targetId
+        }
         context.panelDataStore.edit { prefs ->
             prefs[profilesKey] = json.encodeToString(ListSerializer(PanelProfile.serializer()), updated)
-            prefs[activeIdKey] = targetId
+            prefs[activeIdKey] = nextActive
             prefs.remove(baseUrlKey)
             prefs.remove(apiKeyKey)
         }

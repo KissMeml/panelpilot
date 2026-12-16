@@ -97,6 +97,7 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
     var error by remember { mutableStateOf<String?>(null) }
     var keyword by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("all") }
+    var statusFilter by remember { mutableStateOf("all") }
     var selected by remember { mutableStateOf<WebsiteItem?>(null) }
     var operating by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<WebsiteItem?>(null) }
@@ -198,6 +199,12 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
                     selected = filter,
                     onSelect = { filter = it },
                 )
+                Spacer(Modifier.height(6.dp))
+                ChipRow(
+                    options = listOf("all" to "全部状态", "running" to "运行中", "stopped" to "已停止"),
+                    selected = statusFilter,
+                    onSelect = { statusFilter = it },
+                )
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val runningCount = items.count { it.isRunning }
@@ -210,7 +217,13 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
                 }
             }
             val filtered = items.filter {
-                (filter == "all" || it.type == filter) &&
+                val matchType = filter == "all" || it.type == filter
+                val matchStatus = when (statusFilter) {
+                    "running" -> it.isRunning
+                    "stopped" -> !it.isRunning
+                    else -> true
+                }
+                matchType && matchStatus &&
                     (keyword.isBlank() || it.primaryDomain.contains(keyword, true) || it.alias.contains(keyword, true))
             }
             when {
