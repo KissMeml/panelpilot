@@ -76,8 +76,17 @@ fun SetupScreen(
     var apiKey by remember { mutableStateOf("") }
     var obscureKey by remember { mutableStateOf(true) }
 
+    // Ignore a success message left over from a previous connection; only react to a
+    // success produced by this screen's own submit attempt.
+    var deliveredSuccess by remember { mutableStateOf(state.success) }
     LaunchedEffect(state.success) {
-        if (state.success != null) onSaved?.invoke()
+        val success = state.success
+        if (success == null) {
+            deliveredSuccess = null
+        } else if (success != deliveredSuccess) {
+            deliveredSuccess = success
+            onSaved?.invoke()
+        }
     }
 
     Box(
@@ -217,36 +226,11 @@ fun SetupScreen(
                     }
                     state.error?.let { error ->
                         Spacer(Modifier.height(14.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MiuixTheme.colorScheme.errorContainer)
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = error,
-                                color = MiuixTheme.colorScheme.onErrorContainer,
-                                fontSize = 13.sp,
-                            )
-                        }
+                        ErrorBanner(error)
                     }
                     state.success?.let { success ->
                         Spacer(Modifier.height(14.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MiuixTheme.colorScheme.tertiaryContainer)
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = success,
-                                color = MiuixTheme.colorScheme.primary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
+                        NoticeBanner(success)
                     }
                     Spacer(Modifier.height(18.dp))
                     Button(

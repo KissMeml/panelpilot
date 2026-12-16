@@ -83,6 +83,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.panelpilot.android.data.ConfigRepository
+import com.panelpilot.android.data.PanelProfile
 import com.panelpilot.android.data.ContainerItem
 import com.panelpilot.android.data.DashboardData
 import com.panelpilot.android.data.DiskData
@@ -253,7 +254,10 @@ fun HomeScreen(viewModel: AppViewModel) {
                         viewModel = viewModel,
                         baseUrl = config?.baseUrl ?: "-",
                         onOpenModule = { openModule = it },
-                        onAddPanel = { showAddPanel = true },
+                        onAddPanel = {
+                            viewModel.clearSetupMessage()
+                            showAddPanel = true
+                        },
                         onOpenUpdate = {
                             showUpdateDialog = true
                             viewModel.checkUpdate()
@@ -901,6 +905,7 @@ private fun MoreScreen(
     onOpenTerminal: () -> Unit,
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
+    var deleteProfileTarget by remember { mutableStateOf<PanelProfile?>(null) }
     val groups = listOf(
         "常用" to listOf(
             Triple(Icons.Rounded.Apps, "应用商店", "浏览、安装和管理应用") to "apps",
@@ -1001,6 +1006,7 @@ private fun MoreScreen(
                                 Text(
                                     text = profile.name.ifEmpty { ConfigRepository.defaultName(profile.baseUrl) },
                                     style = MiuixTheme.textStyles.headline1,
+                                    fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -1019,11 +1025,20 @@ private fun MoreScreen(
                                     Text("切换", color = MiuixTheme.colorScheme.primary)
                                 }
                                 if (profiles.size > 1) {
-                                    IconButton(onClick = { viewModel.deleteProfile(profile.id) }) {
+                                    Spacer(Modifier.width(4.dp))
+                                    IconButton(
+                                        onClick = { deleteProfileTarget = profile },
+                                        modifier = Modifier.size(34.dp),
+                                        backgroundColor = MiuixTheme.colorScheme.errorContainer,
+                                        cornerRadius = 999.dp,
+                                        minWidth = 34.dp,
+                                        minHeight = 34.dp,
+                                    ) {
                                         Icon(
                                             imageVector = Icons.Rounded.DeleteOutline,
-                                            contentDescription = "删除",
+                                            contentDescription = "删除面板",
                                             tint = MiuixTheme.colorScheme.error,
+                                            modifier = Modifier.size(17.dp),
                                         )
                                     }
                                 }
@@ -1096,6 +1111,25 @@ private fun MoreScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+
+    deleteProfileTarget?.let { target ->
+        MiuixDialog(
+            onDismissRequest = { deleteProfileTarget = null },
+            title = { Text("删除面板") },
+            text = {
+                Text("确定删除面板「${target.name.ifEmpty { ConfigRepository.defaultName(target.baseUrl) }}」吗？\n保存的地址和 API Key 会从本机移除，不会影响服务器上的 1Panel。")
+            },
+            confirmButton = {
+                MiuixTextButton(onClick = {
+                    deleteProfileTarget = null
+                    viewModel.deleteProfile(target.id)
+                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
+            },
+            dismissButton = { MiuixTextButton(onClick = { deleteProfileTarget = null }) { Text("取消") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
     }
 
     if (showLogoutDialog) {

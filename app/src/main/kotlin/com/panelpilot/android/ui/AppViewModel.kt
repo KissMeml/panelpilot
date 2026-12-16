@@ -287,7 +287,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun installDownloadedUpdate(): Boolean {
         val file = _updateState.value.downloadedFile ?: return false
         return try {
-            updateManager.installApk(file)
+            val started = updateManager.installApk(file)
+            _updateState.value = if (started) {
+                _updateState.value.copy(error = null, message = null)
+            } else {
+                _updateState.value.copy(
+                    error = null,
+                    message = "请先在系统设置中允许「安装未知应用」，返回后再点一次安装",
+                )
+            }
+            started
         } catch (e: Exception) {
             _updateState.value = _updateState.value.copy(error = e.message ?: "无法启动安装")
             false

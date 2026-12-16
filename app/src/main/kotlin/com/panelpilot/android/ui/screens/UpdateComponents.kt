@@ -27,6 +27,7 @@ import com.panelpilot.android.ui.UpdateUiState
 import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixIconBadge
+import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextButton
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.basic.ProgressIndicatorDefaults
@@ -93,26 +94,40 @@ fun UpdateDialog(
         text = {
             Column(
                 modifier = Modifier
-                    .heightIn(max = 260.dp)
+                    .heightIn(max = 360.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                when {
-                    updateState.checking -> {
+                if (updateState.checking) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = "正在检查更新…",
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         )
                     }
-                    updateState.error != null -> {
-                        ErrorBanner(updateState.error ?: "检查更新失败")
+                } else {
+                    updateState.error?.let { err ->
+                        ErrorBanner(err)
+                        if (info != null) Spacer(Modifier.height(10.dp))
                     }
-                    info != null -> {
+                    if (info != null) {
+                        Text(
+                            text = "当前 v${viewModel.appVersionName()} → 新版本 v${info.versionName}",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                        Spacer(Modifier.height(8.dp))
                         Text(
                             text = info.notes.ifEmpty { "包含最新功能与修复" },
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         )
+                        updateState.message?.let { msg ->
+                            Spacer(Modifier.height(10.dp))
+                            NoticeBanner(msg)
+                        }
                         if (updateState.downloading) {
                             Spacer(Modifier.height(12.dp))
                             LinearProgressIndicator(
@@ -132,14 +147,9 @@ fun UpdateDialog(
                         }
                         if (updateState.downloadedFile != null) {
                             Spacer(Modifier.height(10.dp))
-                            Text(
-                                text = "下载完成，点击安装完成更新",
-                                style = MiuixTheme.textStyles.footnote1,
-                                color = MiuixTheme.colorScheme.primary,
-                            )
+                            NoticeBanner("下载完成，点击下方「安装」完成更新")
                         }
-                    }
-                    else -> {
+                    } else if (updateState.error == null) {
                         Text(
                             text = updateState.message ?: "当前已是最新版本",
                             style = MiuixTheme.textStyles.body2,
@@ -162,8 +172,16 @@ fun UpdateDialog(
                     },
                 ) {
                     Text(
-                        text = if (updateState.downloadedFile != null) "安装" else "立即更新",
-                        color = MiuixTheme.colorScheme.primary,
+                        text = when {
+                            updateState.downloading -> "下载中…"
+                            updateState.downloadedFile != null -> "安装"
+                            else -> "立即更新"
+                        },
+                        color = if (updateState.downloading) {
+                            MiuixTheme.colorScheme.onSurfaceContainerVariant
+                        } else {
+                            MiuixTheme.colorScheme.primary
+                        },
                         fontWeight = FontWeight.Bold,
                     )
                 }
