@@ -72,6 +72,12 @@ import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
 import com.panelpilot.android.ui.components.MiuixTopBar
 import kotlinx.coroutines.launch
+import top.yukonga.miuix.kmp.basic.Switch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private fun websiteIcon(type: String): ImageVector = when (type) {
@@ -326,22 +332,42 @@ private fun WebsiteDetail(
     var log by remember { mutableStateOf<WebsiteLogResult?>(null) }
     var loadingLog by remember { mutableStateOf(true) }
     var logError by remember { mutableStateOf<String?>(null) }
+    var autoRefresh by remember { mutableStateOf(true) }
+    var refreshing by remember { mutableStateOf(false) }
+    var logUpdatedAt by remember { mutableStateOf("") }
+    var logRefreshFailed by remember { mutableStateOf(false) }
 
-    fun loadLog() {
-        loadingLog = true
-        logError = null
-        scope.launch {
-            try {
-                log = api.loadWebsiteLog(item.id, logType)
-                loadingLog = false
-            } catch (e: Exception) {
-                logError = e.message ?: "日志加载失败"
-                loadingLog = false
-            }
+    suspend fun fetchLog(silent: Boolean) {
+        if (silent && (loadingLog || refreshing)) return
+        if (!silent) {
+            loadingLog = true
+            logError = null
+        }
+        refreshing = true
+        try {
+            val result = api.loadWebsiteLog(item.id, logType)
+            log = result
+            logError = null
+            logRefreshFailed = false
+            logUpdatedAt = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (silent) logRefreshFailed = true else logError = e.message ?: "日志加载失败"
+        } finally {
+            loadingLog = false
+            refreshing = false
         }
     }
 
-    LaunchedEffect(logType) { loadLog() }
+    LaunchedEffect(logType) { fetchLog(false) }
+    LaunchedEffect(logType, autoRefresh) {
+        if (!autoRefresh) return@LaunchedEffect
+        while (true) {
+            delay(5_000)
+            fetchLog(true)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -352,7 +378,9 @@ private fun WebsiteDetail(
             title = item.primaryDomain.ifEmpty { item.alias },
             onBack = onBack,
             actions = {
-                IconButton(onClick = { loadLog() }) {
+                IconButton(enabled = !loadingLog, onClick = {
+                    scope.launch { fetchLog(false) }
+                }) {
                     Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixTheme.colorScheme.onSurface)
                 }
             },
@@ -435,6 +463,20 @@ private fun WebsiteDetail(
         Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             MiuixSectionTitle(title = "网站日志", modifier = Modifier.weight(1f))
+            if (autoRefresh && refreshing && !loadingLog) {
+                MiuixSpinner(size = 14.dp, strokeWidth = 2.dp)
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = "自动刷新",
+                style = MiuixTheme.textStyles.footnote1,
+                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            )
+            Spacer(Modifier.width(6.dp))
+            Switch(
+                checked = autoRefresh,
+                onCheckedChange = { autoRefresh = it },
+            )
         }
         Spacer(Modifier.height(8.dp))
         ChipRow(
@@ -442,7 +484,19 @@ private fun WebsiteDetail(
             selected = logType,
             onSelect = { logType = it },
         )
-        Spacer(Modifier.height(10.dp))
+        if (logUpdatedAt.isNotEmpty() || logRefreshFailed) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = when {
+                    logRefreshFailed -> "自动刷新失败，可点右上角刷新重试"
+                    autoRefresh -> "更新于 $logUpdatedAt · 每 5 秒自动刷新"
+                    else -> "更新于 $logUpdatedAt"
+                },
+                style = MiuixTheme.textStyles.footnote2,
+                color = if (logRefreshFailed) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceContainerVariant,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
             when {
                 loadingLog -> MiuixLoadingView("正在加载日志…", modifier = Modifier.height(160.dp))

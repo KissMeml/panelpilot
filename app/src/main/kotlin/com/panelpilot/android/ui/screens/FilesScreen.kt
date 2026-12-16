@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 
@@ -90,6 +91,7 @@ import com.panelpilot.android.ui.components.MiuixErrorView
 import com.panelpilot.android.ui.components.MiuixIconBadge
 import com.panelpilot.android.ui.components.MiuixLoadingView
 import com.panelpilot.android.ui.components.MiuixSpinner
+import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixTextField
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -520,7 +522,10 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var loaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var showDiscardDialog by remember { mutableStateOf(false) }
+    val dirty = loaded && content != original
 
     LaunchedEffect(entry.path) {
         loading = true
@@ -530,6 +535,7 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
             original = file.content
             loaded = true
             error = null
+            notice = null
             loading = false
         } catch (e: Exception) {
             error = e.message ?: "无法以文本方式打开"
@@ -537,39 +543,61 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
         }
     }
 
+    BackHandler(enabled = dirty) { showDiscardDialog = true }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = { if (dirty) showDiscardDialog = true else onBack() }) {
                 Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixTheme.colorScheme.onSurface)
             }
             Column(Modifier.weight(1f)) {
-                Text(entry.name, style = MiuixTheme.textStyles.headline1, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = entry.name,
+                        style = MiuixTheme.textStyles.headline1,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (dirty) {
+                        Spacer(Modifier.width(6.dp))
+                        MiuixPill("未保存", MiuixTheme.colorScheme.error)
+                    }
+                }
                 Text(entry.path, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconButton(
-                enabled = !loading && !saving && content != original,
+                enabled = !loading && !saving && dirty,
                 onClick = {
+                    val snapshot = content
                     saving = true
+                    error = null
+                    notice = null
                     scope.launch {
                         try {
-                            api.saveFileContent(entry.path, content)
-                            original = content
-                            saving = false
+                            api.saveFileContent(entry.path, snapshot)
+                            original = snapshot
+                            notice = "已保存 ${entry.name}"
                         } catch (e: Exception) {
                             error = e.message ?: "保存失败"
-                            saving = false
                         }
+                        saving = false
                     }
                 },
             ) {
                 if (saving) {
                     MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
                 } else {
-                    Icon(Icons.Rounded.Save, contentDescription = "保存", tint = MiuixTheme.colorScheme.primary)
+                    Icon(
+                        imageVector = Icons.Rounded.Save,
+                        contentDescription = "保存",
+                        tint = if (dirty) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceContainerVariant.copy(alpha = 0.4f),
+                    )
                 }
             }
         }
@@ -582,10 +610,18 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
                     ErrorBanner(it)
                     Spacer(Modifier.height(8.dp))
                 }
+                notice?.let {
+                    NoticeBanner(it)
+                    Spacer(Modifier.height(8.dp))
+                }
                 MiuixCard(modifier = Modifier.fillMaxSize(), padding = PaddingValues(10.dp)) {
                     MiuixTextField(
                         value = content,
-                        onValueChange = { content = it },
+                        onValueChange = {
+                            content = it
+                            error = null
+                            notice = null
+                        },
                         modifier = Modifier.fillMaxSize(),
                         singleLine = false,
                         minLines = 12,
@@ -597,6 +633,23 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showDiscardDialog) {
+        MiuixDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text("放弃未保存的修改？") },
+            text = { Text("「${entry.name}」还有修改尚未保存，返回后这些修改会丢失。") },
+            confirmButton = {
+                MiuixTextButton(onClick = {
+                    showDiscardDialog = false
+                    onBack()
+                }) { Text("放弃", color = MiuixTheme.colorScheme.error) }
+            },
+            dismissButton = { MiuixTextButton(onClick = { showDiscardDialog = false }) { Text("继续编辑") } },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(28.dp),
+        )
     }
 }
 
