@@ -30,6 +30,7 @@ import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.ResponseBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSink
 import okio.source
@@ -193,6 +194,7 @@ class PanelApi(val config: PanelConfig) {
             val request = Request.Builder()
                 .url(buildUrl("/api/v2/apps/icon/$encoded"))
                 .apply { authHeaders().forEach { (k, v) -> header(k, v) } }
+                .header("Accept", "image/*")
                 .get()
                 .build()
             iconClient.newCall(request).execute().use { response ->
@@ -200,18 +202,27 @@ class PanelApi(val config: PanelConfig) {
                     response.isRedirect -> {
                         val location = response.header("Location").orEmpty()
                         if (location.isBlank()) return@use null
-                        val iconRequest = Request.Builder().url(location).get().build()
+                        // 1Panel may redirect to the store CDN. Never forward auth headers there,
+                        // and resolve relative Location values against the original request URL.
+                        val target = response.request.url.resolve(location) ?: return@use null
+                        if (target.scheme != "http" && target.scheme != "https") return@use null
+                        val iconRequest = Request.Builder().url(target).header("Accept", "image/*").get().build()
                         sharedClient.newCall(iconRequest).execute().use { iconResponse ->
-                            if (iconResponse.isSuccessful) iconResponse.body?.bytes() else null
+                            if (iconResponse.isSuccessful) iconResponse.body?.let { boundedBytes(it) } else null
                         }
                     }
-                    response.isSuccessful -> response.body?.bytes()
+                    response.isSuccessful -> response.body?.let { boundedBytes(it) }
                     else -> null
                 }
             }
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun boundedBytes(body: ResponseBody): ByteArray? {
+        val bytes = body.bytes()
+        return if (bytes.isEmpty() || bytes.size > MAX_ICON_BYTES) null else bytes
     }
 
     fun logStreamRequest(path: String, query: Map<String, String>): Request =
@@ -289,6 +300,8 @@ class PanelApi(val config: PanelConfig) {
         }
 
     companion object {
+        private const val MAX_ICON_BYTES = 3 * 1024 * 1024
+
         private val iconClient: OkHttpClient by lazy {
             sharedClient.newBuilder()
                 .followRedirects(false)

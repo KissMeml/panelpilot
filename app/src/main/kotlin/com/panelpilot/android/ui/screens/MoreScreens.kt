@@ -3,7 +3,6 @@ package com.panelpilot.android.ui.screens
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
 import android.Manifest
-import android.graphics.BitmapFactory
 import android.util.Base64
 
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -68,7 +67,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -171,6 +169,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
     var detailApp by remember { mutableStateOf<AppStoreItem?>(null) }
     var operating by remember { mutableStateOf(false) }
     var deleteAppTarget by remember { mutableStateOf<AppInstalledItem?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
 
     fun loadStore() {
         loading = true
@@ -186,12 +185,23 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
             try { installed = api.loadInstalledApps(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
         }
     }
-    LaunchedEffect(tab) { if (tab == "store") loadStore() else loadInstalled() }
+    LaunchedEffect(tab) {
+        notice = null
+        if (tab == "store") loadStore() else loadInstalled()
+    }
 
     Column(Modifier.fillMaxSize()) {
-        HeaderRow("应用商店", onBack, onRefresh = { if (tab == "store") loadStore() else loadInstalled() })
+        HeaderRow("应用商店", onBack, onRefresh = {
+            notice = null
+            if (tab == "store") loadStore() else loadInstalled()
+        })
         Column(Modifier.padding(horizontal = 16.dp)) {
-            ChipRow(listOf("store" to "应用商店", "installed" to "已安装"), tab) { tab = it }
+            ChipRow(listOf("store" to "应用商店", "installed" to "已安装"), tab) {
+                if (it != tab) {
+                    tab = it
+                    error = null
+                }
+            }
             if (tab == "store") {
                 Spacer(Modifier.height(8.dp))
                 MiuixTextField(
@@ -219,7 +229,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                     val count = apps.count { keyword.isBlank() || it.name.contains(keyword, true) || it.description.contains(keyword, true) }
                     "共 $count 个应用"
                 } else {
-                    "共 ${installed.size} 个 · 可更新 ${installed.count { it.canUpdate }}"
+                    "共 ${installed.size} 个 · 运行 ${installed.count { it.isRunning }} · 可更新 ${installed.count { it.canUpdate }}"
                 }
                 Text(
                     text = summary,
@@ -242,6 +252,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     error?.let { item { ErrorBanner(it) } }
+                    notice?.let { item { NoticeBanner(it) } }
                     if (filtered.isEmpty()) item { EmptyCard(if (apps.isEmpty()) "还没有应用" else "没有找到匹配的应用") }
                     items(filtered, key = { it.id }) { app ->
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp), onClick = { detailApp = app }) {
@@ -292,6 +303,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
+                notice?.let { item { NoticeBanner(it) } }
                 if (installed.isEmpty()) item { EmptyCard("还没有已安装的应用") }
                 items(installed, key = { it.id }) { item ->
                     val color = when {
@@ -320,13 +332,12 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    if (item.canUpdate) {
-                                        Spacer(Modifier.height(5.dp))
-                                        MiuixPill("有可用更新", MiuixTheme.colorScheme.primary)
+                                    Spacer(Modifier.height(5.dp))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        MiuixPill(installedStatusLabel(item.status), color)
+                                        if (item.canUpdate) MiuixPill("有可用更新", MiuixTheme.colorScheme.primary)
                                     }
                                 }
-                                Spacer(Modifier.width(8.dp))
-                                MiuixPill(item.status, color)
                             }
                             Spacer(Modifier.height(8.dp))
                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -337,7 +348,12 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                                     onClick = {
                                         operating = true
                                         scope.launch {
-                                            try { api.operateInstalledApp(item.id, if (item.isRunning) "stop" else "start"); loadInstalled() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                            try {
+                                                api.operateInstalledApp(item.id, if (item.isRunning) "stop" else "start")
+                                                notice = "「${item.appName.ifEmpty { item.name }}」已发送${if (item.isRunning) "停止" else "启动"}指令"
+                                                error = null
+                                                loadInstalled()
+                                            } catch (e: Exception) { error = e.message ?: "操作失败" }
                                             operating = false
                                         }
                                     },
@@ -345,14 +361,24 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                                 ActionButton(text = "重启", icon = Icons.Rounded.RestartAlt, outlined = true, enabled = !operating, onClick = {
                                     operating = true
                                     scope.launch {
-                                        try { api.operateInstalledApp(item.id, "restart"); loadInstalled() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                        try {
+                                            api.operateInstalledApp(item.id, "restart")
+                                            notice = "「${item.appName.ifEmpty { item.name }}」已发送重启指令"
+                                            error = null
+                                            loadInstalled()
+                                        } catch (e: Exception) { error = e.message ?: "操作失败" }
                                         operating = false
                                     }
                                 })
                                 if (item.canUpdate) {
                                     ActionButton(text = "升级", outlined = true, onClick = {
                                         scope.launch {
-                                            try { api.operateInstalledApp(item.id, "upgrade"); loadInstalled() } catch (e: Exception) { error = e.message ?: "升级失败" }
+                                            try {
+                                                api.operateInstalledApp(item.id, "upgrade")
+                                                notice = "「${item.appName.ifEmpty { item.name }}」已发送升级指令"
+                                                error = null
+                                                loadInstalled()
+                                            } catch (e: Exception) { error = e.message ?: "升级失败" }
                                         }
                                     })
                                 }
@@ -368,8 +394,10 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
     }
 
     detailApp?.let { app ->
-        AppDetailDialog(api, app, onDismiss = { detailApp = null }, onInstalled = {
+        AppDetailDialog(api, app, onDismiss = { detailApp = null }, onInstalled = { installedName ->
             detailApp = null
+            notice = "「$installedName」安装任务已提交，可在「已安装」中查看状态"
+            error = null
             loadStore()
         })
     }
@@ -384,7 +412,12 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                     deleteAppTarget = null
                     operating = true
                     scope.launch {
-                        try { api.operateInstalledApp(target.id, "delete"); loadInstalled() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                        try {
+                            api.operateInstalledApp(target.id, "delete")
+                            notice = "「${target.appName.ifEmpty { target.name }}」已发送删除指令"
+                            error = null
+                            loadInstalled()
+                        } catch (e: Exception) { error = e.message ?: "删除失败" }
                         operating = false
                     }
                 }) { Text("删除", color = MiuixTheme.colorScheme.error) }
@@ -396,25 +429,80 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
     }
 }
 
+private fun installedStatusLabel(status: String): String = when (status.lowercase()) {
+    "running" -> "运行中"
+    "stopped" -> "已停止"
+    "starting" -> "启动中"
+    "restarting" -> "重启中"
+    "upgrading" -> "升级中"
+    "failed", "error" -> "异常"
+    "unhealthy" -> "不健康"
+    else -> status.ifEmpty { "未知" }
+}
+
+private fun appTypeLabel(type: String): String = when (type) {
+    "website" -> "网站"
+    "runtime" -> "运行环境"
+    "database" -> "数据库"
+    "tool" -> "工具"
+    else -> type
+}
+
 @Composable
-private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> Unit, onInstalled: () -> Unit) {
+private fun AppDetailDialog(
+    api: PanelApi,
+    app: AppStoreItem,
+    onDismiss: () -> Unit,
+    onInstalled: (String) -> Unit,
+) {
     val scope = rememberCoroutineScope()
-    var detail by remember { mutableStateOf<AppDetailData?>(null) }
-    var loading by remember { mutableStateOf(true) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var showInstall by remember { mutableStateOf(false) }
+    var versions by remember(app.key) { mutableStateOf<List<String>>(emptyList()) }
+    var appType by remember(app.key) { mutableStateOf("") }
+    var selectedVersion by remember(app.key) { mutableStateOf("") }
+    var detail by remember(app.key) { mutableStateOf<AppDetailData?>(null) }
+    var loadingInfo by remember(app.key) { mutableStateOf(true) }
+    var loadingDetail by remember(app.key) { mutableStateOf(false) }
+    var error by remember(app.key) { mutableStateOf<String?>(null) }
+    var showInstall by remember(app.key) { mutableStateOf(false) }
 
     LaunchedEffect(app.key) {
-        loading = true
+        loadingInfo = true
+        error = null
         scope.launch {
             try {
                 val info = api.loadAppByKey(app.key)
-                val versions = info["versions"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNullSafe() } ?: emptyList()
+                val list = info["versions"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNullSafe() } ?: emptyList()
                 val type = info["type"]?.jsonPrimitive?.contentOrNullSafe().orEmpty().ifEmpty { app.type.ifEmpty { "website" } }
-                val version = versions.firstOrNull() ?: ""
+                versions = list
+                appType = type
+                if (list.isEmpty()) {
+                    error = "没有找到可安装的版本"
+                } else {
+                    selectedVersion = list.first()
+                }
+                loadingInfo = false
+            } catch (e: Exception) {
+                error = e.message ?: "加载详情失败"
+                loadingInfo = false
+            }
+        }
+    }
+
+    LaunchedEffect(selectedVersion, appType) {
+        val version = selectedVersion
+        val type = appType
+        if (version.isBlank() || type.isBlank()) return@LaunchedEffect
+        loadingDetail = true
+        detail = null
+        error = null
+        scope.launch {
+            try {
                 detail = api.loadAppDetail(app.id, version, type)
-                loading = false
-            } catch (e: Exception) { error = e.message ?: "加载详情失败"; loading = false }
+                loadingDetail = false
+            } catch (e: Exception) {
+                error = e.message ?: "加载版本详情失败"
+                loadingDetail = false
+            }
         }
     }
 
@@ -422,23 +510,53 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PanelAppIcon(api = api, appKey = app.key, name = app.name, size = 30.dp, gradient = app.installed)
+                PanelAppIcon(api = api, appKey = app.key, name = app.name, size = 34.dp, gradient = app.installed)
                 Spacer(Modifier.width(8.dp))
-                Text(app.name)
+                Text(app.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         },
         text = {
-            Column {
-                Text(app.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                Spacer(Modifier.height(8.dp))
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val typeText = appType.ifEmpty { app.type }
+                    if (typeText.isNotEmpty()) MiuixPill(appTypeLabel(typeText), MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                    if (app.installed) MiuixPill("已安装", MiuixTheme.colorScheme.primary)
+                }
+                if (app.description.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        app.description,
+                        style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 when {
-                    loading -> Row(verticalAlignment = Alignment.CenterVertically) { MiuixSpinner(size = 18.dp, strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)); Text("加载版本信息…", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant)) }
+                    loadingInfo || loadingDetail -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (loadingInfo) "加载版本信息…" else "加载版本详情…",
+                            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                        )
+                    }
                     error != null -> ErrorBanner(error ?: "")
                     detail != null -> {
                         val d = detail!!
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            MiuixPill("版本 ${d.version}", MiuixTheme.colorScheme.primary)
-                            if (app.installed) MiuixPill("已安装", MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                        if (versions.size > 1) {
+                            Text(
+                                "选择版本",
+                                style = MiuixTheme.textStyles.footnote1,
+                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            ChipRow(versions.map { it to it }, selectedVersion) { selectedVersion = it }
+                            Spacer(Modifier.height(8.dp))
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            MiuixPill("当前版本 ${d.version}", MiuixTheme.colorScheme.primary)
+                            if (d.defaultParams.isNotEmpty()) {
+                                MiuixPill("默认参数 ${d.defaultParams.size} 项", MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                            }
                         }
                         if (d.image.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
@@ -450,7 +568,7 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
                                 Text(
                                     text = d.image,
                                     style = MiuixTheme.textStyles.footnote2.copy(
-                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                        fontFamily = FontFamily.Monospace,
                                         color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                     ),
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -460,13 +578,18 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        Text("使用版本默认参数安装，空密码会自动生成。", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                        Text(
+                            "安装时会使用所选版本的默认参数，空密码会自动生成。",
+                            style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                        )
                     }
                 }
             }
         },
         confirmButton = {
-            MiuixTextButton(enabled = detail != null && !loading, onClick = { showInstall = true }) { Text("安装") }
+            MiuixTextButton(enabled = detail != null && !loadingInfo && !loadingDetail, onClick = { showInstall = true }) {
+                Text("安装")
+            }
         },
         dismissButton = { MiuixTextButton(onClick = onDismiss) { Text("关闭") } },
         containerColor = Color.White,
@@ -474,44 +597,91 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
     )
 
     if (showInstall && detail != null) {
-        var name by remember { mutableStateOf(app.key) }
+        var name by remember(app.key) { mutableStateOf(app.key) }
         var installing by remember { mutableStateOf(false) }
         var installError by remember { mutableStateOf<String?>(null) }
+        val d = detail!!
         MiuixDialog(
             onDismissRequest = { if (!installing) showInstall = false },
             title = { Text("安装 ${app.name}") },
             text = {
-                Column {
-                    MiuixTextField(value = name, onValueChange = { name = it }, label = "实例名称")
-                    installError?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        PanelAppIcon(api = api, appKey = app.key, name = app.name, size = 28.dp, gradient = true)
+                        MiuixPill("版本 ${d.version}", MiuixTheme.colorScheme.primary)
+                        if (appType.isNotEmpty()) MiuixPill(appTypeLabel(appType), MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    MiuixTextField(
+                        value = name,
+                        onValueChange = { name = it; installError = null },
+                        label = "实例名称",
+                        placeholder = app.key,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "实例名称用于生成容器名，建议使用字母、数字、短横线或下划线。",
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MiuixTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                            Text(
+                                "安装参数",
+                                style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                if (d.defaultParams.isEmpty()) "该应用没有额外参数" else "将使用 ${d.defaultParams.size} 项默认参数，空密码自动生成随机密码",
+                                style = MiuixTheme.textStyles.footnote1,
+                            )
+                        }
+                    }
+                    installError?.let {
+                        Spacer(Modifier.height(8.dp))
+                        ErrorBanner(it)
+                    }
                 }
             },
             confirmButton = {
                 MiuixTextButton(enabled = !installing, onClick = {
-                    if (name.trim().isEmpty()) { installError = "实例名称不能为空"; return@MiuixTextButton }
+                    val trimmed = name.trim()
+                    if (trimmed.isEmpty()) {
+                        installError = "实例名称不能为空"
+                        return@MiuixTextButton
+                    }
+                    installError = null
                     installing = true
                     scope.launch {
                         try {
-                            api.installApp(detail!!.id, name.trim(), detail!!.defaultParams)
-                            onInstalled()
-                        } catch (e: Exception) { installError = e.message ?: "安装失败"; installing = false }
+                            api.installApp(d.id, trimmed, d.defaultParams)
+                            onInstalled(trimmed)
+                        } catch (e: Exception) {
+                            installError = e.message ?: "安装失败"
+                            installing = false
+                        }
                     }
-                }) { if (installing) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("安装") }
+                }) {
+                    if (installing) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            MiuixSpinner(size = 16.dp, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text("安装中…")
+                        }
+                    } else {
+                        Text("开始安装")
+                    }
+                }
             },
             dismissButton = { MiuixTextButton(enabled = !installing, onClick = { showInstall = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
-    }
-}
-
-private object AppIconCache {
-    private val icons = mutableMapOf<String, ImageBitmap>()
-
-    fun get(baseUrl: String, key: String): ImageBitmap? = synchronized(icons) { icons["$baseUrl|$key"] }
-
-    fun put(baseUrl: String, key: String, bitmap: ImageBitmap) {
-        synchronized(icons) { icons["$baseUrl|$key"] = bitmap }
     }
 }
 
@@ -523,19 +693,16 @@ private fun PanelAppIcon(
     size: Dp = 42.dp,
     gradient: Boolean = false,
 ) {
+    val context = LocalContext.current
+    val cacheDir = remember(context) { context.cacheDir }
     val bitmap by produceState<ImageBitmap?>(
-        initialValue = AppIconCache.get(api.config.baseUrl, appKey),
+        initialValue = AppIconLoader.peek(api.config.baseUrl, appKey),
         api.config.baseUrl,
         appKey,
     ) {
-        if (value != null || appKey.isBlank()) return@produceState
-        val loaded = api.loadAppIcon(appKey)?.let { bytes ->
-            runCatching {
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-            }.getOrNull()
+        if (value == null && appKey.isNotBlank()) {
+            value = AppIconLoader.load(api, appKey, cacheDir)
         }
-        if (loaded != null) AppIconCache.put(api.config.baseUrl, appKey, loaded)
-        value = loaded
     }
     val shape = RoundedCornerShape(size * 0.28f)
     val bmp = bitmap

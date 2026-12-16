@@ -29,7 +29,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Memory
@@ -101,6 +103,7 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
     var keyword by remember { mutableStateOf("") }
     var showPull by remember { mutableStateOf(false) }
     var operating by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
     var deleteTarget by remember { mutableStateOf<ImageItem?>(null) }
 
     fun load() {
@@ -128,7 +131,8 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
             )
         } else {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("共 ${items.size} 个镜像", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), modifier = Modifier.weight(1f))
+                Text("共 ${items.size} 个镜像 · 占用 ${fmtBytes(items.sumOf { it.size })}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), modifier = Modifier.weight(1f))
+                if (operating) { MiuixSpinner(size = 16.dp, strokeWidth = 2.dp); Spacer(Modifier.width(8.dp)) }
                 ActionButton(text = "拉取镜像", icon = Icons.Rounded.Download, onClick = { showPull = true })
             }
         }
@@ -146,20 +150,41 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
-                if (filtered.isEmpty()) item { EmptyCard("没有找到镜像") }
+                notice?.let { item { NoticeBanner(it) } }
+                if (!embedded) {
+                    item {
+                        Text(
+                            "共 ${filtered.size} 个镜像 · 占用 ${fmtBytes(filtered.sumOf { it.size })}",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                    }
+                }
+                if (filtered.isEmpty()) item { EmptyCard(if (items.isEmpty()) "还没有镜像" else "没有找到匹配的镜像") }
                 items(filtered, key = { it.id }) { image ->
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            MiuixIconBadge(icon = Icons.Rounded.Layers, size = 40.dp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            MiuixIconBadge(icon = Icons.Rounded.Layers, size = 38.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(image.displayName, style = MiuixTheme.textStyles.headline1, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Spacer(Modifier.height(3.dp))
+                                Text(image.displayName, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.height(2.dp))
                                 Text(listOf(fmtBytes(image.size), image.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                             }
-                            if (image.isUsed) MiuixPill("使用中", MiuixTheme.colorScheme.primary)
-                            IconButton(onClick = { deleteTarget = image }) {
-                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(6.dp))
+                            if (image.isUsed) {
+                                MiuixPill("使用中", MiuixTheme.colorScheme.primary)
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            IconButton(
+                                onClick = { deleteTarget = image },
+                                modifier = Modifier.size(34.dp),
+                                backgroundColor = MiuixTheme.colorScheme.errorContainer,
+                                cornerRadius = 999.dp,
+                                minWidth = 34.dp,
+                                minHeight = 34.dp,
+                            ) {
+                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixTheme.colorScheme.error, modifier = Modifier.size(17.dp))
                             }
                         }
                     }
@@ -170,19 +195,36 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
 
     if (showPull) {
         var imageName by remember { mutableStateOf("") }
+        var pullError by remember { mutableStateOf<String?>(null) }
         MiuixDialog(
             onDismissRequest = { showPull = false },
             title = { Text("拉取镜像") },
-            text = { MiuixTextField(value = imageName, onValueChange = { imageName = it }, label = "镜像名称", placeholder = "例如 nginx:latest") },
+            text = {
+                Column {
+                    MiuixTextField(value = imageName, onValueChange = { imageName = it; pullError = null }, label = "镜像名称", placeholder = "例如 nginx:latest")
+                    Spacer(Modifier.height(4.dp))
+                    Text("支持 Docker Hub 名称或完整仓库地址，可附加标签。", style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                    pullError?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+                }
+            },
             confirmButton = {
                 MiuixTextButton(onClick = {
-                    if (imageName.trim().isNotEmpty()) {
-                        showPull = false
-                        operating = true
-                        scope.launch {
-                            try { api.pullImage(imageName.trim()); error = "已提交拉取：${imageName.trim()}" } catch (e: Exception) { error = e.message ?: "拉取失败" }
-                            operating = false
-                        }
+                    val name = imageName.trim()
+                    if (name.isEmpty()) {
+                        pullError = "请输入镜像名称"
+                        return@MiuixTextButton
+                    }
+                    showPull = false
+                    operating = true
+                    notice = null
+                    error = null
+                    scope.launch {
+                        try {
+                            api.pullImage(name)
+                            notice = "已提交拉取：$name"
+                            load()
+                        } catch (e: Exception) { error = e.message ?: "拉取失败" }
+                        operating = false
                     }
                 }) { Text("拉取") }
             },
@@ -256,13 +298,14 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
             title = "运行环境",
             onBack = onBack,
             actions = {
-                IconButton(onClick = {
+                IconButton(enabled = !operating, onClick = {
                     operating = true
                     scope.launch {
                         try { api.syncRuntimes(); load() } catch (e: Exception) { error = e.message ?: "同步失败" }
                         operating = false
                     }
                 }) { Icon(Icons.Rounded.Sync, "同步", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface) }
+                if (operating) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
                 IconButton(onClick = { load() }) {
                     Icon(Icons.Rounded.Refresh, "刷新", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface)
                 }
@@ -285,7 +328,14 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
-                if (items.isEmpty()) item { EmptyCard("还没有运行环境") }
+                item {
+                    Text(
+                        "共 ${items.size} 个运行环境 · 运行 ${items.count { it.isRunning }}",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    )
+                }
+                if (items.isEmpty()) item { EmptyCard(if (filter.isBlank()) "还没有运行环境" else "没有匹配的运行环境") }
                 items(items, key = { it.id }) { item ->
                     val statusColor = when (item.status) {
                         "Running" -> MiuixTheme.colorScheme.primary
@@ -299,14 +349,25 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                                 MiuixIconBadge(icon = Icons.Rounded.Memory, size = 42.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(item.name, style = MiuixTheme.textStyles.headline1)
+                                    Text(item.name, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Spacer(Modifier.height(2.dp))
                                     Text(
                                         listOf(item.typeLabel, item.version, if (item.port.isNotEmpty()) "端口 ${item.port}" else "").filter { it.isNotEmpty() }.joinToString(" · "),
                                         style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                     if (item.codeDir.isNotEmpty()) Text(item.codeDir, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                MiuixPill(item.status, statusColor)
+                                Spacer(Modifier.width(6.dp))
+                                MiuixPill(
+                                    when (item.status) {
+                                        "Running" -> "运行中"
+                                        "Stopped" -> "已停止"
+                                        else -> item.status.ifEmpty { "未知" }
+                                    },
+                                    statusColor,
+                                )
                             }
                             Spacer(Modifier.height(10.dp))
                             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -391,11 +452,17 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
         com.panelpilot.android.ui.components.MiuixTopBar(
             title = "Node 模块 · ${runtime.name}",
             onBack = onBack,
-            actions = { ActionButton(text = "安装", onClick = { showInstall = true }) },
+            actions = {
+                if (operating) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                IconButton(onClick = { load() }) {
+                    Icon(Icons.Rounded.Refresh, "刷新", tint = MiuixTheme.colorScheme.onSurface)
+                }
+                ActionButton(text = "安装", onClick = { showInstall = true })
+            },
         )
         Spacer(Modifier.height(8.dp))
         when {
-            loading && items.isEmpty() -> MiuixLoadingView()
+            loading && items.isEmpty() -> MiuixLoadingView("正在加载 Node 模块…")
             error != null && items.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -403,25 +470,51 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
+                item {
+                    Text(
+                        "共 ${items.size} 个模块",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    )
+                }
                 if (items.isEmpty()) item { EmptyCard("还没有安装 Node 模块") }
                 items(items, key = { it.name }) { module ->
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
-                        Row(verticalAlignment = Alignment.Top) {
-                            Column(Modifier.weight(1f)) {
-                                Text(module.name, style = MiuixTheme.textStyles.headline1)
-                                if (module.version.isNotEmpty()) Text(module.version, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = MiuixTheme.colorScheme.primary)
-                                if (module.description.isNotEmpty()) Text(module.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        Column {
+                            Row(verticalAlignment = Alignment.Top) {
+                                MiuixIconBadge(icon = Icons.Rounded.Extension, size = 38.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(module.name, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                        if (module.version.isNotEmpty()) {
+                                            Spacer(Modifier.width(6.dp))
+                                            MiuixPill(module.version, MiuixTheme.colorScheme.primary)
+                                        }
+                                    }
+                                    if (module.description.isNotEmpty()) {
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(module.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 3, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
                             }
-                            MiuixTextButton(onClick = {
-                                scope.launch {
-                                    try { api.operateNodeModule(runtime.id, "update", module.name); load() } catch (e: Exception) { error = e.message ?: "更新失败" }
-                                }
-                            }) { Text("更新") }
-                            MiuixTextButton(onClick = {
-                                scope.launch {
-                                    try { api.operateNodeModule(runtime.id, "uninstall", module.name); load() } catch (e: Exception) { error = e.message ?: "卸载失败" }
-                                }
-                            }) { Text("卸载", color = MiuixTheme.colorScheme.error) }
+                            Spacer(Modifier.height(8.dp))
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ActionButton(text = "更新", outlined = true, enabled = !operating, onClick = {
+                                    operating = true
+                                    scope.launch {
+                                        try { api.operateNodeModule(runtime.id, "update", module.name); load() } catch (e: Exception) { error = e.message ?: "更新失败" }
+                                        operating = false
+                                    }
+                                })
+                                ActionButton(text = "卸载", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, enabled = !operating, onClick = {
+                                    operating = true
+                                    scope.launch {
+                                        try { api.operateNodeModule(runtime.id, "uninstall", module.name); load() } catch (e: Exception) { error = e.message ?: "卸载失败" }
+                                        operating = false
+                                    }
+                                })
+                            }
                         }
                     }
                 }
@@ -432,29 +525,44 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
     if (showInstall) {
         var name by remember { mutableStateOf("") }
         var pkgManager by remember { mutableStateOf("npm") }
+        var installError by remember { mutableStateOf<String?>(null) }
+        var installing by remember { mutableStateOf(false) }
         MiuixDialog(
-            onDismissRequest = { showInstall = false },
+            onDismissRequest = { if (!installing) showInstall = false },
             title = { Text("安装 Node 模块") },
             text = {
                 Column {
-                    MiuixTextField(value = name, onValueChange = { name = it }, label = "模块名", placeholder = "例如 axios@1.7.0")
+                    MiuixTextField(value = name, onValueChange = { name = it; installError = null }, label = "模块名", placeholder = "例如 axios@1.7.0")
                     Spacer(Modifier.height(8.dp))
+                    Text("包管理器", style = MiuixTheme.textStyles.footnote1, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
                     ChipRow(listOf("npm" to "npm", "yarn" to "yarn"), pkgManager) { pkgManager = it }
+                    installError?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
                 }
             },
             confirmButton = {
-                MiuixTextButton(onClick = {
-                    if (name.trim().isNotEmpty()) {
-                        showInstall = false
-                        operating = true
-                        scope.launch {
-                            try { api.operateNodeModule(runtime.id, "install", name.trim(), pkgManager); load() } catch (e: Exception) { error = e.message ?: "安装失败" }
-                            operating = false
-                        }
+                MiuixTextButton(enabled = !installing, onClick = {
+                    val module = name.trim()
+                    if (module.isEmpty()) {
+                        installError = "请输入模块名"
+                        return@MiuixTextButton
                     }
-                }) { Text("安装") }
+                    installing = true
+                    installError = null
+                    scope.launch {
+                        try {
+                            api.operateNodeModule(runtime.id, "install", module, pkgManager)
+                            showInstall = false
+                            load()
+                        } catch (e: Exception) {
+                            installError = e.message ?: "安装失败"
+                        }
+                        installing = false
+                    }
+                }) {
+                    if (installing) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("安装")
+                }
             },
-            dismissButton = { MiuixTextButton(onClick = { showInstall = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(enabled = !installing, onClick = { showInstall = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -468,6 +576,7 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var keyword by remember { mutableStateOf("") }
+    var operating by remember { mutableStateOf(false) }
 
     fun load() {
         loading = true
@@ -484,6 +593,7 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
             title = "PHP 扩展 · ${runtime.name}",
             onBack = onBack,
             actions = {
+                if (operating) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
                 IconButton(onClick = { load() }) {
                     Icon(Icons.Rounded.Refresh, "刷新", tint = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.onSurface)
                 }
@@ -516,29 +626,47 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
                     val support = current?.supportExtensions.orEmpty().filter {
                         keyword.isBlank() || it.name.contains(keyword, true) || it.description.contains(keyword, true)
                     }
+                    item {
+                        Text(
+                            text = "可安装扩展 · 共 ${support.size} 个",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                    }
+                    if (support.isEmpty()) item { EmptyCard("没有找到匹配的扩展") }
                     items(support, key = { it.name }) { ext ->
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                MiuixIconBadge(icon = Icons.Rounded.Code, size = 36.dp)
+                                Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(ext.name, style = MiuixTheme.textStyles.headline1)
+                                        Text(ext.name, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                         if (ext.installed) {
-                                            Spacer(Modifier.width(8.dp))
+                                            Spacer(Modifier.width(6.dp))
                                             MiuixPill("已安装", MiuixTheme.colorScheme.primary)
                                         }
                                     }
-                                    if (ext.description.isNotEmpty()) Text(ext.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                                    if (ext.description.isNotEmpty()) {
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(ext.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
                                 }
+                                Spacer(Modifier.width(8.dp))
                                 if (ext.installed) {
-                                    ActionButton(text = "卸载", outlined = true, danger = true, onClick = {
+                                    ActionButton(text = "卸载", outlined = true, danger = true, enabled = !operating, onClick = {
+                                        operating = true
                                         scope.launch {
                                             try { api.operatePhpExtension(runtime.id, ext.name, false); load() } catch (e: Exception) { error = e.message ?: "卸载失败" }
+                                            operating = false
                                         }
                                     })
                                 } else {
-                                    ActionButton(text = "安装", outlined = true, onClick = {
+                                    ActionButton(text = "安装", outlined = true, enabled = !operating, onClick = {
+                                        operating = true
                                         scope.launch {
                                             try { api.operatePhpExtension(runtime.id, ext.name, true); load() } catch (e: Exception) { error = e.message ?: "安装失败" }
+                                            operating = false
                                         }
                                     })
                                 }

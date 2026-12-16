@@ -986,14 +986,26 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
+                item {
+                    Text(
+                        "共 ${accounts.size} 个备份账号",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    )
+                }
                 if (localDir.isNotEmpty()) {
                     item {
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 MiuixIconBadge(icon = Icons.Rounded.Backup, size = 40.dp)
                                 Spacer(Modifier.width(10.dp))
-                                Column {
-                                    Text("本地备份目录", style = MiuixTheme.textStyles.headline1)
+                                Column(Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text("本地备份目录", style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium)
+                                        Spacer(Modifier.width(6.dp))
+                                        MiuixPill("本地", MiuixTheme.colorScheme.primary)
+                                    }
+                                    Spacer(Modifier.height(2.dp))
                                     Text(localDir, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -1007,7 +1019,8 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                             MiuixIconBadge(icon = Icons.Rounded.Backup, size = 40.dp)
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(account.name, style = MiuixTheme.textStyles.headline1)
+                                Text(account.name, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.height(2.dp))
                                 Text(
                                     listOf(account.type, account.bucket, account.backupPath).filter { it.isNotEmpty() }.joinToString(" · "),
                                     style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
@@ -1015,6 +1028,7 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            Spacer(Modifier.width(6.dp))
                             if (account.isPublic) MiuixPill("公共", MiuixTheme.colorScheme.primary)
                         }
                     }
@@ -1026,12 +1040,25 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
+                item {
+                    Text(
+                        "共 ${records.size} 条备份记录",
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                    )
+                }
                 if (records.isEmpty()) item { EmptyCard("还没有备份记录") }
                 items(records, key = { it.id }) { record ->
                     val color = when (record.status) {
                         "Success" -> MiuixTheme.colorScheme.primary
                         "Failed", "Error" -> MiuixTheme.colorScheme.error
                         else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
+                    }
+                    val statusText = when (record.status) {
+                        "Success" -> "成功"
+                        "Failed" -> "失败"
+                        "Error" -> "异常"
+                        else -> record.status.ifEmpty { "未知" }
                     }
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Column {
@@ -1047,10 +1074,15 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(record.fileName, style = MiuixTheme.textStyles.headline1, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(record.fileName, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                        Spacer(Modifier.width(6.dp))
+                                        MiuixPill(statusText, color)
+                                    }
+                                    Spacer(Modifier.height(2.dp))
                                     Text(listOf(record.accountName, record.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                                     if (record.description.isNotEmpty()) Text(record.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                                    if (record.message.isNotEmpty()) Text(record.message, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = if (record.status == "Failed") MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                                    if (record.message.isNotEmpty()) Text(record.message, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = if (record.status == "Failed" || record.status == "Error") MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceContainerVariant)
                                 }
                             }
                             Spacer(Modifier.height(8.dp))
@@ -1073,7 +1105,23 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
         MiuixDialog(
             onDismissRequest = { downloadUrl = null },
             title = { Text("备份下载地址") },
-            text = { Text(url.ifEmpty { "没有获取到下载地址" }, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant)) },
+            text = {
+                Column {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MiuixTheme.colorScheme.secondaryContainer,
+                    ) {
+                        Text(
+                            text = url.ifEmpty { "没有获取到下载地址" },
+                            style = MiuixTheme.textStyles.footnote1.copy(fontFamily = FontFamily.Monospace, color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text("复制链接后可在浏览器中下载备份文件。", style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                }
+            },
             confirmButton = {
                 MiuixTextButton(onClick = {
                     if (url.isNotEmpty()) clipboard.setText(AnnotatedString(url))
