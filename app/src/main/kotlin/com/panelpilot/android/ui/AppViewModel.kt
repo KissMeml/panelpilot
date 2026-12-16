@@ -264,10 +264,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val info = updateManager.checkForUpdate()
-                _updateState.value = _updateState.value.copy(
+                val latest = _updateState.value
+                // Keep the downloaded APK only if it is still the same release; a newer
+                // release must be downloaded fresh instead of installing a stale package.
+                val sameRelease = info != null &&
+                    latest.info?.versionCode == info.versionCode &&
+                    latest.info?.apkUrl == info.apkUrl
+                _updateState.value = latest.copy(
                     checking = false,
                     info = info,
                     error = null,
+                    downloadedFile = if (sameRelease) latest.downloadedFile else null,
+                    progress = if (sameRelease) latest.progress else 0,
                     message = if (info == null && !silent) "当前已是最新版本" else null,
                 )
             } catch (e: Exception) {
@@ -312,6 +320,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun installDownloadedUpdate(): Boolean {
         val file = _updateState.value.downloadedFile ?: return false
+        if (!file.exists()) {
+            _updateState.value = _updateState.value.copy(
+                downloadedFile = null,
+                progress = 0,
+                error = "安装包已失效，请重新下载",
+            )
+            return false
+        }
         return try {
             val started = updateManager.installApk(file)
             _updateState.value = if (started) {

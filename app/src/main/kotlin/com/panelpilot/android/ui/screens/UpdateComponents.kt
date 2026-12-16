@@ -83,7 +83,9 @@ fun UpdateDialog(
     val updateState by viewModel.updateState.collectAsState()
     val info = updateState.info
     MiuixDialog(
-        onDismissRequest = { if (!updateState.downloading) onDismiss() },
+        // Downloading continues in the view model, so closing the dialog (including with
+        // the system back gesture) is always safe; the banner keeps showing progress.
+        onDismissRequest = onDismiss,
         title = {
             Text(
                 text = if (info != null) "发现新版本 v${info.versionName}" else "检查更新",
@@ -188,11 +190,14 @@ fun UpdateDialog(
             }
         },
         dismissButton = {
-            MiuixTextButton(
-                enabled = !updateState.downloading,
-                onClick = onDismiss,
-            ) {
-                Text(if (info != null) "稍后" else "关闭")
+            MiuixTextButton(onClick = onDismiss) {
+                Text(
+                    when {
+                        updateState.downloading -> "后台下载"
+                        info != null -> "稍后"
+                        else -> "关闭"
+                    },
+                )
             }
         },
     )

@@ -914,6 +914,7 @@ private fun MoreScreen(
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
     var deleteProfileTarget by remember { mutableStateOf<PanelProfile?>(null) }
+    val updateState by viewModel.updateState.collectAsState()
     val groups = listOf(
         "常用" to listOf(
             Triple(Icons.Rounded.Apps, "应用商店", "浏览、安装和管理应用") to "apps",
@@ -1082,7 +1083,12 @@ private fun MoreScreen(
                             .height(1.dp)
                             .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.7f))
                     )
-                    IconActionRow(Icons.Rounded.Refresh, "检查更新", "当前版本 v${viewModel.appVersionName()}") {
+                    val updateSubtitle = when {
+                        updateState.downloading -> "正在下载更新 ${updateState.progress}%"
+                        updateState.info != null -> "发现新版本 v${updateState.info?.versionName}"
+                        else -> "当前版本 v${viewModel.appVersionName()}"
+                    }
+                    IconActionRow(Icons.Rounded.Refresh, "检查更新", updateSubtitle) {
                         onOpenUpdate()
                     }
                     Box(
