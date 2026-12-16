@@ -764,7 +764,17 @@ suspend fun PanelApi.loadInstalledApps(name: String = ""): List<AppInstalledItem
         put("all", false); put("sync", false); put("checkUpdate", false); put("appStore", true)
     })
     return data.jsonObject.items().map {
-        AppInstalledItem(it.i("id"), it.s("name"), it.s("appName"), it.s("version"), it.s("status"), it.i("httpPort"), it.b("canUpdate"))
+        AppInstalledItem(
+            id = it.i("id"),
+            name = it.s("name"),
+            appName = it.s("appName"),
+            version = it.s("version"),
+            status = it.s("status"),
+            httpPort = it.i("httpPort"),
+            canUpdate = it.b("canUpdate"),
+            appKey = it.s("appKey").ifEmpty { it.o("app")?.s("key") ?: "" },
+            icon = it.s("icon"),
+        )
     }
 }
 

@@ -135,6 +135,7 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
     var recordsFor by remember { mutableStateOf<CronjobItem?>(null) }
     var deleteTarget by remember { mutableStateOf<CronjobItem?>(null) }
     var operating by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
 
     fun load() {
         loading = true
@@ -167,7 +168,19 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "共 ${items.size} 个 · 启用 ${items.count { it.isEnabled }}",
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (operating) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp)
+                    }
+                }
                 error?.let { item { ErrorBanner(it) } }
+                notice?.let { item { NoticeBanner(it) } }
                 if (items.isEmpty()) item { EmptyCard("还没有计划任务") }
                 items(items, key = { it.id }) { item ->
                     val recordColor = when (item.lastRecordStatus) {
@@ -175,15 +188,17 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                         "Failed", "Error" -> MiuixTheme.colorScheme.error
                         else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
-                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
+                    MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 MiuixIconBadge(icon = Icons.Rounded.Schedule, size = 40.dp)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(item.name, style = MiuixTheme.textStyles.headline1, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("${item.typeLabel} · ${item.spec}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
+                                    Text(item.name, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Spacer(Modifier.height(2.dp))
+                                    Text("${item.typeLabel} · ${item.spec}", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
+                                Spacer(Modifier.width(8.dp))
                                 Switch(
                                     checked = item.isEnabled,
                                     onCheckedChange = { enabled ->
@@ -193,22 +208,39 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                                     },
                                 )
                             }
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(8.dp))
                             if (item.lastRecordStatus.isNotEmpty()) {
-                                Text(
-                                    text = "上次：${if (item.lastRecordStatus == "Success") "成功" else if (item.lastRecordStatus == "Failed") "失败" else item.lastRecordStatus}  ${item.lastRecordTime}",
-                                    style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
-                                    color = recordColor,
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    MiuixPill(
+                                        text = when (item.lastRecordStatus) {
+                                            "Success" -> "成功"
+                                            "Failed" -> "失败"
+                                            else -> item.lastRecordStatus
+                                        },
+                                        color = recordColor,
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = item.lastRecordTime.ifEmpty { "上次执行" },
+                                        style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                                    )
+                                }
                             } else {
                                 Text(if (item.isEnabled) "已启用，尚未执行" else "已禁用", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                             }
                             Spacer(Modifier.height(8.dp))
-                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ActionButton(text = "执行", icon = Icons.Rounded.PlayArrow, outlined = true, enabled = !operating, onClick = {
                                     operating = true
+                                    notice = null
+                                    error = null
                                     scope.launch {
-                                        try { api.runCronjobOnce(item.id); error = "${item.name}：已触发执行" } catch (e: Exception) { error = e.message ?: "执行失败" }
+                                        try {
+                                            api.runCronjobOnce(item.id)
+                                            notice = "${item.name}：已触发执行"
+                                        } catch (e: Exception) {
+                                            error = e.message ?: "执行失败"
+                                        }
                                         operating = false
                                     }
                                 })

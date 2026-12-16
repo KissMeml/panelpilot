@@ -441,6 +441,8 @@ data class AppInstalledItem(
     val status: String,
     val httpPort: Int,
     val canUpdate: Boolean,
+    val appKey: String = "",
+    val icon: String = "",
 ) {
     val isRunning: Boolean get() = status.equals("running", ignoreCase = true)
 }

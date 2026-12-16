@@ -246,7 +246,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                     items(filtered, key = { it.id }) { app ->
                         MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp), onClick = { detailApp = app }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                PanelAppIcon(api = api, app = app, size = 42.dp)
+                                PanelAppIcon(api = api, appKey = app.key, name = app.name, size = 42.dp, gradient = app.installed)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -303,7 +303,7 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                MiuixIconBadge(icon = Icons.Rounded.Apps, size = 40.dp)
+                                PanelAppIcon(api = api, appKey = item.appKey, name = item.appName.ifEmpty { item.name }, size = 40.dp, gradient = true)
                                 Spacer(Modifier.width(10.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
@@ -422,7 +422,7 @@ private fun AppDetailDialog(api: PanelApi, app: AppStoreItem, onDismiss: () -> U
         onDismissRequest = onDismiss,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                PanelAppIcon(api = api, app = app, size = 30.dp)
+                PanelAppIcon(api = api, appKey = app.key, name = app.name, size = 30.dp, gradient = app.installed)
                 Spacer(Modifier.width(8.dp))
                 Text(app.name)
             }
@@ -516,19 +516,25 @@ private object AppIconCache {
 }
 
 @Composable
-private fun PanelAppIcon(api: PanelApi, app: AppStoreItem, size: Dp = 42.dp) {
+private fun PanelAppIcon(
+    api: PanelApi,
+    appKey: String,
+    name: String,
+    size: Dp = 42.dp,
+    gradient: Boolean = false,
+) {
     val bitmap by produceState<ImageBitmap?>(
-        initialValue = AppIconCache.get(api.config.baseUrl, app.key),
+        initialValue = AppIconCache.get(api.config.baseUrl, appKey),
         api.config.baseUrl,
-        app.key,
+        appKey,
     ) {
-        if (value != null) return@produceState
-        val loaded = api.loadAppIcon(app.key)?.let { bytes ->
+        if (value != null || appKey.isBlank()) return@produceState
+        val loaded = api.loadAppIcon(appKey)?.let { bytes ->
             runCatching {
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
             }.getOrNull()
         }
-        if (loaded != null) AppIconCache.put(api.config.baseUrl, app.key, loaded)
+        if (loaded != null) AppIconCache.put(api.config.baseUrl, appKey, loaded)
         value = loaded
     }
     val shape = RoundedCornerShape(size * 0.28f)
@@ -536,7 +542,7 @@ private fun PanelAppIcon(api: PanelApi, app: AppStoreItem, size: Dp = 42.dp) {
     if (bmp != null) {
         Image(
             bitmap = bmp,
-            contentDescription = app.name,
+            contentDescription = name,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(size)
@@ -544,7 +550,7 @@ private fun PanelAppIcon(api: PanelApi, app: AppStoreItem, size: Dp = 42.dp) {
                 .background(MiuixTheme.colorScheme.secondaryContainer),
         )
     } else {
-        MiuixIconBadge(icon = Icons.Rounded.Apps, size = size, gradient = app.installed)
+        MiuixIconBadge(icon = Icons.Rounded.Apps, size = size, gradient = gradient)
     }
 }
 
@@ -1652,13 +1658,15 @@ fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 MiuixIconBadge(icon = Icons.Rounded.PeopleAlt, size = 46.dp, gradient = true)
                                 Spacer(Modifier.width(12.dp))
-                                Column {
-                                    Text(current.name, style = MiuixTheme.textStyles.headline1)
+                                Column(Modifier.weight(1f)) {
+                                    Text(current.name, style = MiuixTheme.textStyles.title4, fontWeight = FontWeight.SemiBold)
                                     Text("当前登录用户", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                                 }
+                                MiuixPill(current.role.ifEmpty { "用户" }, MiuixTheme.colorScheme.primary)
                             }
                             Spacer(Modifier.height(10.dp))
-                            InfoRow("角色", current.role.ifEmpty { "-" })
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(MiuixTheme.colorScheme.dividerLine))
+                            Spacer(Modifier.height(4.dp))
                             InfoRow("两步验证", if (current.mfaStatus.contains("nable", true)) "已开启" else "未开启")
                         }
                     }
@@ -1694,12 +1702,25 @@ fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
                 items(groups, key = { it.id }) { group ->
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            MiuixIconBadge(icon = Icons.Rounded.Apps, size = 38.dp)
+                            Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(group.name, style = MiuixTheme.textStyles.headline1)
-                                if (group.isDefault) Text("默认分组", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = MiuixTheme.colorScheme.primary)
+                                Text(group.name, style = MiuixTheme.textStyles.headline1, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (group.isDefault) {
+                                    Spacer(Modifier.height(3.dp))
+                                    MiuixPill("默认分组", MiuixTheme.colorScheme.primary)
+                                }
                             }
-                            IconButton(onClick = { deleteGroupTarget = group }) {
-                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixTheme.colorScheme.error)
+                            Spacer(Modifier.width(4.dp))
+                            IconButton(
+                                onClick = { deleteGroupTarget = group },
+                                modifier = Modifier.size(34.dp),
+                                backgroundColor = MiuixTheme.colorScheme.errorContainer,
+                                cornerRadius = 999.dp,
+                                minWidth = 34.dp,
+                                minHeight = 34.dp,
+                            ) {
+                                Icon(Icons.Rounded.DeleteOutline, "删除", tint = MiuixTheme.colorScheme.error, modifier = Modifier.size(17.dp))
                             }
                         }
                     }
