@@ -37,6 +37,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -384,6 +385,8 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
     val gate = remember { LoadGate() }
     val logGate = remember { LoadGate() }
     var logLoading by remember { mutableStateOf(false) }
+
+    BackHandler { onBack() }
 
     fun load() {
         val token = gate.next()

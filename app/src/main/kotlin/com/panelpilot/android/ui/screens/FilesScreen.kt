@@ -551,7 +551,9 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
         }
     }
 
-    BackHandler(enabled = dirty) { showDiscardDialog = true }
+    BackHandler(enabled = loading || saving) { /* ignore back while busy */ }
+    BackHandler(enabled = !loading && !saving && dirty) { showDiscardDialog = true }
+    BackHandler(enabled = !loading && !saving && !dirty) { onBack() }
 
     Column(
         modifier = Modifier
@@ -670,6 +672,8 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     val gate = remember { LoadGate() }
+
+    BackHandler { onBack() }
 
     fun load() {
         val token = gate.next()

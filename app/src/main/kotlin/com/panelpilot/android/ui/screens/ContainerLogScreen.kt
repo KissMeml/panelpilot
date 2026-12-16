@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,6 +61,8 @@ fun ContainerLogScreen(
     var reloadKey by remember { mutableIntStateOf(0) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val scrollState = rememberScrollState()
+
+    BackHandler { onBack() }
 
     DisposableEffect(api, containerName, reloadKey) {
         var cancelled = false

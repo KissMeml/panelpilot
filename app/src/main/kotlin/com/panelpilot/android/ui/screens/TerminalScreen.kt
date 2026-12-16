@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +74,8 @@ fun TerminalScreen(
     var clientRef by remember { mutableStateOf<TerminalClient?>(null) }
     val scrollState = rememberScrollState()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
+
+    BackHandler { onBack() }
 
     LaunchedEffect(api, path, query) {
         rawOutput = ""

@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -341,6 +342,8 @@ private fun WebsiteDetail(
     var refreshing by remember { mutableStateOf(false) }
     var logUpdatedAt by remember { mutableStateOf("") }
     var logRefreshFailed by remember { mutableStateOf(false) }
+
+    BackHandler { onBack() }
 
     suspend fun fetchLog(silent: Boolean) {
         if (silent && (loadingLog || refreshing)) return

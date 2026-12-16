@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Sync
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -451,6 +452,8 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
 
     val gate = remember { LoadGate() }
 
+    BackHandler { onBack() }
+
     fun load() {
         val token = gate.next()
         loading = true
@@ -602,6 +605,8 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
     var operating by remember { mutableStateOf(false) }
 
     val gate = remember { LoadGate() }
+
+    BackHandler { onBack() }
 
     fun load() {
         val token = gate.next()

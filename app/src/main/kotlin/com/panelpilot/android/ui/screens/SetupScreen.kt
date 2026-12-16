@@ -33,6 +33,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -88,6 +89,8 @@ fun SetupScreen(
             onSaved?.invoke()
         }
     }
+
+    BackHandler(enabled = onCancel != null) { onCancel?.invoke() }
 
     Box(
         modifier = modifier

@@ -62,6 +62,7 @@ import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Surface
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -125,6 +126,7 @@ fun HomeScreen(viewModel: AppViewModel) {
     if (api != null) {
         val route = terminalRoute
         if (route != null) {
+            BackHandler { terminalRoute = null }
             TerminalScreen(
                 api = api,
                 title = route.title,
@@ -136,6 +138,7 @@ fun HomeScreen(viewModel: AppViewModel) {
         }
         val module = openModule
         if (module != null) {
+            BackHandler { openModule = null }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -184,6 +187,11 @@ fun HomeScreen(viewModel: AppViewModel) {
             },
         )
         return
+    }
+
+    // On secondary tabs, system back returns to the overview tab first.
+    BackHandler(enabled = selectedTab != 0 && !(selectedTab == 1 && websiteDetailOpen)) {
+        selectedTab = 0
     }
 
     Scaffold(
