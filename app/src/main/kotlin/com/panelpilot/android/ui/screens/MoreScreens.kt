@@ -756,12 +756,23 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
     var editTarget by remember { mutableStateOf<HostItem?>(null) }
     var showAdd by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<HostItem?>(null) }
+    val gate = remember { LoadGate() }
 
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
-            try { items = api.loadHosts(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadHosts()
+                if (!gate.isCurrent(token)) return@launch
+                items = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
 
@@ -873,7 +884,13 @@ fun HostsScreen(api: PanelApi, onBack: () -> Unit, openTerminal: (HostItem) -> U
                 MiuixTextButton(onClick = {
                     deleteTarget = null
                     scope.launch {
-                        try { api.deleteHost(target.id); notice = "已删除主机 ${target.name}"; load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                        try {
+                            api.deleteHost(target.id)
+                            notice = "已删除主机 ${target.name}"
+                            load()
+                        } catch (e: Exception) {
+                            error = e.message ?: "删除失败"
+                        }
                     }
                 }) { Text("删除", color = MiuixTheme.colorScheme.error) }
             },
@@ -900,7 +917,7 @@ private fun HostEditDialog(api: PanelApi, host: HostItem?, onDismiss: () -> Unit
     var saving by remember { mutableStateOf(false) }
 
     MiuixDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(if (host == null) "添加主机" else "编辑主机") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -949,6 +966,11 @@ private fun HostEditDialog(api: PanelApi, host: HostItem?, onDismiss: () -> Unit
                     error = "名称、地址、端口和用户名不能为空"
                     return@MiuixTextButton
                 }
+                if (portVal !in 1..65535) {
+                    error = "端口范围应为 1-65535"
+                    return@MiuixTextButton
+                }
+                error = null
                 saving = true
                 scope.launch {
                     try {
@@ -958,7 +980,7 @@ private fun HostEditDialog(api: PanelApi, host: HostItem?, onDismiss: () -> Unit
                 }
             }) { if (saving) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("保存") }
         },
-        dismissButton = { MiuixTextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { MiuixTextButton(enabled = !saving, onClick = onDismiss) { Text("取消") } },
         containerColor = Color.White,
         shape = RoundedCornerShape(28.dp),
     )
@@ -983,23 +1005,58 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
     var serviceConfigText by remember { mutableStateOf("") }
     var configTarget by remember { mutableStateOf<SupervisorProcessItem?>(null) }
     var processConfigText by remember { mutableStateOf("") }
+    var logLoading by remember { mutableStateOf(false) }
+    val gate = remember { LoadGate() }
+    val logGate = remember { LoadGate() }
 
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
             try {
-                status = api.loadSupervisorStatus()
-                processes = api.loadSupervisorProcesses()
+                val nextStatus = api.loadSupervisorStatus()
+                val nextProcesses = api.loadSupervisorProcesses()
+                if (!gate.isCurrent(token)) return@launch
+                status = nextStatus
+                processes = nextProcesses
                 loading = false
-            } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
+        }
+    }
+
+    fun loadProcessLog(item: SupervisorProcessItem, file: String) {
+        val token = logGate.next()
+        logLoading = true
+        logContent = ""
+        scope.launch {
+            try {
+                val data = api.loadSupervisorProcessFile(item.name, file)
+                if (!logGate.isCurrent(token)) return@launch
+                logContent = data
+                logLoading = false
+            } catch (e: Exception) {
+                if (!logGate.isCurrent(token)) return@launch
+                logContent = e.message ?: "日志加载失败"
+                logLoading = false
+            }
         }
     }
 
     LaunchedEffect(Unit) { load() }
 
     Column(Modifier.fillMaxSize()) {
-        HeaderRow("Supervisor 进程", onBack, onRefresh = { load() }, action = { ActionButton(text = "添加", onClick = { showAdd = true }) })
+        HeaderRow("Supervisor 进程", onBack, onRefresh = { load() }, action = {
+            if (operating) {
+                MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                Spacer(Modifier.width(8.dp))
+            }
+            ActionButton(text = "添加", onClick = { showAdd = true })
+        })
         when {
             loading && status == null -> MiuixLoadingView("正在读取 Supervisor…")
             error != null && status == null -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
@@ -1087,25 +1144,42 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                                     text = if (item.isRunning) "停止" else "启动",
                                     icon = if (item.isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
                                     outlined = true,
+                                    enabled = !operating,
                                     onClick = {
+                                        operating = true
                                         scope.launch {
-                                            try { api.operateSupervisorProcess(if (item.isRunning) "stop" else "start", item.name); load() } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                            try {
+                                                api.operateSupervisorProcess(if (item.isRunning) "stop" else "start", item.name)
+                                                load()
+                                            } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                            operating = false
                                         }
                                     },
                                 )
-                                ActionButton(text = "重启", icon = Icons.Rounded.RestartAlt, outlined = true, onClick = {
-                                    scope.launch {
-                                        try { api.operateSupervisorProcess("restart", item.name); load() } catch (e: Exception) { error = e.message ?: "操作失败" }
-                                    }
-                                })
+                                ActionButton(
+                                    text = "重启",
+                                    icon = Icons.Rounded.RestartAlt,
+                                    outlined = true,
+                                    enabled = !operating,
+                                    onClick = {
+                                        operating = true
+                                        scope.launch {
+                                            try {
+                                                api.operateSupervisorProcess("restart", item.name)
+                                                load()
+                                            } catch (e: Exception) { error = e.message ?: "操作失败" }
+                                            operating = false
+                                        }
+                                    },
+                                )
                                 ActionButton(text = "日志", outlined = true, onClick = {
-                                    logTarget = item; logFile = "out.log"; logTitle = "${item.name} · out.log"
-                                    scope.launch {
-                                        try { logContent = api.loadSupervisorProcessFile(item.name, "out.log") } catch (e: Exception) { logContent = e.message ?: "" }
-                                    }
+                                    logTarget = item
+                                    logFile = "out.log"
+                                    logTitle = "${item.name} · out.log"
+                                    loadProcessLog(item, "out.log")
                                 })
-                                ActionButton(text = "编辑", outlined = true, onClick = { editTarget = item })
-                                ActionButton(text = "配置", outlined = true, onClick = {
+                                ActionButton(text = "编辑", outlined = true, enabled = !operating, onClick = { editTarget = item })
+                                ActionButton(text = "配置", outlined = true, enabled = !operating, onClick = {
                                     scope.launch {
                                         try {
                                             processConfigText = api.loadSupervisorProcessConfig(item.name)
@@ -1113,7 +1187,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                                         } catch (e: Exception) { error = e.message ?: "加载配置失败" }
                                     }
                                 })
-                                ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, onClick = {
+                                ActionButton(text = "删除", icon = Icons.Rounded.DeleteOutline, outlined = true, danger = true, enabled = !operating, onClick = {
                                     deleteTarget = item
                                 })
                             }
@@ -1130,7 +1204,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
 
     logTitle?.let { title ->
         MiuixDialog(
-            onDismissRequest = { logTitle = null; logTarget = null },
+            onDismissRequest = { logGate.next(); logTitle = null; logTarget = null },
             title = { Text(title) },
             text = {
                 Column {
@@ -1138,16 +1212,20 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                         logFile = file
                         logTarget?.let { item ->
                             logTitle = "${item.name} · $file"
-                            scope.launch {
-                                try { logContent = api.loadSupervisorProcessFile(item.name, file) } catch (e: Exception) { logContent = e.message ?: "" }
-                            }
+                            loadProcessLog(item, file)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    LogPanel(text = logContent, maxHeight = 300)
+                    if (logLoading) {
+                        Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+                            MiuixSpinner(size = 26.dp, strokeWidth = 2.dp)
+                        }
+                    } else {
+                        LogPanel(text = logContent, maxHeight = 300)
+                    }
                 }
             },
-            confirmButton = { MiuixTextButton(onClick = { logTitle = null; logTarget = null }) { Text("关闭") } },
+            confirmButton = { MiuixTextButton(onClick = { logGate.next(); logTitle = null; logTarget = null }) { Text("关闭") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -1155,6 +1233,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
     if (serviceConfigDialog) {
         var text by remember(serviceConfigText) { mutableStateOf(serviceConfigText) }
         var err by remember { mutableStateOf<String?>(null) }
+        var savingConfig by remember { mutableStateOf(false) }
         MiuixDialog(
             onDismissRequest = { serviceConfigDialog = false },
             title = { Text("Supervisor 服务配置") },
@@ -1169,17 +1248,21 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                MiuixTextButton(onClick = {
+                MiuixTextButton(enabled = !savingConfig, onClick = {
+                    savingConfig = true
                     scope.launch {
                         try {
                             api.updateSupervisorServiceConfig(text)
                             serviceConfigDialog = false
                             load()
-                        } catch (e: Exception) { err = e.message ?: "保存失败" }
+                        } catch (e: Exception) {
+                            err = e.message ?: "保存失败"
+                            savingConfig = false
+                        }
                     }
-                }) { Text("保存") }
+                }) { if (savingConfig) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("保存") }
             },
-            dismissButton = { MiuixTextButton(onClick = { serviceConfigDialog = false }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(enabled = !savingConfig, onClick = { serviceConfigDialog = false }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -1188,6 +1271,7 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
     configTarget?.let { target ->
         var text by remember(target.name, processConfigText) { mutableStateOf(processConfigText) }
         var err by remember(target.name) { mutableStateOf<String?>(null) }
+        var savingConfig by remember(target.name) { mutableStateOf(false) }
         MiuixDialog(
             onDismissRequest = { configTarget = null },
             title = { Text("进程配置 · ${target.name}") },
@@ -1202,17 +1286,21 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                MiuixTextButton(onClick = {
+                MiuixTextButton(enabled = !savingConfig, onClick = {
+                    savingConfig = true
                     scope.launch {
                         try {
                             api.updateSupervisorProcessConfig(target.name, text)
                             configTarget = null
                             load()
-                        } catch (e: Exception) { err = e.message ?: "保存失败" }
+                        } catch (e: Exception) {
+                            err = e.message ?: "保存失败"
+                            savingConfig = false
+                        }
                     }
-                }) { Text("保存") }
+                }) { if (savingConfig) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("保存") }
             },
-            dismissButton = { MiuixTextButton(onClick = { configTarget = null }) { Text("取消") } },
+            dismissButton = { MiuixTextButton(enabled = !savingConfig, onClick = { configTarget = null }) { Text("取消") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -1226,8 +1314,13 @@ fun SupervisorScreen(api: PanelApi, onBack: () -> Unit) {
             confirmButton = {
                 MiuixTextButton(onClick = {
                     deleteTarget = null
+                    operating = true
                     scope.launch {
-                        try { api.operateSupervisorProcess("delete", target.name); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                        try {
+                            api.operateSupervisorProcess("delete", target.name)
+                            load()
+                        } catch (e: Exception) { error = e.message ?: "删除失败" }
+                        operating = false
                     }
                 }) { Text("删除", color = MiuixTheme.colorScheme.error) }
             },
@@ -1253,7 +1346,7 @@ private fun SupervisorEditDialog(api: PanelApi, item: SupervisorProcessItem?, on
     var saving by remember { mutableStateOf(false) }
 
     MiuixDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!saving) onDismiss() },
         title = { Text(if (item == null) "添加进程" else "编辑进程") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -1285,6 +1378,7 @@ private fun SupervisorEditDialog(api: PanelApi, item: SupervisorProcessItem?, on
                     error = "名称、命令、目录、用户必填"
                     return@MiuixTextButton
                 }
+                error = null
                 saving = true
                 scope.launch {
                     try {
@@ -1294,7 +1388,7 @@ private fun SupervisorEditDialog(api: PanelApi, item: SupervisorProcessItem?, on
                 }
             }) { if (saving) MiuixSpinner(size = 16.dp, strokeWidth = 2.dp) else Text("保存") }
         },
-        dismissButton = { MiuixTextButton(onClick = onDismiss) { Text("取消") } },
+        dismissButton = { MiuixTextButton(enabled = !saving, onClick = onDismiss) { Text("取消") } },
         containerColor = Color.White,
         shape = RoundedCornerShape(28.dp),
     )

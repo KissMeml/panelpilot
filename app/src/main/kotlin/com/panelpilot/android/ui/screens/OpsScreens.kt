@@ -137,12 +137,24 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
     var operating by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
 
+    val gate = remember { LoadGate() }
+
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         notice = null
         scope.launch {
-            try { items = api.loadCronjobs(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadCronjobs()
+                if (!gate.isCurrent(token)) return@launch
+                items = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
 
@@ -369,12 +381,25 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
     var error by remember { mutableStateOf<String?>(null) }
     var logTitle by remember { mutableStateOf<String?>(null) }
     var logText by remember { mutableStateOf("") }
+    val gate = remember { LoadGate() }
+    val logGate = remember { LoadGate() }
+    var logLoading by remember { mutableStateOf(false) }
 
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
-            try { records = api.loadCronjobRecords(job.id); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadCronjobRecords(job.id)
+                if (!gate.isCurrent(token)) return@launch
+                records = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
 
@@ -402,12 +427,20 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
                         modifier = Modifier.fillMaxWidth(),
                         padding = PaddingValues(12.dp),
                         onClick = {
+                            val token = logGate.next()
+                            logLoading = true
+                            logText = ""
+                            logTitle = record.startTime.ifEmpty { "记录 #${record.id}" }
                             scope.launch {
                                 try {
-                                    logText = api.loadCronjobRecordLog(record.id)
-                                    logTitle = record.startTime.ifEmpty { "记录 #${record.id}" }
+                                    val data = api.loadCronjobRecordLog(record.id)
+                                    if (!logGate.isCurrent(token)) return@launch
+                                    logText = data
+                                    logLoading = false
                                 } catch (e: Exception) {
-                                    error = e.message ?: "日志加载失败"
+                                    if (!logGate.isCurrent(token)) return@launch
+                                    logText = e.message ?: "日志加载失败"
+                                    logLoading = false
                                 }
                             }
                         },
@@ -432,10 +465,18 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
 
     logTitle?.let { title ->
         MiuixDialog(
-            onDismissRequest = { logTitle = null },
+            onDismissRequest = { logGate.next(); logTitle = null },
             title = { Text(title) },
-            text = { LogPanel(text = logText, maxHeight = 320) },
-            confirmButton = { MiuixTextButton(onClick = { logTitle = null }) { Text("关闭") } },
+            text = {
+                if (logLoading) {
+                    Box(Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
+                        MiuixSpinner(size = 26.dp, strokeWidth = 2.dp)
+                    }
+                } else {
+                    LogPanel(text = logText, maxHeight = 320)
+                }
+            },
+            confirmButton = { MiuixTextButton(onClick = { logGate.next(); logTitle = null }) { Text("关闭") } },
             containerColor = Color.White,
             shape = RoundedCornerShape(28.dp),
         )
@@ -696,17 +737,22 @@ fun FirewallScreen(api: PanelApi, onBack: () -> Unit) {
     var showAdd by remember { mutableStateOf(false) }
     var ruleFilter by remember { mutableStateOf("all") }
     var deleteTarget by remember { mutableStateOf<FirewallRule?>(null) }
+    val gate = remember { LoadGate() }
 
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
             try {
                 val b = api.loadFirewallBase()
+                val nextRules = if (b.isActive) api.loadFirewallRules(b) else emptyList()
+                if (!gate.isCurrent(token)) return@launch
                 base = b
-                rules = if (b.isActive) api.loadFirewallRules(b) else emptyList()
+                rules = nextRules
                 loading = false
             } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
                 error = e.message ?: "加载失败"
                 loading = false
             }

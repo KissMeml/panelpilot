@@ -98,15 +98,20 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
     var selected by remember { mutableStateOf<WebsiteItem?>(null) }
     var operating by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<WebsiteItem?>(null) }
+    val gate = remember { LoadGate() }
 
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
             try {
-                items = api.loadWebsites()
+                val data = api.loadWebsites()
+                if (!gate.isCurrent(token)) return@launch
+                items = data
                 loading = false
             } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
                 error = e.message ?: "加载失败"
                 loading = false
             }

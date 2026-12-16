@@ -105,15 +105,20 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
     var operating by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var deleteTarget by remember { mutableStateOf<ImageItem?>(null) }
+    val gate = remember { LoadGate() }
 
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
             try {
-                items = api.loadImages()
+                val data = api.loadImages()
+                if (!gate.isCurrent(token)) return@launch
+                items = data
                 loading = false
             } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
                 error = e.message ?: "加载失败"
                 loading = false
             }
@@ -444,11 +449,23 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
     var showInstall by remember { mutableStateOf(false) }
     var operating by remember { mutableStateOf(false) }
 
+    val gate = remember { LoadGate() }
+
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
-            try { items = api.loadNodeModules(runtime.id); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadNodeModules(runtime.id)
+                if (!gate.isCurrent(token)) return@launch
+                items = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
 
@@ -584,11 +601,23 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
     var keyword by remember { mutableStateOf("") }
     var operating by remember { mutableStateOf(false) }
 
+    val gate = remember { LoadGate() }
+
     fun load() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
-            try { data = api.loadPhpExtensions(runtime.id); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val loaded = api.loadPhpExtensions(runtime.id)
+                if (!gate.isCurrent(token)) return@launch
+                data = loaded
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
 

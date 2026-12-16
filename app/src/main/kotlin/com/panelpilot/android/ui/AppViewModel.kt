@@ -76,6 +76,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
 
     private var api: PanelApi? = null
+    private var apiGeneration = 0
+    private var setupGeneration = 0
 
     val apiOrNull: PanelApi? get() = api
 
@@ -92,6 +94,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 _config.value = newConfig
                 api = newConfig?.let { PanelApi(it) }
                 _configLoaded.value = true
+                if (changed || newConfig == null) apiGeneration++
                 if (newConfig != null && changed) {
                     _dashboard.value = DashboardUiState()
                     _containers.value = ContainersUiState()
@@ -115,15 +118,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         _setupState.value = SetupUiState(loading = true)
+        val generation = ++setupGeneration
         viewModelScope.launch {
             try {
                 val tempConfig = PanelConfig(normalized, key)
                 val data = PanelApi(tempConfig).loadDashboard()
+                // The user may have cancelled or started another attempt while we were testing.
+                if (generation != setupGeneration) return@launch
                 repository.saveProfile(profileId, name, normalized, key)
+                if (generation != setupGeneration) return@launch
                 _setupState.value = SetupUiState(
                     success = "连接成功：${data.hostname.ifEmpty { "面板" }}",
                 )
             } catch (e: Exception) {
+                if (generation != setupGeneration) return@launch
                 _setupState.value = SetupUiState(
                     error = (e as? PanelApiException)?.message ?: e.message ?: "连接失败",
                 )
@@ -132,6 +140,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun switchProfile(id: String) {
+        setupGeneration++
         viewModelScope.launch {
             _setupState.value = SetupUiState()
             repository.switchProfile(id)
@@ -145,19 +154,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun clearSetupMessage() {
+        setupGeneration++
         _setupState.value = SetupUiState()
     }
 
     fun loadDashboard(silent: Boolean = false) {
         val client = api ?: return
+        val generation = apiGeneration
         if (!silent) {
             _dashboard.value = _dashboard.value.copy(loading = true, error = null)
         }
         viewModelScope.launch {
             try {
                 val data = client.loadDashboard()
+                // Ignore late responses from a panel we already switched away from.
+                if (generation != apiGeneration) return@launch
                 _dashboard.value = DashboardUiState(data = data, loading = false, error = null)
             } catch (e: Exception) {
+                if (generation != apiGeneration) return@launch
                 val message = (e as? PanelApiException)?.message ?: e.message ?: "加载失败"
                 if (silent && _dashboard.value.data != null) {
                     _dashboard.value = _dashboard.value.copy(error = message)
@@ -174,16 +188,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun loadContainers(state: String = "all") {
         val client = api ?: return
+        val generation = apiGeneration
         _containers.value = _containers.value.copy(loading = true, error = null)
         viewModelScope.launch {
             try {
                 val items = client.loadContainers(state = state)
+                if (generation != apiGeneration) return@launch
                 _containers.value = _containers.value.copy(
                     items = items,
                     loading = false,
                     error = null,
                 )
             } catch (e: Exception) {
+                if (generation != apiGeneration) return@launch
                 val message = (e as? PanelApiException)?.message ?: e.message ?: "加载失败"
                 _containers.value = _containers.value.copy(
                     loading = false,
@@ -195,13 +212,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     fun operateContainer(name: String, operation: String) {
         val client = api ?: return
+        val generation = apiGeneration
         _containers.value = _containers.value.copy(operating = true)
         viewModelScope.launch {
             try {
                 client.operateContainer(listOf(name), operation)
+                if (generation != apiGeneration) return@launch
                 _containers.value = _containers.value.copy(operating = false)
                 loadContainers()
             } catch (e: Exception) {
+                if (generation != apiGeneration) return@launch
                 val message = (e as? PanelApiException)?.message ?: e.message ?: "操作失败"
                 _containers.value = _containers.value.copy(
                     operating = false,
@@ -216,6 +236,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun logout() {
+        setupGeneration++
         viewModelScope.launch {
             repository.clear()
             _dashboard.value = DashboardUiState()
