@@ -170,19 +170,40 @@ fun AppStoreScreen(api: PanelApi, onBack: () -> Unit) {
     var operating by remember { mutableStateOf(false) }
     var deleteAppTarget by remember { mutableStateOf<AppInstalledItem?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    val gate = remember { LoadGate() }
 
     fun loadStore() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
-            try { apps = api.loadApps(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadApps()
+                if (!gate.isCurrent(token)) return@launch
+                apps = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
     fun loadInstalled() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
-            try { installed = api.loadInstalledApps(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadInstalledApps()
+                if (!gate.isCurrent(token)) return@launch
+                installed = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
     LaunchedEffect(tab) {
@@ -1300,25 +1321,58 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
     var logStatus by remember { mutableStateOf("All") }
     val context = LocalContext.current
 
+    val gate = remember { LoadGate() }
+
     fun loadConfig() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
-            try { info = api.loadSshInfo(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadSshInfo()
+                if (!gate.isCurrent(token)) return@launch
+                info = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
     fun loadCerts() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
-            try { certs = api.loadSshCerts(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadSshCerts()
+                if (!gate.isCurrent(token)) return@launch
+                certs = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
     fun loadLogs() {
+        val token = gate.next()
+        val currentStatus = logStatus
         loading = true
         error = null
         scope.launch {
-            try { logs = api.loadSshLogs(logStatus); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadSshLogs(currentStatus)
+                if (!gate.isCurrent(token)) return@launch
+                logs = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
 
@@ -1795,15 +1849,42 @@ fun AccountScreen(api: PanelApi, onBack: () -> Unit) {
     var addGroupDialog by remember { mutableStateOf(false) }
     var deleteGroupTarget by remember { mutableStateOf<GroupItem?>(null) }
 
+    val gate = remember { LoadGate() }
+
     fun loadUser() {
+        val token = gate.next()
         loading = true
         error = null
-        scope.launch { try { user = api.loadCurrentUser(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false } }
+        scope.launch {
+            try {
+                val data = api.loadCurrentUser()
+                if (!gate.isCurrent(token)) return@launch
+                user = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
+        }
     }
     fun loadGroups() {
+        val token = gate.next()
+        val currentType = groupType
         loading = true
         error = null
-        scope.launch { try { groups = api.loadGroups(groupType); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false } }
+        scope.launch {
+            try {
+                val data = api.loadGroups(currentType)
+                if (!gate.isCurrent(token)) return@launch
+                groups = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
+        }
     }
 
     LaunchedEffect(tab, groupType) { if (tab == "account") loadUser() else loadGroups() }

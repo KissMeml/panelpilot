@@ -267,15 +267,21 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
     var nodeRuntime by remember { mutableStateOf<RuntimeItem?>(null) }
     var phpRuntime by remember { mutableStateOf<RuntimeItem?>(null) }
     var deleteTarget by remember { mutableStateOf<RuntimeItem?>(null) }
+    val gate = remember { LoadGate() }
 
     fun load() {
+        val token = gate.next()
+        val currentFilter = filter
         loading = true
         error = null
         scope.launch {
             try {
-                items = api.loadRuntimes(filter)
+                val data = api.loadRuntimes(currentFilter)
+                if (!gate.isCurrent(token)) return@launch
+                items = data
                 loading = false
             } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
                 error = e.message ?: "加载失败"
                 loading = false
             }
@@ -681,34 +687,35 @@ private fun PhpExtensionsView(api: PanelApi, runtime: RuntimeItem, onBack: () ->
 
 @Composable
 fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
-    val scope = rememberCoroutineScope()
     var rangeIndex by remember { mutableIntStateOf(1) }
     val ranges = listOf(1 to "1 小时", 6 to "6 小时", 24 to "24 小时", 168 to "7 天")
     var points by remember { mutableStateOf<List<MonitorPoint>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var reloadKey by remember { mutableIntStateOf(0) }
 
-    fun load() {
+    // One cancellable loop per range / manual refresh: switching ranges cancels the old
+    // request, and auto refresh can never overlap with itself or leak stale data.
+    LaunchedEffect(rangeIndex, reloadKey) {
         loading = true
         error = null
-        scope.launch {
+        var first = true
+        while (true) {
             try {
                 val end = System.currentTimeMillis()
                 val start = end - ranges[rangeIndex].first * 3600_000L
                 points = api.loadMonitor(start, end)
-                loading = false
+                error = null
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 error = e.message ?: "加载失败"
-                loading = false
             }
-        }
-    }
-
-    LaunchedEffect(rangeIndex) { load() }
-    LaunchedEffect(Unit) {
-        while (true) {
+            if (first) {
+                loading = false
+                first = false
+            }
             delay(30_000)
-            if (points.isNotEmpty()) load()
         }
     }
 
@@ -717,7 +724,7 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
             title = "系统监控",
             onBack = onBack,
             actions = {
-                IconButton(onClick = { load() }) {
+                IconButton(onClick = { reloadKey++ }) {
                     Icon(
                         Icons.Rounded.Refresh,
                         "刷新",
@@ -731,7 +738,7 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
         }
         when {
             loading && points.isEmpty() -> MiuixLoadingView("正在读取监控数据…")
-            error != null && points.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
+            error != null && points.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { reloadKey++ })
             points.isEmpty() -> Box(Modifier.padding(horizontal = 16.dp)) { EmptyCard("这段区间没有监控数据") }
             else -> {
                 val times = points.map { it.timeMillis }

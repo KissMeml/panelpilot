@@ -54,13 +54,14 @@ fun ContainerLogScreen(
 ) {
     var text by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    var follow by remember { mutableStateOf(true) }
+    var autoScroll by remember { mutableStateOf(true) }
+    var stickBottom by remember { mutableStateOf(true) }
     var loading by remember { mutableStateOf(true) }
     var reloadKey by remember { mutableIntStateOf(0) }
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val scrollState = rememberScrollState()
 
-    DisposableEffect(containerName, follow, reloadKey) {
+    DisposableEffect(containerName, reloadKey) {
         var cancelled = false
         val client = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
@@ -72,7 +73,7 @@ fun ContainerLogScreen(
                 "container" to containerName.trim().removePrefix("/"),
                 "since" to "all",
                 "tail" to "200",
-                "follow" to follow.toString(),
+                "follow" to "true",
                 "timestamp" to "true",
             ),
         )
@@ -134,6 +135,9 @@ fun ContainerLogScreen(
                                             mainHandler.post {
                                                 if (!cancelled) {
                                                     loading = false
+                                                    // Remember whether the reader was at the bottom before appending;
+                                                    // after scrolling up we must not yank the view back down.
+                                                    stickBottom = scrollState.maxValue - scrollState.value < 120
                                                     text = (text + decoded).let {
                                                         if (it.length > 150_000) it.takeLast(120_000) else it
                                                     }
@@ -160,7 +164,7 @@ fun ContainerLogScreen(
     }
 
     LaunchedEffect(text.length) {
-        if (text.isEmpty()) return@LaunchedEffect
+        if (text.isEmpty() || !autoScroll || !stickBottom) return@LaunchedEffect
         delay(80)
         runCatching { scrollState.animateScrollTo(scrollState.maxValue) }
     }
@@ -217,16 +221,16 @@ fun ContainerLogScreen(
             Text(
                 text = when {
                     loading -> "正在连接…"
-                    follow -> "实时跟随中"
-                    else -> "已暂停跟随"
+                    autoScroll -> "实时跟随中"
+                    else -> "已暂停滚动"
                 },
                 style = MiuixTheme.textStyles.footnote2,
                 color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 modifier = Modifier.weight(1f),
             )
-            MiuixTextButton(onClick = { follow = !follow }) {
+            MiuixTextButton(onClick = { autoScroll = !autoScroll }) {
                 Text(
-                    text = if (follow) "暂停跟随" else "继续跟随",
+                    text = if (autoScroll) "暂停滚动" else "继续滚动",
                     color = MiuixTheme.colorScheme.primary,
                 )
             }

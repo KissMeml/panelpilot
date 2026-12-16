@@ -69,12 +69,20 @@ fun TerminalScreen(
     var stateMessage by remember { mutableStateOf<String?>(null) }
     var input by remember { mutableStateOf("") }
     var reconnectKey by remember { mutableIntStateOf(0) }
+    var stickBottom by remember { mutableStateOf(true) }
     var clientRef by remember { mutableStateOf<TerminalClient?>(null) }
     val scrollState = rememberScrollState()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
 
-    DisposableEffect(reconnectKey) {
+    LaunchedEffect(api, path, query) {
+        rawOutput = ""
+        input = ""
+    }
+
+    DisposableEffect(api, path, query, reconnectKey) {
         var disposed = false
+        state = TerminalState.CONNECTING
+        stateMessage = null
         val client = TerminalClient(
             api = api,
             path = path,
@@ -82,6 +90,7 @@ fun TerminalScreen(
             onOutput = { chunk ->
                 mainHandler.post {
                     if (!disposed) {
+                        stickBottom = scrollState.maxValue - scrollState.value < 120
                         rawOutput = (rawOutput + chunk).let {
                             if (it.length > 200_000) it.takeLast(150_000) else it
                         }
@@ -107,6 +116,7 @@ fun TerminalScreen(
     }
 
     LaunchedEffect(rawOutput.length) {
+        if (rawOutput.isEmpty() || !stickBottom) return@LaunchedEffect
         delay(60)
         try {
             scrollState.animateScrollTo(scrollState.maxValue)
@@ -252,14 +262,23 @@ fun TerminalScreen(
             )
             Spacer(Modifier.width(8.dp))
             IconButton(
+                enabled = state == TerminalState.CONNECTED,
                 onClick = {
                     clientRef?.sendInput(input + "\n")
                     input = ""
                 },
-                backgroundColor = top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary,
+                backgroundColor = if (state == TerminalState.CONNECTED) {
+                    top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.primary
+                } else {
+                    Color(0xFF3A4450)
+                },
                 cornerRadius = 14.dp,
             ) {
-                Icon(Icons.Rounded.Send, "发送", tint = Color.White)
+                Icon(
+                    Icons.Rounded.Send,
+                    "发送",
+                    tint = if (state == TerminalState.CONNECTED) Color.White else Color.White.copy(alpha = 0.4f),
+                )
             }
         }
     }

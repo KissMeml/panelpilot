@@ -140,6 +140,7 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
     fun load() {
         loading = true
         error = null
+        notice = null
         scope.launch {
             try { items = api.loadCronjobs(); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
         }
@@ -453,22 +454,27 @@ fun DatabasesScreen(api: PanelApi, onBack: () -> Unit) {
     var showCreate by remember { mutableStateOf(false) }
     var passwordTarget by remember { mutableStateOf<DatabaseEntry?>(null) }
     var deleteTarget by remember { mutableStateOf<DatabaseEntry?>(null) }
+    val gate = remember { LoadGate() }
 
     fun loadConnections() {
+        val token = gate.next()
+        val currentEngine = engine
         loading = true
         error = null
         scope.launch {
             try {
-                val engines = if (engine == "postgresql") "postgresql,postgresql-cluster" else "mysql,mariadb,mysql-cluster"
-                connections = api.loadDbConnections(engines)
-                selected = connections.firstOrNull { it.from == "local" } ?: connections.firstOrNull()
-                if (selected != null) {
-                    entries = api.loadDatabases(engine, selected!!.database)
-                } else {
-                    entries = emptyList()
-                }
+                val engines = if (currentEngine == "postgresql") "postgresql,postgresql-cluster" else "mysql,mariadb,mysql-cluster"
+                val conns = api.loadDbConnections(engines)
+                if (!gate.isCurrent(token)) return@launch
+                val next = conns.firstOrNull { it.from == "local" } ?: conns.firstOrNull()
+                val nextEntries = if (next != null) api.loadDatabases(currentEngine, next.database) else emptyList()
+                if (!gate.isCurrent(token)) return@launch
+                connections = conns
+                selected = next
+                entries = nextEntries
                 loading = false
             } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
                 error = e.message ?: "加载失败"
                 loading = false
             }
@@ -477,10 +483,21 @@ fun DatabasesScreen(api: PanelApi, onBack: () -> Unit) {
 
     fun loadEntries() {
         val conn = selected ?: return
+        val token = gate.next()
+        val currentEngine = engine
         loading = true
         error = null
         scope.launch {
-            try { entries = api.loadDatabases(engine, conn.database); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadDatabases(currentEngine, conn.database)
+                if (!gate.isCurrent(token)) return@launch
+                entries = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
 
@@ -939,24 +956,44 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var downloadUrl by remember { mutableStateOf<String?>(null) }
     var deleteTarget by remember { mutableStateOf<BackupRecordItem?>(null) }
+    val gate = remember { LoadGate() }
 
     fun loadAccounts() {
+        val token = gate.next()
         loading = true
         error = null
         scope.launch {
             try {
-                accounts = api.loadBackupAccounts()
-                localDir = try { api.loadLocalBackupDir() } catch (_: Exception) { "" }
+                val data = api.loadBackupAccounts()
+                val dir = try { api.loadLocalBackupDir() } catch (_: Exception) { "" }
+                if (!gate.isCurrent(token)) return@launch
+                accounts = data
+                localDir = dir
                 loading = false
-            } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
 
     fun loadRecords() {
+        val token = gate.next()
+        val currentType = recordType
         loading = true
         error = null
         scope.launch {
-            try { records = api.loadBackupRecords(recordType); loading = false } catch (e: Exception) { error = e.message ?: "加载失败"; loading = false }
+            try {
+                val data = api.loadBackupRecords(currentType)
+                if (!gate.isCurrent(token)) return@launch
+                records = data
+                loading = false
+            } catch (e: Exception) {
+                if (!gate.isCurrent(token)) return@launch
+                error = e.message ?: "加载失败"
+                loading = false
+            }
         }
     }
 
