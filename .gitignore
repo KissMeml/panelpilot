@@ -1,5 +1,6 @@
 *.iml
 .gradle
+/.kotlin/
 /local.properties
 /.idea
 .DS_Store
@@ -11,3 +12,7 @@
 *.jks
 *.keystore
 /.signing/
+*.apk
+*.aab
+/release-notes.md
+/latest.json
