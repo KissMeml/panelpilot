@@ -133,7 +133,7 @@ data class WebsiteItem(
     val createdAt: String,
     val expireDate: String = "",
 ) {
-    val isRunning: Boolean get() = status == "running"
+    val isRunning: Boolean get() = status.equals("running", ignoreCase = true)
     val typeLabel: String
         get() = when (type) {
             "static" -> "静态"

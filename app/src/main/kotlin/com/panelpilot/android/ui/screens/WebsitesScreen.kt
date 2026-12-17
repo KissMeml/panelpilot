@@ -128,7 +128,7 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
         scope.launch {
             try {
                 api.operateWebsite(item.id, op)
-                val updated = item.copy(status = if (op == "start") "running" else "stopped")
+                val updated = item.copy(status = if (op == "start") "Running" else "Stopped")
                 items = items.map { if (it.id == item.id) updated else it }
                 if (selected?.id == item.id) selected = updated
                 operating = false
