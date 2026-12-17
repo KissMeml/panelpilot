@@ -214,9 +214,10 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                 }
                 if (filteredItems.isEmpty()) item { EmptyCard(if (items.isEmpty()) "还没有计划任务" else "没有匹配的计划任务") }
                 items(filteredItems, key = { it.id }) { item ->
-                    val recordColor = when (item.lastRecordStatus) {
-                        "Success" -> MiuixTheme.colorScheme.primary
-                        "Failed", "Error" -> MiuixTheme.colorScheme.error
+                    val recordStatusKey = item.lastRecordStatus.lowercase()
+                    val recordColor = when (recordStatusKey) {
+                        "success" -> MiuixTheme.colorScheme.primary
+                        "failed", "error" -> MiuixTheme.colorScheme.error
                         else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
@@ -243,9 +244,9 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
                             if (item.lastRecordStatus.isNotEmpty()) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     MiuixPill(
-                                        text = when (item.lastRecordStatus) {
-                                            "Success" -> "成功"
-                                            "Failed" -> "失败"
+                                        text = when (recordStatusKey) {
+                                            "success" -> "成功"
+                                            "failed" -> "失败"
                                             else -> item.lastRecordStatus
                                         },
                                         color = recordColor,
@@ -438,9 +439,10 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
                 error?.let { item { ErrorBanner(it) } }
                 if (records.isEmpty()) item { EmptyCard("暂无执行记录") }
                 items(records, key = { it.id }) { record ->
-                    val color = when (record.status) {
-                        "Success" -> MiuixTheme.colorScheme.primary
-                        "Failed", "Error" -> MiuixTheme.colorScheme.error
+                    val recordStatusKey = record.status.lowercase()
+                    val color = when (recordStatusKey) {
+                        "success" -> MiuixTheme.colorScheme.primary
+                        "failed", "error" -> MiuixTheme.colorScheme.error
                         else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
                     MiuixCard(
@@ -475,7 +477,14 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            MiuixPill(if (record.status == "Success") "成功" else if (record.status == "Failed") "失败" else record.status, color)
+                            MiuixPill(
+                                when (recordStatusKey) {
+                                    "success" -> "成功"
+                                    "failed" -> "失败"
+                                    else -> record.status.ifEmpty { "未知" }
+                                },
+                                color,
+                            )
                         }
                     }
                 }
@@ -1172,8 +1181,8 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                 error?.let { item { ErrorBanner(it) } }
                 val filteredRecords = records.filter { record ->
                     val matchStatus = when (recordStatusFilter) {
-                        "success" -> record.status == "Success"
-                        "failed" -> record.status == "Failed" || record.status == "Error"
+                        "success" -> record.status.equals("Success", ignoreCase = true)
+                        "failed" -> record.status.equals("Failed", ignoreCase = true) || record.status.equals("Error", ignoreCase = true)
                         else -> true
                     }
                     val matchKeyword = recordKeyword.isBlank() ||
@@ -1192,15 +1201,16 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                 }
                 if (filteredRecords.isEmpty()) item { EmptyCard(if (records.isEmpty()) "还没有备份记录" else "没有找到匹配的备份记录") }
                 items(filteredRecords, key = { it.id }) { record ->
-                    val color = when (record.status) {
-                        "Success" -> MiuixTheme.colorScheme.primary
-                        "Failed", "Error" -> MiuixTheme.colorScheme.error
+                    val backupStatusKey = record.status.lowercase()
+                    val color = when (backupStatusKey) {
+                        "success" -> MiuixTheme.colorScheme.primary
+                        "failed", "error" -> MiuixTheme.colorScheme.error
                         else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
-                    val statusText = when (record.status) {
-                        "Success" -> "成功"
-                        "Failed" -> "失败"
-                        "Error" -> "异常"
+                    val statusText = when (backupStatusKey) {
+                        "success" -> "成功"
+                        "failed" -> "失败"
+                        "error" -> "异常"
                         else -> record.status.ifEmpty { "未知" }
                     }
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
@@ -1225,7 +1235,7 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
                                     Spacer(Modifier.height(2.dp))
                                     Text(listOf(record.accountName, record.createdAt).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
                                     if (record.description.isNotEmpty()) Text(record.description, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                                    if (record.message.isNotEmpty()) Text(record.message, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = if (record.status == "Failed" || record.status == "Error") MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceContainerVariant)
+                                    if (record.message.isNotEmpty()) Text(record.message, style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), color = if (backupStatusKey == "failed" || backupStatusKey == "error") MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceContainerVariant)
                                 }
                             }
                             Spacer(Modifier.height(8.dp))

@@ -754,7 +754,7 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
             val filtered = state.items.filter { item ->
                 val matchFilter = when (filter) {
                     "running" -> item.isRunning
-                    "exited" -> item.state == "exited"
+                    "exited" -> item.state.equals("exited", ignoreCase = true)
                     else -> true
                 }
                 val matchKeyword = containerKeyword.isBlank() ||
@@ -864,19 +864,20 @@ private fun ContainerCard(
     onRestart: () -> Unit,
     onOpenLog: () -> Unit,
 ) {
-    val stateColor = when (item.state) {
+    val stateKey = item.state.lowercase()
+    val stateColor = when (stateKey) {
         "running" -> MiuixTheme.colorScheme.primary
         "paused" -> MiuixTheme.colorScheme.onSurfaceContainerVariant
         "restarting", "created" -> MiuixTheme.colorScheme.primary
         else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
     }
-    val stateLabel = when (item.state) {
+    val stateLabel = when (stateKey) {
         "running" -> "运行中"
         "exited" -> "已停止"
         "paused" -> "已暂停"
         "restarting" -> "重启中"
         "created" -> "已创建"
-        else -> item.state
+        else -> item.state.ifEmpty { "未知" }
     }
     MiuixCard(
         modifier = Modifier.fillMaxWidth(),

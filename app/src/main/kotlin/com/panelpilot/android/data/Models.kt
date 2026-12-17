@@ -104,7 +104,7 @@ data class ContainerItem(
     val isFromApp: Boolean = false,
     val isFromCompose: Boolean = false,
 ) {
-    val isRunning: Boolean get() = state == "running"
+    val isRunning: Boolean get() = state.equals("running", ignoreCase = true)
 }
 
 @Serializable
@@ -209,7 +209,7 @@ data class RuntimeItem(
     val remark: String,
     val container: String,
 ) {
-    val isRunning: Boolean get() = status == "Running"
+    val isRunning: Boolean get() = status.equals("Running", ignoreCase = true)
     val typeLabel: String
         get() = when (type) {
             "php" -> "PHP"
@@ -246,7 +246,7 @@ data class CronjobItem(
     val lastRecordTime: String,
     val raw: String = "",
 ) {
-    val isEnabled: Boolean get() = status == "Enable"
+    val isEnabled: Boolean get() = status.equals("Enable", ignoreCase = true)
     val typeLabel: String
         get() = when (type) {
             "shell" -> "Shell 脚本"
@@ -314,7 +314,7 @@ data class FirewallRule(
     val rawScope: String,
     val rawObserved: String,
 ) {
-    val isAllow: Boolean get() = action == "accept"
+    val isAllow: Boolean get() = action.equals("accept", ignoreCase = true)
     val canDelete: Boolean get() = !protected && !isWhitelist && instanceKey.isNotEmpty()
 }
 
@@ -373,7 +373,7 @@ data class SupervisorProcessItem(
     val msg: String,
     val statuses: List<Pair<String, String>>,
 ) {
-    val isRunning: Boolean get() = statuses.isNotEmpty() && statuses.all { it.second == "RUNNING" }
+    val isRunning: Boolean get() = statuses.isNotEmpty() && statuses.all { it.second.equals("RUNNING", ignoreCase = true) }
 }
 
 data class SshInfo(

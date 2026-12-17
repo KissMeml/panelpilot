@@ -397,10 +397,11 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                 }
                 if (statusFiltered.isEmpty()) item { EmptyCard(if (items.isEmpty()) "还没有运行环境" else "没有匹配的运行环境") }
                 items(statusFiltered, key = { it.id }) { item ->
-                    val statusColor = when (item.status) {
-                        "Running" -> MiuixTheme.colorScheme.primary
-                        "Stopped" -> MiuixTheme.colorScheme.onSurfaceContainerVariant
-                        "Error", "StartErr", "UpErr", "InstallErr" -> MiuixTheme.colorScheme.error
+                    val statusKey = item.status.lowercase()
+                    val statusColor = when (statusKey) {
+                        "running" -> MiuixTheme.colorScheme.primary
+                        "stopped" -> MiuixTheme.colorScheme.onSurfaceContainerVariant
+                        "error", "starterr", "uperr", "installerr", "downloaderr", "upgradeerr" -> MiuixTheme.colorScheme.error
                         else -> MiuixTheme.colorScheme.onSurfaceContainerVariant
                     }
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
@@ -421,9 +422,9 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
                                 }
                                 Spacer(Modifier.width(6.dp))
                                 MiuixPill(
-                                    when (item.status) {
-                                        "Running" -> "运行中"
-                                        "Stopped" -> "已停止"
+                                    when (statusKey) {
+                                        "running" -> "运行中"
+                                        "stopped" -> "已停止"
                                         else -> item.status.ifEmpty { "未知" }
                                     },
                                     statusColor,

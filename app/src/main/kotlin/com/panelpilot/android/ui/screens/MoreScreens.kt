@@ -1377,8 +1377,8 @@ private fun SupervisorEditDialog(api: PanelApi, item: SupervisorProcessItem?, on
     var dir by remember { mutableStateOf(item?.dir ?: "/root") }
     var user by remember { mutableStateOf(item?.user ?: "root") }
     var numprocs by remember { mutableStateOf(item?.numprocs ?: "1") }
-    var autoStart by remember { mutableStateOf(item?.autoStart ?: "true") }
-    var autoRestart by remember { mutableStateOf(item?.autoRestart ?: "true") }
+    var autoStart by remember { mutableStateOf(item?.autoStart?.lowercase() ?: "true") }
+    var autoRestart by remember { mutableStateOf(item?.autoRestart?.lowercase() ?: "true") }
     var environment by remember { mutableStateOf(item?.environment ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -1731,7 +1731,9 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                 }
                 if (logs.isEmpty()) item { EmptyCard("暂无登录日志") }
                 itemsIndexed(logs) { _, log ->
-                    val color = if (log.status == "Success") MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
+                    val logOk = log.status.equals("Success", ignoreCase = true)
+                    val logFailed = log.status.equals("Failed", ignoreCase = true)
+                    val color = if (logOk) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -1742,7 +1744,7 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    imageVector = if (log.status == "Success") Icons.Rounded.Check else Icons.Rounded.Close,
+                                    imageVector = if (logOk) Icons.Rounded.Check else Icons.Rounded.Close,
                                     contentDescription = null,
                                     tint = color,
                                     modifier = Modifier.size(18.dp),
@@ -1753,7 +1755,14 @@ fun SshConfigScreen(api: PanelApi, onBack: () -> Unit) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text("${log.user}@${log.address}${if (log.port.isNotEmpty()) ":${log.port}" else ""}", style = MiuixTheme.textStyles.headline1, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Spacer(Modifier.width(6.dp))
-                                    MiuixPill(log.status, color)
+                                    MiuixPill(
+                                        when {
+                                            logOk -> "成功"
+                                            logFailed -> "失败"
+                                            else -> log.status.ifEmpty { "未知" }
+                                        },
+                                        color,
+                                    )
                                 }
                                 Spacer(Modifier.height(2.dp))
                                 Text(listOf(log.date, log.authMode, log.area).filter { it.isNotEmpty() }.joinToString(" · "), style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant), maxLines = 1, overflow = TextOverflow.Ellipsis)
