@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="PanelPilot">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="108" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4C8FFF"/>
+      <stop offset="1" stop-color="#2F6BEB"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" rx="25" fill="url(#bg)"/>
+  <g fill="#FFFFFF">
+    <rect x="31" y="23" width="13" height="13" rx="4"/>
+    <rect x="47" y="23" width="13" height="13" rx="4"/>
+    <rect x="63" y="23" width="13" height="13" rx="4" fill="#D6E8FF"/>
+    <rect x="31" y="39" width="13" height="13" rx="4"/>
+    <rect x="63" y="39" width="13" height="13" rx="4" fill="#D6E8FF"/>
+    <rect x="31" y="55" width="13" height="13" rx="4"/>
+    <rect x="47" y="55" width="13" height="13" rx="4" fill="#D6E8FF"/>
+    <rect x="63" y="55" width="13" height="13" rx="4" fill="#D6E8FF"/>
+    <rect x="31" y="71" width="13" height="13" rx="4"/>
+  </g>
+</svg>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PanelPilot — 1Panel 原生 Android 客户端</title>
+  <meta name="description" content="PanelPilot 是面向 1Panel v2 的非官方原生 Android 客户端，基于 Kotlin、Jetpack Compose 与 MIUI X 设计，支持多面板管理、容器日志、应用商店、文件管理与应用内更新。">
+  <meta name="theme-color" content="#F7F7F7">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="apple-touch-icon" href="assets/logo.svg">
+  <link rel="stylesheet" href="assets/style.css">
+  <meta property="og:title" content="PanelPilot — 1Panel 原生 Android 客户端">
+  <meta property="og:description" content="在手机上，从容管理你的 1Panel。开源、原生、MIUI X 设计。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://kissmeml.github.io/panelpilot/">
+  <meta property="og:image" content="https://kissmeml.github.io/panelpilot/assets/logo.svg">
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要内容</a>
+
+  <header class="site-header" id="top">
+    <div class="wrap nav">
+      <a class="brand" href="#top" aria-label="PanelPilot 首页">
+        <img src="assets/logo.svg" alt="" width="34" height="34">
+        <span>PanelPilot</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="打开导航菜单">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="nav-links" id="navLinks" aria-label="主导航">
+        <a href="#features">功能</a>
+        <a href="#design">设计</a>
+        <a href="#download">下载</a>
+        <a href="#changelog">更新</a>
+        <a href="#faq">问答</a>
+        <a href="https://github.com/KissMeml/panelpilot" target="_blank" rel="noopener">GitHub</a>
+        <a class="nav-cta" href="https://github.com/KissMeml/panelpilot/releases/latest" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          下载 APK
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow"><span class="dot"></span>非官方 · 1Panel v2 原生 Android 客户端</span>
+          <h1>把 1Panel<br><span class="grad">装进掌心</span></h1>
+          <p class="hero-lead">PanelPilot 用 Kotlin 与 Jetpack Compose 打造，接入 MIUI X 官方组件库。多面板切换、实时容器日志、应用商店、文件管理与运维工具箱，在手机上也能从容处理。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/KissMeml/panelpilot/releases/latest" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              下载最新 APK
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/KissMeml/panelpilot" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.48 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05a9.36 9.36 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.48A10.02 10.02 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
+              查看源码
+            </a>
+          </div>
+          <div class="hero-meta" aria-label="项目特性">
+            <span class="chip">Android 7.0+</span>
+            <span class="chip">Kotlin + Compose</span>
+            <span class="chip">MIUI X 设计</span>
+            <span class="chip">HMAC-SHA256 签名</span>
+            <span class="chip">MIT 开源</span>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="phone">
+            <div class="phone-screen">
+              <div class="mock-status"><span>18:30</span><span class="pill"></span><span>5G</span></div>
+              <div class="mock-title">概览</div>
+              <div class="mock-hero">
+                <img src="assets/logo.svg" alt="">
+                <div>
+                  <b>my-server</b>
+                  <span>Ubuntu 24.04 LTS · Kernel 6.8</span>
+                </div>
+                <span class="mock-ip">10.0.0.8</span>
+              </div>
+              <div class="mock-section">实时状态</div>
+              <div class="mock-grid">
+                <div class="mock-card">
+                  <div class="mock-label"><i></i>CPU</div>
+                  <div class="mock-value">23.6%</div>
+                  <div class="mock-sub">8 核 · 负载 0.86</div>
+                  <div class="mock-bar"><span style="width:24%"></span></div>
+                </div>
+                <div class="mock-card">
+                  <div class="mock-label"><i></i>内存</div>
+                  <div class="mock-value">62.7%</div>
+                  <div class="mock-sub">4.8 GB / 7.7 GB</div>
+                  <div class="mock-bar"><span style="width:63%"></span></div>
+                </div>
+                <div class="mock-card">
+                  <div class="mock-label"><i></i>交换分区</div>
+                  <div class="mock-value">12.5%</div>
+                  <div class="mock-sub">256 MB / 2 GB</div>
+                  <div class="mock-bar"><span style="width:13%"></span></div>
+                </div>
+                <div class="mock-card">
+                  <div class="mock-label"><i></i>运行时间</div>
+                  <div class="mock-value" style="font-size:15px">14 天 6 小时</div>
+                  <div class="mock-sub">进程 186</div>
+                </div>
+              </div>
+              <div class="mock-section">资源计数</div>
+              <div class="mock-grid" style="grid-template-columns:repeat(4,1fr);gap:6px">
+                <div class="mock-card" style="text-align:center;padding:9px 4px"><div class="mock-value" style="font-size:15px">6</div><div class="mock-sub">网站</div></div>
+                <div class="mock-card" style="text-align:center;padding:9px 4px"><div class="mock-value" style="font-size:15px">3</div><div class="mock-sub">数据库</div></div>
+                <div class="mock-card" style="text-align:center;padding:9px 4px"><div class="mock-value" style="font-size:15px">4</div><div class="mock-sub">任务</div></div>
+                <div class="mock-card" style="text-align:center;padding:9px 4px"><div class="mock-value" style="font-size:15px">5</div><div class="mock-sub">应用</div></div>
+              </div>
+              <div class="mock-dock">
+                <span class="active">概览</span><span>网站</span><span>容器</span><span>文件</span><span>更多</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wrap">
+        <div class="stats reveal">
+          <div class="stat"><b>12+</b><span>完整功能模块</span></div>
+          <div class="stat"><b>100%</b><span>Kotlin + Compose 原生</span></div>
+          <div class="stat"><b>5s</b><span>概览与日志刷新</span></div>
+          <div class="stat"><b>0</b><span>遥测与数据收集</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">Features</div>
+          <h2>手机上也能把服务器管明白</h2>
+          <p>覆盖 1Panel 日常高频操作，从巡检、容器、文件到备份与安全配置，常用能力都在一个应用里。</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature reveal">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg></div>
+            <h3>多面板管理</h3>
+            <p>保存多台服务器的 1Panel 配置，随时切换、编辑名称与 API Key，连接前自动验证。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></div>
+            <h3>实时容器日志</h3>
+            <p>SSE 实时日志流，支持 ANSI 彩色输出。可暂停滚动，向上翻看历史也不会被拉回底部。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2m18 0v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8m18 0H3m6 4h6"/></svg></div>
+            <h3>容器与镜像</h3>
+            <p>容器搜索、状态筛选与启停重启；镜像搜索、使用状态筛选、拉取和清理。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div>
+            <h3>应用商店</h3>
+            <p>直接展示 1Panel 自带应用图标，支持多版本选择、默认参数安装与已安装应用启停、升级。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></div>
+            <h3>文件管理</h3>
+            <p>目录浏览、搜索防抖、在线编辑带未保存提醒，支持多文件上传、下载与回收站还原。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.5"/></svg></div>
+            <h3>运维工具箱</h3>
+            <p>计划任务、备份记录、防火墙规则、SSH 配置、Supervisor 进程与数据库管理一应俱全。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg></div>
+            <h3>应用内更新</h3>
+            <p>检测 GitHub Release 新版本，支持后台下载与系统安装引导，更新弹窗同步展示版本说明。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4.4 2.9 7.6 7 9 4.1-1.4 7-4.6 7-9V6Z"/><path d="m9 12 2 2 4-4"/></svg></div>
+            <h3>安全与隐私</h3>
+            <p>全部请求使用 HMAC-SHA256 签名，API Key 只保存在本机 DataStore，无任何统计或遥测。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg></div>
+            <h3>系统监控</h3>
+            <p>CPU、内存、负载、网络与磁盘 I/O 曲线，支持 1 小时到 7 天范围切换与 30 秒自动刷新。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="design">
+      <div class="wrap split">
+        <div class="reveal">
+          <div class="kicker">Design</div>
+          <h2>像系统应用一样顺手</h2>
+          <p style="color:var(--muted);margin:0">从配色到大圆角卡片全部接入 Miuix 官方组件，细节也按手机使用习惯打磨。</p>
+          <ul class="design-list">
+            <li><span class="num">01</span><div><b>MIUI X 官方组件</b><span>采用 Miuix 0.9.0 的配色、文字层级、卡片、输入框、开关与弹窗。</span></div></li>
+            <li><span class="num">02</span><div><b>液态玻璃胶囊底栏</b><span>可拖动拉伸、松手回弹，并带有触感反馈。</span></div></li>
+            <li><span class="num">03</span><div><b>九宫格启动动画</b><span>应用图标分成小方块逐块拼接，点开应用就有仪式感。</span></div></li>
+            <li><span class="num">04</span><div><b>返回手势与状态兜底</b><span>模块、详情与编辑页返回逐级退出；快速切换不会串数据。</span></div></li>
+          </ul>
+        </div>
+        <div class="tile-stage reveal" aria-hidden="true">
+          <img class="tile-logo" src="assets/logo.svg" alt="">
+          <div class="tile-caption">PanelPilot 九格拼图应用图标</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="download">
+      <div class="wrap">
+        <div class="download-shell reveal">
+          <div class="download-main">
+            <div class="kicker">Download</div>
+            <h2>下载 PanelPilot</h2>
+            <div class="version-line">
+              <span class="version-badge" id="versionBadge">最新版本 v1.3.2</span>
+              <span class="version-badge" id="platformBadge" style="background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:rgba(255,255,255,.72)">Android 7.0+ · 约 5 MB</span>
+            </div>
+            <p>通过 GitHub Releases 分发，签名固定，支持应用内覆盖更新。当前公开版本 v1.3.2。</p>
+            <div class="dl-actions">
+              <a class="btn btn-light" id="apkDownload" href="https://github.com/KissMeml/panelpilot/releases/latest" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                下载 APK
+              </a>
+              <a class="btn btn-outline" href="https://github.com/KissMeml/panelpilot/releases" target="_blank" rel="noopener">全部发布记录</a>
+            </div>
+            <div class="dl-note">非官方独立项目，与 1Panel 官方无关联；不包含 1Panel 的代码、Logo 或商标素材。</div>
+          </div>
+          <aside class="download-side">
+            <h3>运行要求</h3>
+            <ul>
+              <li>Android 7.0（API 24）及以上的手机或平板</li>
+              <li>1Panel v2 面板，并在面板中启用 API 接口</li>
+              <li>手机出口 IP 已加入面板 API 白名单</li>
+              <li>需要 HTTPS 时可正常连接自签或受信证书站点</li>
+            </ul>
+          </aside>
+        </div>
+
+        <div class="steps">
+          <div class="step reveal">
+            <b><i>1</i>生成 API Key</b>
+            <p>在 1Panel 左下角用户信息 → API 接口中创建并启用密钥。</p>
+          </div>
+          <div class="step reveal">
+            <b><i>2</i>添加面板</b>
+            <p>打开 PanelPilot，填写面板地址与 API Key，验证通过后即可保存使用。</p>
+          </div>
+          <div class="step reveal">
+            <b><i>3</i>按需管理</b>
+            <p>之后可在「更多」里添加更多面板，或在设置中检查应用更新。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="changelog">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">Changelog</div>
+          <h2>最近更新</h2>
+          <p>页面会从 GitHub Release 自动获取最新版本与更新内容。</p>
+        </div>
+        <div class="changelog-card reveal">
+          <div class="changelog-head">
+            <b id="releaseTitle">PanelPilot 1.3.2</b>
+            <span class="chip" id="releaseTag">latest</span>
+          </div>
+          <ul id="releaseNotes">
+            <li>统一加固状态字段大小写匹配，避免 1Panel 返回值大小写差异导致显示异常</li>
+            <li>SSH 登录日志状态改为中文胶囊，Supervisor 配置回填兼容大小写</li>
+          </ul>
+          <div class="changelog-foot">
+            <a href="https://github.com/KissMeml/panelpilot/blob/main/CHANGELOG.md" target="_blank" rel="noopener">查看完整更新日志 →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <div class="kicker">FAQ</div>
+          <h2>常见问题</h2>
+        </div>
+        <div class="faq reveal">
+          <details>
+            <summary>PanelPilot 是 1Panel 官方应用吗？</summary>
+            <p>不是。PanelPilot 是由社区独立维护的第三方开源客户端，与 FIT2CLOUD 飞致云及 1Panel 官方没有任何关联，也不包含 1Panel 的源代码、前端资源、Logo 或商标素材。</p>
+          </details>
+          <details>
+            <summary>如何获取 API Key 并连接面板？</summary>
+            <p>登录 1Panel 后，在左下角用户信息 → API 接口中生成并启用 API Key，把手机的出口 IP 加入白名单（或临时放行），再在 PanelPilot 首页填写面板地址和 Key，验证通过即可保存。</p>
+          </details>
+          <details>
+            <summary>为什么安装时提示「未知来源应用」？</summary>
+            <p>应用通过 GitHub Releases 直接分发 APK，不经过应用商店。首次安装时按系统提示允许当前浏览器或文件管理器安装未知应用，返回后再次点击安装即可。</p>
+          </details>
+          <details>
+            <summary>如何更新到新版本？</summary>
+            <p>打开应用进入「更多 → 检查更新」，也可以直接在本页下载最新 APK 覆盖安装。由于使用固定签名，覆盖安装不会丢失已保存的面板配置。</p>
+          </details>
+          <details>
+            <summary>应用会收集我的数据吗？</summary>
+            <p>不会。PanelPilot 没有统计、埋点或广告 SDK。面板地址与 API Key 仅保存在本机 DataStore 且不参与系统备份；应用只在检查更新时访问 GitHub Releases。</p>
+          </details>
+          <details>
+            <summary>支持深色模式吗？</summary>
+            <p>当前版本固定使用 Miuix 官方浅色主题，暂未适配深色模式。支持 Android 7.0 及以上系统，需要 1Panel v2 面板。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#top">
+            <img src="assets/logo.svg" alt="" width="34" height="34">
+            <span>PanelPilot</span>
+          </a>
+          <p>面向 1Panel v2 的非官方原生 Android 客户端，使用 Kotlin、Jetpack Compose 与 Miuix 构建，MIT 协议开源。</p>
+        </div>
+        <nav class="footer-links" aria-label="页脚导航">
+          <a href="https://github.com/KissMeml/panelpilot" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/KissMeml/panelpilot/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/KissMeml/panelpilot/issues" target="_blank" rel="noopener">反馈问题</a>
+          <a href="https://github.com/KissMeml/panelpilot/blob/main/README.md" target="_blank" rel="noopener">README</a>
+          <a href="https://github.com/KissMeml/panelpilot/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year">2026</span> PanelPilot contributors · 独立开源项目，与 1Panel 官方无关</span>
+        <span>不对任何 1Panel 商标主张权利</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

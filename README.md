@@ -1,11 +1,14 @@
 # PanelPilot
 
 [![Build APK](https://github.com/KissMeml/panelpilot/actions/workflows/build.yml/badge.svg)](https://github.com/KissMeml/panelpilot/actions/workflows/build.yml)
+[![Website](https://img.shields.io/badge/website-online-3482FF)](https://kissmeml.github.io/panelpilot/)
 [![Download APK](https://img.shields.io/badge/download-APK-3482FF)](https://github.com/KissMeml/panelpilot/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84)](https://developer.android.com/)
 
 PanelPilot 是一个面向 **1Panel v2** 的非官方原生 Android 管理客户端，使用 Kotlin + Jetpack Compose 编写，界面基于官方 MIUI X 组件库 Miuix，通过 1Panel 公开 API 管理服务器上的网站、容器、文件、应用、数据库与运维配置。
+
+官方网站：[https://kissmeml.github.io/panelpilot/](https://kissmeml.github.io/panelpilot/)（功能预览、下载指引与常见问题，源码位于 `docs/`，由 GitHub Pages 托管）。
 
 > **声明**：本项目是独立的第三方开源项目，与 FIT2CLOUD 飞致云及 1Panel 官方无任何关联，不包含 1Panel 的源代码、前端资源、Logo 或商标素材。1Panel 本身采用 GPL-3.0 许可证，与本项目相互独立。
 
