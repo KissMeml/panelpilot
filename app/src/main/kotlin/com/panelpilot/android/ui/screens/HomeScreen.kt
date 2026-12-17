@@ -76,6 +76,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -990,6 +993,7 @@ private fun MoreScreen(
     var showLogoutDialog by remember { mutableStateOf(false) }
     var deleteProfileTarget by remember { mutableStateOf<PanelProfile?>(null) }
     val updateState by viewModel.updateState.collectAsState()
+    val context = LocalContext.current
     val groups = listOf(
         "常用" to listOf(
             Triple(Icons.Rounded.Apps, "应用商店", "浏览、安装和管理应用") to "apps",
@@ -1182,6 +1186,20 @@ private fun MoreScreen(
                     }
                     IconActionRow(Icons.Rounded.Refresh, "检查更新", updateSubtitle) {
                         onOpenUpdate()
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 66.dp, end = 12.dp)
+                            .height(1.dp)
+                            .background(MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.7f))
+                    )
+                    IconActionRow(Icons.Rounded.Language, "官方网站", "kissmeml.github.io/panelpilot") {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://kissmeml.github.io/panelpilot/"))
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier
