@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -78,11 +78,13 @@ fun UpdateBanner(
 @Composable
 fun UpdateDialog(
     viewModel: AppViewModel,
+    show: Boolean,
     onDismiss: () -> Unit,
 ) {
-    val updateState by viewModel.updateState.collectAsState()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val info = updateState.info
     MiuixDialog(
+        show = show,
         // Downloading continues in the view model, so closing the dialog (including with
         // the system back gesture) is always safe; the banner keeps showing progress.
         onDismissRequest = onDismiss,

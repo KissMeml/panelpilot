@@ -6,6 +6,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.graphics.Brush
 
+import com.panelpilot.android.ui.components.rememberLastNonNull
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.Canvas
@@ -30,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Extension
@@ -93,6 +93,10 @@ import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixSectionTitle
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -233,12 +237,18 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
         }
     }
 
-    if (showPull) {
-        var imageName by remember { mutableStateOf("") }
-        var pullError by remember { mutableStateOf<String?>(null) }
-        MiuixDialog(
-            onDismissRequest = { showPull = false },
-            title = { Text("拉取镜像") },
+    var imageName by remember { mutableStateOf("") }
+    var pullError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(showPull) {
+        if (showPull) {
+            imageName = ""
+            pullError = null
+        }
+    }
+    MiuixDialog(
+        show = showPull,
+        onDismissRequest = { showPull = false },
+        title = { Text("拉取镜像") },
             text = {
                 Column {
                     MiuixTextField(value = imageName, onValueChange = { imageName = it; pullError = null }, label = "镜像名称", placeholder = "例如 nginx:latest")
@@ -269,31 +279,27 @@ fun ImagesScreen(api: PanelApi, onBack: () -> Unit, embedded: Boolean = false) {
                 }) { Text("拉取") }
             },
             dismissButton = { MiuixTextButton(onClick = { showPull = false }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+    )
 
-    deleteTarget?.let { target ->
-        MiuixDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("删除镜像") },
-            text = { Text("确定删除镜像「${target.displayName}」吗？") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    deleteTarget = null
-                    operating = true
-                    scope.launch {
-                        try { api.removeImage(target); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
-                        operating = false
-                    }
-                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+    val deleteImageTarget = rememberLastNonNull(deleteTarget)
+    MiuixDialog(
+        show = deleteTarget != null,
+        onDismissRequest = { deleteTarget = null },
+        title = { Text("删除镜像") },
+        text = { deleteImageTarget?.let { Text("确定删除镜像「${it.displayName}」吗？") } },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val target = deleteImageTarget ?: return@MiuixTextButton
+                deleteTarget = null
+                operating = true
+                scope.launch {
+                    try { api.removeImage(target); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                    operating = false
+                }
+            }) { Text("删除", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+    )
 }
 
 @Composable
@@ -470,24 +476,23 @@ fun RuntimesScreen(api: PanelApi, onBack: () -> Unit) {
         }
     }
 
-    deleteTarget?.let { target ->
-        MiuixDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("删除运行环境") },
-            text = { Text("确定删除「${target.name}」吗？\n会删除运行环境及其容器，代码目录和镜像默认保留。") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    deleteTarget = null
-                    scope.launch {
-                        try { api.deleteRuntime(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
-                    }
-                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+    val deleteRuntimeTarget = rememberLastNonNull(deleteTarget)
+    MiuixDialog(
+        show = deleteTarget != null,
+        onDismissRequest = { deleteTarget = null },
+        title = { Text("删除运行环境") },
+        text = { deleteRuntimeTarget?.let { Text("确定删除「${it.name}」吗？\n会删除运行环境及其容器，代码目录和镜像默认保留。") } },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val target = deleteRuntimeTarget ?: return@MiuixTextButton
+                deleteTarget = null
+                scope.launch {
+                    try { api.deleteRuntime(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                }
+            }) { Text("删除", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+    )
 }
 
 @Composable
@@ -597,14 +602,21 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
         }
     }
 
-    if (showInstall) {
-        var name by remember { mutableStateOf("") }
-        var pkgManager by remember { mutableStateOf("npm") }
-        var installError by remember { mutableStateOf<String?>(null) }
-        var installing by remember { mutableStateOf(false) }
-        MiuixDialog(
-            onDismissRequest = { if (!installing) showInstall = false },
-            title = { Text("安装 Node 模块") },
+    var name by remember { mutableStateOf("") }
+    var pkgManager by remember { mutableStateOf("npm") }
+    var installError by remember { mutableStateOf<String?>(null) }
+    var installing by remember { mutableStateOf(false) }
+    LaunchedEffect(showInstall) {
+        if (showInstall) {
+            name = ""
+            pkgManager = "npm"
+            installError = null
+        }
+    }
+    MiuixDialog(
+        show = showInstall,
+        onDismissRequest = { if (!installing) showInstall = false },
+        title = { Text("安装 Node 模块") },
             text = {
                 Column {
                     MiuixTextField(value = name, onValueChange = { name = it; installError = null }, label = "模块名", placeholder = "例如 axios@1.7.0")
@@ -638,10 +650,7 @@ private fun NodeModulesView(api: PanelApi, runtime: RuntimeItem, onBack: () -> U
                 }
             },
             dismissButton = { MiuixTextButton(enabled = !installing, onClick = { showInstall = false }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+    )
 }
 
 @Composable
@@ -795,28 +804,31 @@ fun MonitorScreen(api: PanelApi, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     // One cancellable loop per range / manual refresh: switching ranges cancels the old
-    // request, and auto refresh can never overlap with itself or leak stale data.
-    LaunchedEffect(rangeIndex, reloadKey) {
+    // request, auto refresh can never overlap with itself, and polling pauses while backgrounded.
+    LaunchedEffect(rangeIndex, reloadKey, lifecycleOwner) {
         loading = true
         error = null
         var first = true
-        while (true) {
-            try {
-                val end = System.currentTimeMillis()
-                val start = end - ranges[rangeIndex].first * 3600_000L
-                points = api.loadMonitor(start, end)
-                error = null
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                error = e.message ?: "加载失败"
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                try {
+                    val end = System.currentTimeMillis()
+                    val start = end - ranges[rangeIndex].first * 3600_000L
+                    points = api.loadMonitor(start, end)
+                    error = null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    error = e.message ?: "加载失败"
+                }
+                if (first) {
+                    loading = false
+                    first = false
+                }
+                delay(30_000)
             }
-            if (first) {
-                loading = false
-                first = false
-            }
-            delay(30_000)
         }
     }
 

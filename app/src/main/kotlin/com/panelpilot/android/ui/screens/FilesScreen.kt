@@ -1,5 +1,6 @@
 package com.panelpilot.android.ui.screens
 
+import com.panelpilot.android.ui.components.rememberLastNonNull
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
 import android.Manifest
@@ -34,7 +35,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -44,7 +45,7 @@ import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.InsertDriveFile
+import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestoreFromTrash
 import androidx.compose.material.icons.rounded.Save
@@ -86,6 +87,7 @@ import com.panelpilot.android.data.loadRecycleStatus
 import com.panelpilot.android.data.renameFile
 import com.panelpilot.android.data.restoreRecycleItem
 import com.panelpilot.android.data.saveFileContent
+import com.panelpilot.android.ui.components.LocalBottomBarClearance
 import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixErrorView
 import com.panelpilot.android.ui.components.MiuixIconBadge
@@ -106,12 +108,15 @@ private fun fileIcon(entry: FileEntry): ImageVector {
         "jpg", "jpeg", "png", "gif", "webp", "svg" -> Icons.Rounded.Image
         "zip", "tar", "gz", "7z", "rar" -> Icons.Rounded.Archive
         "txt", "md", "conf", "json", "yaml", "yml", "log", "sh" -> Icons.Rounded.Description
-        else -> Icons.Rounded.InsertDriveFile
+        else -> Icons.AutoMirrored.Rounded.InsertDriveFile
     }
 }
 
 @Composable
-fun FilesScreen(api: PanelApi) {
+fun FilesScreen(
+    api: PanelApi,
+    onDetailChanged: (Boolean) -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     var path by remember { mutableStateOf("/") }
     var items by remember { mutableStateOf<List<FileEntry>>(emptyList()) }
@@ -147,6 +152,10 @@ fun FilesScreen(api: PanelApi) {
     }
 
     LaunchedEffect(Unit) { load() }
+    // Hide the shell bars while the editor or recycle bin owns the whole page.
+    LaunchedEffect(editing != null || showRecycle) {
+        onDetailChanged(editing != null || showRecycle)
+    }
 
     fun startDownload(entry: FileEntry) {
         actionLoading = true
@@ -228,6 +237,7 @@ fun FilesScreen(api: PanelApi) {
         return
     }
 
+    val bottomClearance = LocalBottomBarClearance.current
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -323,7 +333,7 @@ fun FilesScreen(api: PanelApi) {
                     Text("文件夹", color = MiuixTheme.colorScheme.primary)
                 }
                 MiuixTextButton(onClick = { createDir = false }) {
-                    Icon(Icons.Rounded.InsertDriveFile, null, tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Rounded.InsertDriveFile, null, tint = MiuixTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("文件", color = MiuixTheme.colorScheme.primary)
                 }
@@ -347,7 +357,7 @@ fun FilesScreen(api: PanelApi) {
             error != null && items.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 2.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = maxOf(2.dp, bottomClearance)),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 error?.let { item { ErrorBanner(it) } }
@@ -438,82 +448,88 @@ fun FilesScreen(api: PanelApi) {
         }
     }
 
-    createDir?.let { isDir ->
-        NameDialog(
-            title = if (isDir) "新建文件夹" else "新建文件",
-            initial = "",
-            confirmText = "创建",
-            onDismiss = { createDir = null },
-            onConfirm = { name ->
-                createDir = null
+    val createDirEntry = rememberLastNonNull(createDir)
+    NameDialog(
+        show = createDir != null,
+        title = if (createDirEntry == true) "新建文件夹" else "新建文件",
+        initial = "",
+        confirmText = "创建",
+        onDismiss = { createDir = null },
+        onConfirm = { name ->
+            val isDir = createDirEntry ?: return@NameDialog
+            createDir = null
+            actionLoading = true
+            scope.launch {
+                try {
+                    api.createFile(joinPath(name), isDir)
+                    actionLoading = false
+                    load()
+                } catch (e: Exception) {
+                    error = e.message ?: "创建失败"
+                    actionLoading = false
+                }
+            }
+        },
+    )
+
+    val entryToRename = rememberLastNonNull(renameTarget)
+    NameDialog(
+        show = renameTarget != null,
+        title = "重命名",
+        initial = entryToRename?.name.orEmpty(),
+        confirmText = "保存",
+        onDismiss = { renameTarget = null },
+        onConfirm = { name ->
+            val target = entryToRename ?: return@NameDialog
+            renameTarget = null
+            actionLoading = true
+            scope.launch {
+                try {
+                    api.renameFile(target.path, joinPath(name))
+                    actionLoading = false
+                    load()
+                } catch (e: Exception) {
+                    error = e.message ?: "重命名失败"
+                    actionLoading = false
+                }
+            }
+        },
+    )
+
+    val deleteFileTarget = rememberLastNonNull(deleteTarget)
+    MiuixDialog(
+        show = deleteTarget != null,
+        onDismissRequest = { deleteTarget = null },
+        title = { Text("删除") },
+        text = {
+            deleteFileTarget?.let { target ->
+                Text("确定删除「${target.name}」吗？${if (target.isDir) "\n文件夹内的内容会一起删除。" else ""}")
+            }
+        },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val target = deleteFileTarget ?: return@MiuixTextButton
+                deleteTarget = null
                 actionLoading = true
                 scope.launch {
                     try {
-                        api.createFile(joinPath(name), isDir)
+                        api.deleteFile(target.path, target.isDir)
                         actionLoading = false
                         load()
                     } catch (e: Exception) {
-                        error = e.message ?: "创建失败"
+                        error = e.message ?: "删除失败"
                         actionLoading = false
                     }
                 }
-            },
-        )
-    }
-
-    renameTarget?.let { target ->
-        NameDialog(
-            title = "重命名",
-            initial = target.name,
-            confirmText = "保存",
-            onDismiss = { renameTarget = null },
-            onConfirm = { name ->
-                renameTarget = null
-                actionLoading = true
-                scope.launch {
-                    try {
-                        api.renameFile(target.path, joinPath(name))
-                        actionLoading = false
-                        load()
-                    } catch (e: Exception) {
-                        error = e.message ?: "重命名失败"
-                        actionLoading = false
-                    }
-                }
-            },
-        )
-    }
-
-    deleteTarget?.let { target ->
-        MiuixDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("删除") },
-            text = { Text("确定删除「${target.name}」吗？${if (target.isDir) "\n文件夹内的内容会一起删除。" else ""}") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    deleteTarget = null
-                    actionLoading = true
-                    scope.launch {
-                        try {
-                            api.deleteFile(target.path, target.isDir)
-                            actionLoading = false
-                            load()
-                        } catch (e: Exception) {
-                            error = e.message ?: "删除失败"
-                            actionLoading = false
-                        }
-                    }
-                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+            }) { Text("删除", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+    )
 }
 
 @Composable
 private fun NameDialog(
+    show: Boolean,
     title: String,
     initial: String,
     confirmText: String,
@@ -521,7 +537,11 @@ private fun NameDialog(
     onConfirm: (String) -> Unit,
 ) {
     var value by remember { mutableStateOf(initial) }
+    LaunchedEffect(show, initial) {
+        if (show) value = initial
+    }
     MiuixDialog(
+        show = show,
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
@@ -533,8 +553,6 @@ private fun NameDialog(
             }
         },
         dismissButton = { MiuixTextButton(onClick = onDismiss) { Text("取消") } },
-        containerColor = Color.White,
-        shape = RoundedCornerShape(28.dp),
     )
 }
 
@@ -578,7 +596,7 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { if (dirty) showDiscardDialog = true else onBack() }) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixTheme.colorScheme.onSurface)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixTheme.colorScheme.onSurface)
             }
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -661,22 +679,19 @@ private fun FileEditor(api: PanelApi, entry: FileEntry, onBack: () -> Unit) {
         }
     }
 
-    if (showDiscardDialog) {
-        MiuixDialog(
-            onDismissRequest = { showDiscardDialog = false },
-            title = { Text("放弃未保存的修改？") },
-            text = { Text("「${entry.name}」还有修改尚未保存，返回后这些修改会丢失。") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    showDiscardDialog = false
-                    onBack()
-                }) { Text("放弃", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { showDiscardDialog = false }) { Text("继续编辑") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+    MiuixDialog(
+        show = showDiscardDialog,
+        onDismissRequest = { showDiscardDialog = false },
+        title = { Text("放弃未保存的修改？") },
+        text = { Text("「${entry.name}」还有修改尚未保存，返回后这些修改会丢失。") },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                showDiscardDialog = false
+                onBack()
+            }) { Text("放弃", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { showDiscardDialog = false }) { Text("继续编辑") } },
+    )
 }
 
 @Composable
@@ -721,7 +736,7 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixTheme.colorScheme.onSurface)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = MiuixTheme.colorScheme.onSurface)
             }
             Text("回收站", style = MiuixTheme.textStyles.headline1, modifier = Modifier.weight(1f))
             if (items.isNotEmpty()) {
@@ -747,7 +762,7 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
             ) {
                 error?.let { item { ErrorBanner(it) } }
                 if (items.isEmpty()) item { EmptyCard("回收站为空") }
-                itemsIndexed(items) { _, entry ->
+                items(items, key = { "${it.sourcePath}|${it.name}|${it.deleteTime}" }) { entry ->
                     MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             MiuixIconBadge(
@@ -782,29 +797,26 @@ private fun RecycleBinView(api: PanelApi, onBack: () -> Unit) {
         }
     }
 
-    if (confirmClear) {
-        MiuixDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text("清空回收站") },
-            text = { Text("确定永久删除回收站里的所有文件吗？此操作不可恢复。") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    confirmClear = false
-                    scope.launch {
-                        try {
-                            api.clearRecycleBin()
-                            load()
-                        } catch (e: Exception) {
-                            error = e.message ?: "清空失败"
-                        }
+    MiuixDialog(
+        show = confirmClear,
+        onDismissRequest = { confirmClear = false },
+        title = { Text("清空回收站") },
+        text = { Text("确定永久删除回收站里的所有文件吗？此操作不可恢复。") },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                confirmClear = false
+                scope.launch {
+                    try {
+                        api.clearRecycleBin()
+                        load()
+                    } catch (e: Exception) {
+                        error = e.message ?: "清空失败"
                     }
-                }) { Text("清空", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { confirmClear = false }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+                }
+            }) { Text("清空", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { confirmClear = false }) { Text("取消") } },
+    )
 }
 
 

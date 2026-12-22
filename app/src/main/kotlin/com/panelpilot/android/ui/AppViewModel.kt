@@ -267,9 +267,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                 val latest = _updateState.value
                 // Keep the downloaded APK only if it is still the same release; a newer
                 // release must be downloaded fresh instead of installing a stale package.
-                val sameRelease = info != null &&
-                    latest.info?.versionCode == info.versionCode &&
-                    latest.info?.apkUrl == info.apkUrl
+                val previousInfo = latest.info
+                val sameRelease = info != null && previousInfo != null &&
+                    previousInfo.versionCode == info.versionCode &&
+                    previousInfo.apkUrl == info.apkUrl
                 _updateState.value = latest.copy(
                     checking = false,
                     info = info,

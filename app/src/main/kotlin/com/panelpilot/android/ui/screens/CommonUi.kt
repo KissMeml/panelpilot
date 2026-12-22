@@ -14,7 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.panelpilot.android.ui.components.MiuixCard
+import com.panelpilot.android.ui.theme.PanelPilotColors
 import com.panelpilot.android.ui.components.MiuixIconBadge
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
@@ -150,8 +151,8 @@ fun LogPanel(text: String, modifier: Modifier = Modifier, maxHeight: Int = 420) 
             .fillMaxWidth()
             .height(maxHeight.dp),
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF242424),
-        contentColor = Color(0xFFE6E6E6),
+        color = PanelPilotColors.TerminalBackground,
+        contentColor = PanelPilotColors.TerminalForeground,
     ) {
         Box(
             modifier = Modifier
@@ -160,7 +161,7 @@ fun LogPanel(text: String, modifier: Modifier = Modifier, maxHeight: Int = 420) 
         ) {
             AnsiLogText(
                 text = text.ifEmpty { "暂无日志" },
-                color = Color(0xFFE6E6E6),
+                color = PanelPilotColors.TerminalForeground,
                 fontSize = 11.5.sp,
                 lineHeight = 17.sp,
             )
@@ -190,7 +191,7 @@ fun ActionButton(
         ButtonDefaults.buttonColors(
             color = if (danger) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
             disabledColor = if (danger) MiuixTheme.colorScheme.disabledSecondaryVariant else MiuixTheme.colorScheme.disabledPrimaryButton,
-            contentColor = Color.White,
+            contentColor = MiuixTheme.colorScheme.onPrimary,
             disabledContentColor = MiuixTheme.colorScheme.disabledOnPrimaryButton,
         )
     }
@@ -204,7 +205,7 @@ fun ActionButton(
         insideMargin = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
     ) {
         if (loading) {
-            MiuixSpinner(size = 16.dp, strokeWidth = 2.dp, color = if (outlined) MiuixTheme.colorScheme.primary else Color.White)
+            MiuixSpinner(size = 16.dp, strokeWidth = 2.dp, color = if (outlined) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onPrimary)
         } else if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp))
             Spacer(Modifier.width(5.dp))
@@ -239,7 +240,7 @@ fun IconActionRow(
         startAction = { MiuixIconBadge(icon = icon, size = 42.dp) },
         endActions = {
             Icon(
-                imageVector = Icons.Rounded.KeyboardArrowRight,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             )

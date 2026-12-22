@@ -41,10 +41,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.runtime.Composable
@@ -83,6 +84,24 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import top.yukonga.miuix.kmp.window.WindowDialog
+import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.panelpilot.android.ui.theme.PanelPilotColors
 
 @Composable
 fun MiuixBackground(content: @Composable () -> Unit) {
@@ -140,7 +159,7 @@ fun MiuixHeroCard(
         modifier = modifier,
         cornerRadius = radius,
         insideMargin = padding,
-        colors = CardDefaults.defaultColors(color = color, contentColor = Color.White),
+        colors = CardDefaults.defaultColors(color = color, contentColor = MiuixTheme.colorScheme.onPrimary),
     ) {
         content()
     }
@@ -157,13 +176,13 @@ fun MiuixIconBadge(
         modifier = modifier.size(size),
         shape = RoundedCornerShape(size * 0.32f),
         color = if (gradient) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.tertiaryContainer,
-        contentColor = if (gradient) Color.White else MiuixTheme.colorScheme.onTertiaryContainer,
+        contentColor = if (gradient) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.onTertiaryContainer,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = if (gradient) Color.White else MiuixTheme.colorScheme.primary,
+                tint = if (gradient) MiuixTheme.colorScheme.onPrimary else MiuixTheme.colorScheme.primary,
                 modifier = Modifier.size(size * 0.52f),
             )
         }
@@ -375,189 +394,281 @@ data class MiuixNavItem(
     val selectedIcon: ImageVector,
 )
 
+/**
+ * Extra bottom room pages should reserve when the floating navigation bar overlays
+ * their scroll container (bar height + bottom gap + system navigation inset).
+ */
+val LocalBottomBarClearance = compositionLocalOf { 0.dp }
+
+/**
+ * Keeps the last non-null value while a dialog plays its exit animation, so the
+ * title/body do not blank out as soon as the nullable selection is cleared.
+ */
+@Composable
+fun <T : Any> rememberLastNonNull(value: T?): T? {
+    val holder = remember { LastNonNullHolder<T>() }
+    if (value != null) holder.value = value
+    return holder.value
+}
+
+private class LastNonNullHolder<T> {
+    var value: T? = null
+}
+
 @Composable
 fun MiuixGlassBottomBar(
     items: List<MiuixNavItem>,
     selectedIndex: Int,
     onSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    backdropLayer: GraphicsLayer? = null,
 ) {
-    val shape = RoundedCornerShape(999.dp)
+    val pillShape = CircleShape
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val indicatorX = remember { Animatable(0f) }
     var dragX by remember { mutableStateOf<Float?>(null) }
     var dragging by remember { mutableStateOf(false) }
+    var barOffset by remember { mutableStateOf(Offset.Zero) }
+    val supportsBlur = backdropLayer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val blurRadiusPx = with(density) { 24.dp.toPx() }
+    val accentColor = MiuixTheme.colorScheme.primary
+    val idleColor = MiuixTheme.colorScheme.onSurface
     val stretch by animateFloatAsState(
-        targetValue = if (dragging) 1.12f else 1f,
+        targetValue = if (dragging) 1.06f else 1f,
         animationSpec = spring(dampingRatio = 0.5f, stiffness = 500f),
         label = "glass-stretch",
     )
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(66.dp)
-            .shadow(
-                elevation = 18.dp,
-                shape = shape,
-                ambientColor = Color(0xFF3482FF).copy(alpha = 0.22f),
-                spotColor = Color(0xFF3482FF).copy(alpha = 0.22f),
-            )
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.86f),
-                        Color.White.copy(alpha = 0.66f),
-                        Color(0xFFEAF2FF).copy(alpha = 0.74f),
-                    )
-                )
-            )
-            .border(
-                width = 1.2.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = 0.98f),
-                        Color.White.copy(alpha = 0.42f),
-                    )
-                ),
-                shape = shape,
-            )
-    ) {
-        val maxWidthPx = with(density) { maxWidth.toPx() }
-        val itemWidthPx = if (items.isEmpty()) 0f else maxWidthPx / items.size
-        val startPaddingPx = with(density) { 5.dp.toPx() }
-        val indicatorWidthPx = (itemWidthPx - with(density) { 10.dp.toPx() }).coerceAtLeast(1f)
-        val maxX = (maxWidthPx - indicatorWidthPx - startPaddingPx).coerceAtLeast(startPaddingPx)
-        fun indexForX(x: Float): Int {
-            if (itemWidthPx <= 0f) return 0
-            return ((x - startPaddingPx) / itemWidthPx).roundToInt().coerceIn(0, (items.size - 1).coerceAtLeast(0))
-        }
-        fun targetX(index: Int): Float = index * itemWidthPx + startPaddingPx
-
-        LaunchedEffect(selectedIndex, maxWidthPx) {
-            if (!dragging) {
-                indicatorX.animateTo(
-                    targetValue = targetX(selectedIndex),
-                    animationSpec = spring(dampingRatio = 0.58f, stiffness = 460f),
-                )
-            }
-        }
-
-        val currentX = dragX ?: indicatorX.value
-        val activeIndex = if (dragX != null) indexForX(currentX) else selectedIndex
-        LaunchedEffect(activeIndex, dragging) {
-            if (dragging) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        }
-
+    BoxWithConstraints(modifier = modifier) {
+        // Compact centered pill (KSU / iOS liquid-glass style), not a full-width bar.
+        val containerMaxWidth = maxWidth
+        val itemWidth = minOf(72.dp, maxOf(56.dp, (containerMaxWidth - 8.dp) / items.size.coerceAtLeast(1)))
+        val barWidth = itemWidth * items.size + 8.dp
         Box(
             modifier = Modifier
-                .offset { IntOffset(currentX.roundToInt(), 0) }
-                .padding(top = 7.dp)
-                .width(with(density) { indicatorWidthPx.toDp() })
-                .height(50.dp)
-                .graphicsLayer {
-                    scaleX = stretch
-                    scaleY = if (dragging) 0.94f else 1f
-                }
+                .width(barWidth)
+                .height(64.dp)
+                .onGloballyPositioned { barOffset = it.positionInRoot() }
                 .shadow(
-                    elevation = 8.dp,
-                    shape = RoundedCornerShape(25.dp),
-                    ambientColor = Color(0xFF3482FF).copy(alpha = 0.35f),
-                    spotColor = Color(0xFF3482FF).copy(alpha = 0.35f),
+                    elevation = 12.dp,
+                    shape = pillShape,
+                    ambientColor = Color.Black.copy(alpha = 0.10f),
+                    spotColor = Color.Black.copy(alpha = 0.10f),
                 )
-                .clip(RoundedCornerShape(25.dp))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(Color(0xFF5D9BFF), Color(0xFF3482FF))
+                .clip(pillShape)
+                .border(
+                    width = 1.dp,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.88f),
+                            Color.White.copy(alpha = 0.14f),
+                            Color.White.copy(alpha = 0.44f),
+                        )
+                    ),
+                    shape = pillShape,
+                )
+        ) {
+            // 1. Real backdrop sampling: blur the page content recorded behind the pill.
+            if (supportsBlur) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            renderEffect = BlurEffect(blurRadiusPx, blurRadiusPx, TileMode.Clamp)
+                            clip = true
+                        }
+                        .drawBehind {
+                            translate(left = -barOffset.x, top = -barOffset.y) {
+                                drawLayer(backdropLayer)
+                            }
+                        }
+                )
+            }
+            // 2. Clear glass surface: mostly transparent frost, like KSU's surfaceContainer @ 40%.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = if (supportsBlur) {
+                                listOf(
+                                    Color.White.copy(alpha = 0.36f),
+                                    Color.White.copy(alpha = 0.18f),
+                                    Color.White.copy(alpha = 0.26f),
+                                )
+                            } else {
+                                listOf(
+                                    Color.White.copy(alpha = 0.94f),
+                                    Color.White.copy(alpha = 0.86f),
+                                    Color(0xFFE9EEF6).copy(alpha = 0.92f),
+                                )
+                            }
+                        )
                     )
-                )
-        )
+            )
+            // 3. Soft bottom inner shade for a little glass depth.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(18.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.05f))
+                        )
+                    )
+            )
 
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(items.size, maxWidthPx) {
-                    detectHorizontalDragGestures(
-                        onDragStart = {
-                            dragging = true
-                            dragX = indicatorX.value
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        },
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            val next = ((dragX ?: indicatorX.value) + dragAmount)
-                                .coerceIn(startPaddingPx, maxX)
-                            dragX = next
-                        },
-                        onDragEnd = {
-                            val finalX = dragX ?: indicatorX.value
-                            val nearest = indexForX(finalX)
-                            dragging = false
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onSelected(nearest)
-                            scope.launch {
-                                indicatorX.snapTo(finalX)
-                                dragX = null
-                                indicatorX.animateTo(
-                                    targetValue = targetX(nearest),
-                                    animationSpec = spring(dampingRatio = 0.5f, stiffness = 420f),
-                                )
-                            }
-                        },
-                        onDragCancel = {
-                            val finalX = dragX ?: indicatorX.value
-                            dragging = false
-                            scope.launch {
-                                indicatorX.snapTo(finalX)
-                                dragX = null
-                                indicatorX.animateTo(
-                                    targetValue = targetX(selectedIndex),
-                                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
-                                )
-                            }
-                        },
+            val maxWidthPx = with(density) { containerMaxWidth.toPx() }
+            val itemWidthPx = with(density) { itemWidth.toPx() }
+            val startPaddingPx = with(density) { 4.dp.toPx() }
+            val maxX = startPaddingPx + (items.size - 1).coerceAtLeast(0) * itemWidthPx
+            fun indexForX(x: Float): Int {
+                if (itemWidthPx <= 0f) return 0
+                return ((x - startPaddingPx) / itemWidthPx).roundToInt().coerceIn(0, (items.size - 1).coerceAtLeast(0))
+            }
+            fun targetX(index: Int): Float = startPaddingPx + index * itemWidthPx
+
+            LaunchedEffect(selectedIndex, maxWidthPx) {
+                if (!dragging) {
+                    indicatorX.animateTo(
+                        targetValue = targetX(selectedIndex),
+                        animationSpec = spring(dampingRatio = 0.62f, stiffness = 460f),
                     )
                 }
-        ) {
-            items.forEachIndexed { index, item ->
-                val selected = index == activeIndex
-                val scale by animateFloatAsState(
-                    targetValue = if (selected) 1.06f else 1f,
-                    animationSpec = tween(220),
-                    label = "icon-scale",
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelected(index)
-                        },
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        imageVector = if (selected) item.selectedIcon else item.icon,
-                        contentDescription = item.label,
-                        tint = if (selected) Color.White else MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                        modifier = Modifier.size(23.dp * scale),
+            }
+
+            val activeIndex = dragX?.let { indexForX(it) } ?: selectedIndex
+            LaunchedEffect(activeIndex, dragging) {
+                if (dragging) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+
+            // 4. Sliding glass indicator: subtle translucent lens pill, not a solid accent blob.
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset((dragX ?: indicatorX.value).roundToInt(), 0) }
+                    .padding(top = 4.dp)
+                    .width(itemWidth)
+                    .height(56.dp)
+                    .graphicsLayer {
+                        scaleX = stretch
+                        scaleY = if (dragging) 0.95f else 1f
+                    }
+                    .shadow(
+                        elevation = 6.dp,
+                        shape = pillShape,
+                        ambientColor = Color.Black.copy(alpha = 0.12f),
+                        spotColor = Color.Black.copy(alpha = 0.12f),
                     )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = item.label,
-                        color = if (selected) Color.White else MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                        style = MiuixTheme.textStyles.footnote2,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
+                    .clip(pillShape)
+                    .background(Color.Black.copy(alpha = if (dragging) 0.10f else 0.06f))
+                    .border(
+                        width = 1.dp,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.60f),
+                                Color.White.copy(alpha = 0.10f),
+                            )
+                        ),
+                        shape = pillShape,
                     )
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 4.dp)
+                    .pointerInput(items.size, maxWidthPx) {
+                        detectHorizontalDragGestures(
+                            onDragStart = {
+                                dragging = true
+                                dragX = indicatorX.value
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                val next = ((dragX ?: indicatorX.value) + dragAmount)
+                                    .coerceIn(startPaddingPx, maxX)
+                                dragX = next
+                            },
+                            onDragEnd = {
+                                val finalX = dragX ?: indicatorX.value
+                                val nearest = indexForX(finalX)
+                                dragging = false
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onSelected(nearest)
+                                scope.launch {
+                                    indicatorX.snapTo(finalX)
+                                    dragX = null
+                                    indicatorX.animateTo(
+                                        targetValue = targetX(nearest),
+                                        animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
+                                    )
+                                }
+                            },
+                            onDragCancel = {
+                                val finalX = dragX ?: indicatorX.value
+                                dragging = false
+                                scope.launch {
+                                    indicatorX.snapTo(finalX)
+                                    dragX = null
+                                    indicatorX.animateTo(
+                                        targetValue = targetX(selectedIndex),
+                                        animationSpec = spring(dampingRatio = 0.58f, stiffness = 420f),
+                                    )
+                                }
+                            },
+                        )
+                    }
+            ) {
+                items.forEachIndexed { index, item ->
+                    val selected = index == activeIndex
+                    val scale by animateFloatAsState(
+                        targetValue = if (selected && dragging) 1.12f else 1f,
+                        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+                        label = "icon-scale",
+                    )
+                    val tint by animateColorAsState(
+                        targetValue = if (selected) accentColor else idleColor,
+                        animationSpec = tween(180),
+                        label = "nav-tint",
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                            .semantics(mergeDescendants = true) {
+                                role = Role.Tab
+                                this.selected = selected
+                                contentDescription = item.label
+                            }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelected(index)
+                            },
+                        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(
+                            imageVector = if (selected) item.selectedIcon else item.icon,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(22.dp * scale),
+                        )
+                        Text(
+                            text = item.label,
+                            color = tint,
+                            style = MiuixTheme.textStyles.footnote2.copy(fontSize = 11.sp, lineHeight = 14.sp),
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Clip,
+                        )
+                    }
                 }
             }
         }
@@ -591,7 +702,7 @@ fun MiuixTopBar(
             if (onBack != null) {
                 IconButton(onClick = onBack) {
                     Icon(
-                        imageVector = Icons.Rounded.ArrowBack,
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "返回",
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
@@ -644,18 +755,17 @@ fun MiuixTextButton(
 @Composable
 fun MiuixDialog(
     onDismissRequest: () -> Unit,
+    show: Boolean = true,
     title: (@Composable () -> Unit)? = null,
     text: (@Composable () -> Unit)? = null,
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
-    containerColor: Color = Color.Unspecified,
-    shape: Shape = RoundedCornerShape(28.dp),
 ) {
+    // Keep the dialog composed with `show` so WindowDialog can run its exit animation.
     WindowDialog(
-        show = true,
+        show = show,
         onDismissRequest = onDismissRequest,
         title = null,
-        backgroundColor = MiuixTheme.colorScheme.background,
         outsideMargin = DpSize(20.dp, 12.dp),
         insideMargin = DpSize(24.dp, 24.dp),
     ) {
@@ -668,11 +778,19 @@ fun MiuixDialog(
             Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                dismissButton?.invoke()
-                confirmButton()
+                if (dismissButton != null) {
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        dismissButton()
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    confirmButton()
+                }
             }
         }
     }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -36,6 +35,7 @@ import com.panelpilot.android.data.PanelApi
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextButton
 import com.panelpilot.android.ui.components.MiuixTopBar
+import com.panelpilot.android.ui.theme.PanelPilotColors
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
@@ -172,11 +172,7 @@ fun ContainerLogScreen(
         runCatching { scrollState.animateScrollTo(scrollState.maxValue) }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .navigationBarsPadding()
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         MiuixTopBar(title = "容器日志 · $containerName", onBack = onBack)
         error?.let {
             Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -189,7 +185,7 @@ fun ContainerLogScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF000000),
+            color = PanelPilotColors.TerminalBackground,
         ) {
             Box(
                 modifier = Modifier
@@ -208,7 +204,7 @@ fun ContainerLogScreen(
                         text = text.ifEmpty {
                             if (loading) "" else "暂无日志"
                         },
-                        color = Color(0xFFE6E6E6),
+                        color = PanelPilotColors.TerminalForeground,
                         fontSize = 11.5.sp,
                         lineHeight = 17.sp,
                     )

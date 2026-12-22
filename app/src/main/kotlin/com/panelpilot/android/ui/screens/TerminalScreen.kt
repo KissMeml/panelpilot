@@ -24,8 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Refresh
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -54,6 +54,7 @@ import com.panelpilot.android.data.TerminalState
 import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixPill
 import com.panelpilot.android.ui.components.MiuixTextField
+import com.panelpilot.android.ui.theme.PanelPilotColors
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -144,7 +145,7 @@ fun TerminalScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF242424))
+            .background(PanelPilotColors.TerminalBackground)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
@@ -157,7 +158,7 @@ fun TerminalScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Rounded.ArrowBack, null, tint = Color.White)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, null, tint = Color.White)
             }
             Column(Modifier.weight(1f)) {
                 Text(
@@ -194,7 +195,7 @@ fun TerminalScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 10.dp),
             padding = PaddingValues(12.dp),
-            color = Color(0xFF000000),
+            color = PanelPilotColors.TerminalBackground,
             radius = 18.dp,
         ) {
             if (state == TerminalState.EXPIRED || state == TerminalState.KICKED || state == TerminalState.CLOSED) {
@@ -219,7 +220,7 @@ fun TerminalScreen(
                 ) {
                     AnsiLogText(
                         text = rawOutput.ifEmpty { "等待终端输出…" },
-                        color = Color(0xFFE6E6E6),
+                        color = PanelPilotColors.TerminalForeground,
                         fontSize = 12.sp,
                         lineHeight = 19.sp,
                     )
@@ -278,7 +279,7 @@ fun TerminalScreen(
                 cornerRadius = 14.dp,
             ) {
                 Icon(
-                    Icons.Rounded.Send,
+                    Icons.AutoMirrored.Rounded.Send,
                     "发送",
                     tint = if (state == TerminalState.CONNECTED) Color.White else Color.White.copy(alpha = 0.4f),
                 )

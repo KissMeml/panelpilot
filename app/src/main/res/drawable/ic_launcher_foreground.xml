@@ -4,13 +4,27 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M31,27 A4,4 0 0 1 35,23 H40 A4,4 0 0 1 44,27 V32 A4,4 0 0 1 40,36 H35 A4,4 0 0 1 31,32 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M47,27 A4,4 0 0 1 51,23 H56 A4,4 0 0 1 60,27 V32 A4,4 0 0 1 56,36 H51 A4,4 0 0 1 47,32 Z" />
-    <path android:fillColor="#D6E8FF" android:pathData="M63,27 A4,4 0 0 1 67,23 H72 A4,4 0 0 1 76,27 V32 A4,4 0 0 1 72,36 H67 A4,4 0 0 1 63,32 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M31,43 A4,4 0 0 1 35,39 H40 A4,4 0 0 1 44,43 V48 A4,4 0 0 1 40,52 H35 A4,4 0 0 1 31,48 Z" />
-    <path android:fillColor="#D6E8FF" android:pathData="M63,43 A4,4 0 0 1 67,39 H72 A4,4 0 0 1 76,43 V48 A4,4 0 0 1 72,52 H67 A4,4 0 0 1 63,48 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M31,59 A4,4 0 0 1 35,55 H40 A4,4 0 0 1 44,59 V64 A4,4 0 0 1 40,68 H35 A4,4 0 0 1 31,64 Z" />
-    <path android:fillColor="#D6E8FF" android:pathData="M47,59 A4,4 0 0 1 51,55 H56 A4,4 0 0 1 60,59 V64 A4,4 0 0 1 56,68 H51 A4,4 0 0 1 47,64 Z" />
-    <path android:fillColor="#D6E8FF" android:pathData="M63,59 A4,4 0 0 1 67,55 H72 A4,4 0 0 1 76,59 V64 A4,4 0 0 1 72,68 H67 A4,4 0 0 1 63,64 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M31,75 A4,4 0 0 1 35,71 H40 A4,4 0 0 1 44,75 V80 A4,4 0 0 1 40,84 H35 A4,4 0 0 1 31,80 Z" />
+    <!-- Soft cast shadow under the P monogram -->
+    <path
+        android:fillAlpha="0.18"
+        android:fillColor="#00143C"
+        android:pathData="M35.5,37.7 A6.5,6.5 0 0 1 48.5,37.7 V74.7 A6.5,6.5 0 0 1 35.5,74.7 Z" />
+    <path
+        android:fillAlpha="0.18"
+        android:fillColor="#00143C"
+        android:fillType="evenOdd"
+        android:pathData="M42,31.2 H60 A16,16 0 0 1 76,47.2 A16,16 0 0 1 60,63.2 H42 Z M57,40.7 A6.5,6.5 0 1 1 57,53.7 A6.5,6.5 0 1 1 57,40.7 Z" />
+    <!-- P stem -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M35.5,35.5 A6.5,6.5 0 0 1 48.5,35.5 V72.5 A6.5,6.5 0 0 1 35.5,72.5 Z" />
+    <!-- P bowl with circular counter -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M42,29 H60 A16,16 0 0 1 76,45 A16,16 0 0 1 60,61 H42 Z M57,38.5 A6.5,6.5 0 1 1 57,51.5 A6.5,6.5 0 1 1 57,38.5 Z" />
+    <!-- Live indicator dot inside the counter -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M57,42.4 A2.6,2.6 0 1 1 57,47.6 A2.6,2.6 0 1 1 57,42.4 Z" />
 </vector>

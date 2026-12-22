@@ -1,8 +1,15 @@
 package com.panelpilot.android.ui.screens
 
+import com.panelpilot.android.ui.components.rememberLastNonNull
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -15,10 +22,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -48,7 +56,7 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SettingsSuggest
-import androidx.compose.material.icons.rounded.ShowChart
+import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -67,10 +75,10 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -80,6 +88,9 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -98,9 +109,9 @@ import com.panelpilot.android.ui.AppViewModel
 import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixErrorView
 import com.panelpilot.android.ui.components.MiuixGlassBottomBar
-import com.panelpilot.android.ui.components.MiuixGlassButton
 import com.panelpilot.android.ui.components.MiuixHeroCard
 import com.panelpilot.android.ui.components.MiuixIconBadge
+import com.panelpilot.android.ui.components.LocalBottomBarClearance
 import com.panelpilot.android.ui.components.MiuixLoadingView
 import com.panelpilot.android.ui.components.MiuixNavItem
 import com.panelpilot.android.ui.components.MiuixPill
@@ -109,6 +120,7 @@ import com.panelpilot.android.ui.components.MiuixTextField
 import com.panelpilot.android.ui.components.MiuixSpinner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
@@ -123,16 +135,16 @@ private val navItems = listOf(
 @Composable
 fun HomeScreen(viewModel: AppViewModel) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    var websiteDetailOpen by remember { mutableStateOf(false) }
+    var tabDetailOpen by remember { mutableStateOf(false) }
     var showAddPanel by remember { mutableStateOf(false) }
     var editPanelTarget by remember { mutableStateOf<PanelProfile?>(null) }
     var openModule by remember { mutableStateOf<String?>(null) }
     var terminalRoute by remember { mutableStateOf<TerminalRoute?>(null) }
     val titles = listOf("概览", "网站", "容器", "文件", "更多")
-    val config by viewModel.config.collectAsState()
-    val updateState by viewModel.updateState.collectAsState()
-    val dashboardState by viewModel.dashboard.collectAsState()
-    val containersState by viewModel.containers.collectAsState()
+    val config by viewModel.config.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+    val dashboardState by viewModel.dashboard.collectAsStateWithLifecycle()
+    val containersState by viewModel.containers.collectAsStateWithLifecycle()
     var showUpdateDialog by remember { mutableStateOf(false) }
     val api = viewModel.apiOrNull
 
@@ -210,122 +222,163 @@ fun HomeScreen(viewModel: AppViewModel) {
     }
 
     // On secondary tabs, system back returns to the overview tab first.
-    BackHandler(enabled = selectedTab != 0 && !(selectedTab == 1 && websiteDetailOpen)) {
+    BackHandler(enabled = selectedTab != 0 && !tabDetailOpen) {
         selectedTab = 0
     }
 
-    Scaffold(
-        containerColor = MiuixTheme.colorScheme.surface,
-        topBar = {
-            if (!(selectedTab == 1 && websiteDetailOpen)) SmallTopAppBar(
-                title = titles[selectedTab],
-                actions = {
-                    when (selectedTab) {
-                        0 -> {
-                            if (dashboardState.loading) {
-                                MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
-                                Spacer(Modifier.width(12.dp))
-                            } else {
-                                IconButton(onClick = { viewModel.loadDashboard() }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Refresh,
-                                        contentDescription = "刷新",
-                                        tint = MiuixTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
+    val backdropLayer = rememberGraphicsLayer()
+    // The floating bar overlays the scrolling content; pages reserve this extra bottom room.
+    val barClearance = 84.dp
+    val surfaceColor = MiuixTheme.colorScheme.surface
+
+    CompositionLocalProvider(LocalBottomBarClearance provides barClearance) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawWithContent {
+                        backdropLayer.record {
+                            // Opaque base inside the recorded scene keeps the liquid-glass sample clean.
+                            drawRect(surfaceColor)
+                            this@drawWithContent.drawContent()
                         }
-                        2 -> {
-                            if (containersState.loading) {
-                                MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
-                                Spacer(Modifier.width(12.dp))
-                            } else {
-                                IconButton(onClick = { viewModel.loadContainers() }) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Refresh,
-                                        contentDescription = "刷新",
-                                        tint = MiuixTheme.colorScheme.onSurface,
-                                    )
+                        drawLayer(backdropLayer)
+                    }
+            ) {
+                Scaffold(
+                    containerColor = Color.Transparent,
+                    topBar = {
+                        if (!tabDetailOpen) {
+                            SmallTopAppBar(
+                                title = titles[selectedTab],
+                                actions = {
+                                    when (selectedTab) {
+                                        0 -> {
+                                            if (dashboardState.loading) {
+                                                MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                                                Spacer(Modifier.width(12.dp))
+                                            } else {
+                                                IconButton(onClick = { viewModel.loadDashboard() }) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Refresh,
+                                                        contentDescription = "刷新",
+                                                        tint = MiuixTheme.colorScheme.onSurface,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        2 -> {
+                                            if (containersState.loading) {
+                                                MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
+                                                Spacer(Modifier.width(12.dp))
+                                            } else {
+                                                IconButton(onClick = { viewModel.loadContainers() }) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Refresh,
+                                                        contentDescription = "刷新",
+                                                        tint = MiuixTheme.colorScheme.onSurface,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    },
+                ) { innerPadding ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
+                    ) {
+                        updateState.info?.let { info ->
+                            UpdateBanner(
+                                info = info,
+                                downloading = updateState.downloading,
+                                progress = updateState.progress,
+                                onOpen = { showUpdateDialog = true },
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            when (selectedTab) {
+                                0 -> OverviewScreen(viewModel)
+                                1 -> if (api != null) {
+                                    WebsitesScreen(api, onDetailChanged = { tabDetailOpen = it })
+                                } else {
+                                    MiuixLoadingView()
                                 }
+                                2 -> ContainersScreen(
+                                    viewModel,
+                                    onOpenImages = { openModule = "images" },
+                                    onDetailChanged = { tabDetailOpen = it },
+                                )
+                                3 -> if (api != null) {
+                                    FilesScreen(api, onDetailChanged = { tabDetailOpen = it })
+                                } else {
+                                    MiuixLoadingView()
+                                }
+                                4 -> MoreScreen(
+                                    viewModel = viewModel,
+                                    baseUrl = config?.baseUrl ?: "-",
+                                    onOpenModule = { openModule = it },
+                                    onAddPanel = {
+                                        viewModel.clearSetupMessage()
+                                        editPanelTarget = null
+                                        showAddPanel = true
+                                    },
+                                    onEditPanel = { profile ->
+                                        viewModel.clearSetupMessage()
+                                        showAddPanel = false
+                                        editPanelTarget = profile
+                                    },
+                                    onOpenUpdate = {
+                                        showUpdateDialog = true
+                                        viewModel.checkUpdate()
+                                    },
+                                    onOpenTerminal = {
+                                        terminalRoute = TerminalRoute(
+                                            title = "本机终端",
+                                            path = "/api/v2/hosts/terminal/local",
+                                            query = emptyMap(),
+                                        )
+                                    },
+                                )
                             }
                         }
                     }
-                },
-            )
-        },
-        bottomBar = {
-            if (!(selectedTab == 1 && websiteDetailOpen)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 18.dp, vertical = 8.dp)
-                ) {
-                    MiuixGlassBottomBar(
-                        items = navItems,
-                        selectedIndex = selectedTab,
-                        onSelected = {
-                            websiteDetailOpen = false
-                            selectedTab = it
-                        },
-                    )
                 }
             }
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            updateState.info?.let { info ->
-                UpdateBanner(
-                    info = info,
-                    downloading = updateState.downloading,
-                    progress = updateState.progress,
-                    onOpen = { showUpdateDialog = true },
+
+            AnimatedVisibility(
+                visible = !tabDetailOpen,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+                enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 2 },
+                exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 2 },
+            ) {
+                MiuixGlassBottomBar(
+                    items = navItems,
+                    selectedIndex = selectedTab,
+                    onSelected = {
+                        tabDetailOpen = false
+                        selectedTab = it
+                    },
+                    backdropLayer = backdropLayer,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-            }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when (selectedTab) {
-                    0 -> OverviewScreen(viewModel)
-                    1 -> if (api != null) WebsitesScreen(api, onDetailChanged = { websiteDetailOpen = it }) else MiuixLoadingView()
-                    2 -> ContainersScreen(viewModel, onOpenImages = { openModule = "images" })
-                    3 -> if (api != null) FilesScreen(api) else MiuixLoadingView()
-                    4 -> MoreScreen(
-                        viewModel = viewModel,
-                        baseUrl = config?.baseUrl ?: "-",
-                        onOpenModule = { openModule = it },
-                        onAddPanel = {
-                            viewModel.clearSetupMessage()
-                            editPanelTarget = null
-                            showAddPanel = true
-                        },
-                        onEditPanel = { profile ->
-                            viewModel.clearSetupMessage()
-                            showAddPanel = false
-                            editPanelTarget = profile
-                        },
-                        onOpenUpdate = {
-                            showUpdateDialog = true
-                            viewModel.checkUpdate()
-                        },
-                        onOpenTerminal = {
-                            terminalRoute = TerminalRoute(
-                                title = "本机终端",
-                                path = "/api/v2/hosts/terminal/local",
-                                query = emptyMap(),
-                            )
-                        },
-                    )
-                }
             }
         }
     }
 
-    if (showUpdateDialog) {
-        UpdateDialog(viewModel = viewModel, onDismiss = { showUpdateDialog = false })
-    }
+    UpdateDialog(
+        viewModel = viewModel,
+        show = showUpdateDialog,
+        onDismiss = { showUpdateDialog = false },
+    )
 }
 
 data class TerminalRoute(
@@ -367,7 +420,7 @@ private fun PlaceholderScreen(
 
 @Composable
 private fun OverviewScreen(viewModel: AppViewModel) {
-    val state by viewModel.dashboard.collectAsState()
+    val state by viewModel.dashboard.collectAsStateWithLifecycle()
 
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
@@ -391,9 +444,10 @@ private fun OverviewScreen(viewModel: AppViewModel) {
         state.data == null -> MiuixLoadingView("正在读取面板信息…")
         else -> {
             val data = state.data!!
+            val bottomClearance = LocalBottomBarClearance.current
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = maxOf(28.dp, bottomClearance)),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
                 item {
@@ -409,7 +463,7 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                         StatCard(
                             modifier = Modifier.weight(1f),
                             title = "CPU",
-                            value = formatPercent(data.currentInfo.cpuUsedPercent),
+                            value = fmtPercent(data.currentInfo.cpuUsedPercent),
                             subtitle = "${data.cpuCores} 核 · 负载 ${"%.2f".format(data.currentInfo.load1)}",
                             icon = Icons.Rounded.Memory,
                             progress = data.currentInfo.cpuUsedPercent / 100.0,
@@ -418,8 +472,8 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                         StatCard(
                             modifier = Modifier.weight(1f),
                             title = "内存",
-                            value = formatPercent(data.currentInfo.memoryUsedPercent),
-                            subtitle = "${formatBytes(data.currentInfo.memoryUsed)} / ${formatBytes(data.currentInfo.memoryTotal)}",
+                            value = fmtPercent(data.currentInfo.memoryUsedPercent),
+                            subtitle = "${fmtBytes(data.currentInfo.memoryUsed)} / ${fmtBytes(data.currentInfo.memoryTotal)}",
                             icon = Icons.Rounded.Memory,
                             progress = data.currentInfo.memoryUsedPercent / 100.0,
                             accent = if (data.currentInfo.memoryUsedPercent > 85) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
@@ -433,8 +487,8 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                         StatCard(
                             modifier = Modifier.weight(1f),
                             title = "交换分区",
-                            value = formatPercent(data.currentInfo.swapMemoryUsedPercent),
-                            subtitle = "${formatBytes(data.currentInfo.swapMemoryUsed)} / ${formatBytes(data.currentInfo.swapMemoryTotal)}",
+                            value = fmtPercent(data.currentInfo.swapMemoryUsedPercent),
+                            subtitle = "${fmtBytes(data.currentInfo.swapMemoryUsed)} / ${fmtBytes(data.currentInfo.swapMemoryTotal)}",
                             icon = Icons.Rounded.SwapHoriz,
                             progress = data.currentInfo.swapMemoryUsedPercent / 100.0,
                             accent = MiuixTheme.colorScheme.primary,
@@ -442,7 +496,7 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                         StatCard(
                             modifier = Modifier.weight(1f),
                             title = "运行时间",
-                            value = data.currentInfo.timeSinceUptime.ifEmpty { formatUptime(data.currentInfo.uptime) },
+                            value = data.currentInfo.timeSinceUptime.ifEmpty { fmtUptime(data.currentInfo.uptime) },
                             subtitle = "进程 ${data.currentInfo.procs}",
                             icon = Icons.Rounded.Schedule,
                             progress = null,
@@ -472,16 +526,16 @@ private fun OverviewScreen(viewModel: AppViewModel) {
                             modifier = Modifier.weight(1f),
                             title = "网络",
                             rows = listOf(
-                                "发送" to formatBytes(data.currentInfo.netBytesSent),
-                                "接收" to formatBytes(data.currentInfo.netBytesRecv),
+                                "发送" to fmtBytes(data.currentInfo.netBytesSent),
+                                "接收" to fmtBytes(data.currentInfo.netBytesRecv),
                             ),
                         )
                         IoCard(
                             modifier = Modifier.weight(1f),
                             title = "磁盘 I/O",
                             rows = listOf(
-                                "读" to formatBytes(data.currentInfo.ioReadBytes),
-                                "写" to formatBytes(data.currentInfo.ioWriteBytes),
+                                "读" to fmtBytes(data.currentInfo.ioReadBytes),
+                                "写" to fmtBytes(data.currentInfo.ioWriteBytes),
                             ),
                         )
                     }
@@ -706,7 +760,7 @@ private fun DiskRow(disk: DiskData) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = formatPercent(disk.usedPercent),
+                text = fmtPercent(disk.usedPercent),
                 color = if (danger) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.primary,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.Bold,
@@ -728,20 +782,25 @@ private fun DiskRow(disk: DiskData) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "${formatBytes(disk.used)} / ${formatBytes(disk.total)}",
+            text = "${fmtBytes(disk.used)} / ${fmtBytes(disk.total)}",
             style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant).copy(fontSize = 11.5.sp),
         )
     }
 }
 
 @Composable
-private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) {
-    val state by viewModel.containers.collectAsState()
+private fun ContainersScreen(
+    viewModel: AppViewModel,
+    onOpenImages: () -> Unit,
+    onDetailChanged: (Boolean) -> Unit = {},
+) {
+    val state by viewModel.containers.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableStateOf("all") }
     var containerKeyword by rememberSaveable { mutableStateOf("") }
     var logTarget by remember { mutableStateOf<ContainerItem?>(null) }
     val api = viewModel.apiOrNull
     val currentLog = logTarget
+    LaunchedEffect(logTarget != null) { onDetailChanged(logTarget != null) }
     if (currentLog != null && api != null) {
         ContainerLogScreen(api = api, containerName = currentLog.name, onBack = { logTarget = null })
         return
@@ -766,9 +825,10 @@ private fun ContainersScreen(viewModel: AppViewModel, onOpenImages: () -> Unit) 
                     item.ports.any { it.contains(containerKeyword, true) }
                 matchFilter && matchKeyword
             }
+            val bottomClearance = LocalBottomBarClearance.current
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = maxOf(28.dp, bottomClearance)),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
@@ -992,14 +1052,14 @@ private fun MoreScreen(
 ) {
     var showLogoutDialog by remember { mutableStateOf(false) }
     var deleteProfileTarget by remember { mutableStateOf<PanelProfile?>(null) }
-    val updateState by viewModel.updateState.collectAsState()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val groups = listOf(
         "常用" to listOf(
             Triple(Icons.Rounded.Apps, "应用商店", "浏览、安装和管理应用") to "apps",
             Triple(Icons.Rounded.Storage, "数据库", "MySQL / PostgreSQL 数据库管理") to "databases",
             Triple(Icons.Rounded.Memory, "运行环境", "PHP / Node / Java / Go / Python / .NET") to "runtimes",
-            Triple(Icons.Rounded.ShowChart, "系统监控", "CPU、内存、网络、磁盘 I/O 曲线") to "monitor",
+            Triple(Icons.AutoMirrored.Rounded.ShowChart, "系统监控", "CPU、内存、网络、磁盘 I/O 曲线") to "monitor",
         ),
         "运维与安全" to listOf(
             Triple(Icons.Rounded.SettingsSuggest, "Supervisor 进程", "进程守护配置、启停与日志") to "supervisor",
@@ -1014,9 +1074,10 @@ private fun MoreScreen(
         ),
     )
 
+    val bottomClearance = LocalBottomBarClearance.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = maxOf(28.dp, bottomClearance)),
     ) {
         item {
             MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
@@ -1066,8 +1127,8 @@ private fun MoreScreen(
             }
         }
         item {
-            val profiles by viewModel.profiles.collectAsState()
-            val activeId by viewModel.activeProfileId.collectAsState()
+            val profiles by viewModel.profiles.collectAsStateWithLifecycle()
+            val activeId by viewModel.activeProfileId.collectAsStateWithLifecycle()
             MiuixSectionTitle("面板管理")
             Spacer(Modifier.height(10.dp))
             MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
@@ -1237,69 +1298,37 @@ private fun MoreScreen(
         }
     }
 
-    deleteProfileTarget?.let { target ->
-        MiuixDialog(
-            onDismissRequest = { deleteProfileTarget = null },
-            title = { Text("删除面板") },
-            text = {
+    val deleteProfile = rememberLastNonNull(deleteProfileTarget)
+    MiuixDialog(
+        show = deleteProfileTarget != null,
+        onDismissRequest = { deleteProfileTarget = null },
+        title = { Text("删除面板") },
+        text = {
+            deleteProfile?.let { target ->
                 Text("确定删除面板「${target.name.ifEmpty { ConfigRepository.defaultName(target.baseUrl) }}」吗？\n保存的地址和 API Key 会从本机移除，不会影响服务器上的 1Panel。")
-            },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    deleteProfileTarget = null
-                    viewModel.deleteProfile(target.id)
-                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { deleteProfileTarget = null }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+            }
+        },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val target = deleteProfile ?: return@MiuixTextButton
+                deleteProfileTarget = null
+                viewModel.deleteProfile(target.id)
+            }) { Text("删除", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { deleteProfileTarget = null }) { Text("取消") } },
+    )
 
-    if (showLogoutDialog) {
-        MiuixDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            title = { Text("清除配置") },
-            text = { Text("将删除本机保存的面板地址和 API Key，确定继续吗？") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    showLogoutDialog = false
-                    viewModel.logout()
-                }) { Text("清除", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { showLogoutDialog = false }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
-}
-
-private fun formatBytes(bytes: Long): String {
-    if (bytes <= 0) return "0 B"
-    val units = listOf("B", "KB", "MB", "GB", "TB")
-    var value = bytes.toDouble()
-    var index = 0
-    while (value >= 1024 && index < units.lastIndex) {
-        value /= 1024
-        index++
-    }
-    val digits = if (index == 0) 0 else 1
-    return "%.${digits}f %s".format(value, units[index])
-}
-
-private fun formatPercent(value: Double): String {
-    if (value.isNaN() || value.isInfinite()) return "0%"
-    return "%.1f%%".format(value)
-}
-
-private fun formatUptime(seconds: Long): String {
-    if (seconds <= 0) return "-"
-    val days = seconds / 86400
-    val hours = (seconds % 86400) / 3600
-    val minutes = (seconds % 3600) / 60
-    return when {
-        days > 0 -> "$days 天 $hours 小时"
-        hours > 0 -> "$hours 小时 $minutes 分"
-        else -> "$minutes 分钟"
-    }
+    MiuixDialog(
+        show = showLogoutDialog,
+        onDismissRequest = { showLogoutDialog = false },
+        title = { Text("清除配置") },
+        text = { Text("将删除本机保存的面板地址和 API Key，确定继续吗？") },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                showLogoutDialog = false
+                viewModel.logout()
+            }) { Text("清除", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { showLogoutDialog = false }) { Text("取消") } },
+    )
 }

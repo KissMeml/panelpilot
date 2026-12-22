@@ -1,5 +1,6 @@
 package com.panelpilot.android.ui.screens
 
+import com.panelpilot.android.ui.components.rememberLastNonNull
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.background
@@ -24,12 +25,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Html
 import androidx.compose.material.icons.rounded.Lan
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -43,6 +43,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +57,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.panelpilot.android.data.PanelApi
 import com.panelpilot.android.data.WebsiteItem
 import com.panelpilot.android.data.WebsiteLogResult
@@ -63,6 +67,7 @@ import com.panelpilot.android.data.loadWebsiteLog
 import com.panelpilot.android.data.loadWebsites
 import com.panelpilot.android.data.deleteWebsite
 import com.panelpilot.android.data.operateWebsite
+import com.panelpilot.android.ui.components.LocalBottomBarClearance
 import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixErrorView
 import com.panelpilot.android.ui.components.MiuixHeroCard
@@ -216,6 +221,7 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
                     if (operating) MiuixSpinner(size = 18.dp, strokeWidth = 2.dp)
                 }
             }
+            val bottomClearance = LocalBottomBarClearance.current
             val filtered = items.filter {
                 val matchType = filter == "all" || it.type == filter
                 val matchStatus = when (statusFilter) {
@@ -231,7 +237,7 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
                 error != null && items.isEmpty() -> MiuixErrorView(error ?: "加载失败", onRetry = { load() })
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = maxOf(8.dp, bottomClearance)),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     error?.let { errorMsg ->
@@ -255,23 +261,28 @@ fun WebsitesScreen(api: PanelApi, onDetailChanged: (Boolean) -> Unit = {}) {
         }
     }
 
-    confirmDelete?.let { target ->
-        MiuixDialog(
-            onDismissRequest = { confirmDelete = null },
-            title = { Text("删除网站") },
-            text = { Text("确定删除网站「${target.primaryDomain}」吗？\n仅删除网站配置，关联应用、数据库和备份不会一并删除。") },
-            confirmButton = {
-                MiuixTextButton(onClick = { delete(target) }) {
-                    Text("删除", color = MiuixTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                MiuixTextButton(onClick = { confirmDelete = null }) { Text("取消") }
-            },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+    val websiteToDelete = rememberLastNonNull(confirmDelete)
+    MiuixDialog(
+        show = confirmDelete != null,
+        onDismissRequest = { confirmDelete = null },
+        title = { Text("删除网站") },
+        text = {
+            websiteToDelete?.let { target ->
+                Text("确定删除网站「${target.primaryDomain}」吗？\n仅删除网站配置，关联应用、数据库和备份不会一并删除。")
+            }
+        },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val target = websiteToDelete ?: return@MiuixTextButton
+                delete(target)
+            }) {
+                Text("删除", color = MiuixTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            MiuixTextButton(onClick = { confirmDelete = null }) { Text("取消") }
+        },
+    )
 }
 
 @Composable
@@ -322,7 +333,7 @@ private fun WebsiteCard(
                 MiuixPill(text = if (item.isRunning) "运行中" else "已停止", color = statusColor)
                 Spacer(Modifier.width(2.dp))
                 Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowRight,
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier.size(20.dp),
@@ -369,11 +380,14 @@ private fun WebsiteDetail(
     var refreshing by remember { mutableStateOf(false) }
     var logUpdatedAt by remember { mutableStateOf("") }
     var logRefreshFailed by remember { mutableStateOf(false) }
+    var logRequest by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     BackHandler { onBack() }
 
-    suspend fun fetchLog(silent: Boolean) {
+    suspend fun fetchLog(silent: Boolean, type: String) {
         if (silent && (loadingLog || refreshing)) return
+        val request = ++logRequest
         if (!silent) {
             loadingLog = true
             logError = null
@@ -381,7 +395,8 @@ private fun WebsiteDetail(
         }
         refreshing = true
         try {
-            val result = api.loadWebsiteLog(item.id, logType)
+            val result = api.loadWebsiteLog(item.id, type)
+            if (request != logRequest || type != logType) return
             log = result
             logError = null
             logRefreshFailed = false
@@ -389,33 +404,40 @@ private fun WebsiteDetail(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (silent) logRefreshFailed = true else logError = e.message ?: "日志加载失败"
+            if (request == logRequest) {
+                if (silent) logRefreshFailed = true else logError = e.message ?: "日志加载失败"
+            }
         } finally {
-            loadingLog = false
-            refreshing = false
+            if (request == logRequest) {
+                loadingLog = false
+                refreshing = false
+            }
         }
     }
 
-    LaunchedEffect(logType) { fetchLog(false) }
-    LaunchedEffect(logType, autoRefresh) {
+    LaunchedEffect(logType) { fetchLog(false, logType) }
+    LaunchedEffect(logType, autoRefresh, lifecycleOwner) {
         if (!autoRefresh) return@LaunchedEffect
-        while (true) {
-            delay(5_000)
-            fetchLog(true)
+        // Only poll while the app is resumed; resume refreshes once before the timer restarts.
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // Refresh on resume (no-op while the initial load is still running), then poll.
+            fetchLog(true, logType)
+            while (true) {
+                delay(5_000)
+                fetchLog(true, logType)
+            }
         }
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .navigationBarsPadding()
+        modifier = Modifier.fillMaxSize()
     ) {
         MiuixTopBar(
             title = item.primaryDomain.ifEmpty { item.alias },
             onBack = onBack,
             actions = {
                 IconButton(enabled = !loadingLog, onClick = {
-                    scope.launch { fetchLog(false) }
+                    scope.launch { fetchLog(false, logType) }
                 }) {
                     Icon(Icons.Rounded.Refresh, contentDescription = "刷新", tint = MiuixTheme.colorScheme.onSurface)
                 }

@@ -1,5 +1,7 @@
 package com.panelpilot.android.ui.screens
 
+import android.content.ClipData
+import com.panelpilot.android.ui.components.rememberLastNonNull
 import com.panelpilot.android.ui.components.MiuixDialog
 import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.background
@@ -19,11 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Backup
@@ -51,7 +53,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -287,53 +290,63 @@ fun CronjobsScreen(api: PanelApi, onBack: () -> Unit) {
         }
     }
 
-    if (showCreate || editing != null) {
-        CronjobEditDialog(
-            api = api,
-            item = editing,
-            onDismiss = { showCreate = false; editing = null },
-            onSaved = { showCreate = false; editing = null; load() },
-        )
-    }
+    CronjobEditDialog(
+        api = api,
+        show = showCreate || editing != null,
+        item = editing,
+        onDismiss = { showCreate = false; editing = null },
+        onSaved = { showCreate = false; editing = null; load() },
+    )
 
-    deleteTarget?.let { target ->
-        MiuixDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("删除计划任务") },
-            text = { Text("确定删除「${target.name}」吗？") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    deleteTarget = null
-                    scope.launch {
-                        try { api.deleteCronjob(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
-                    }
-                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+    val deleteCronjobTarget = rememberLastNonNull(deleteTarget)
+    MiuixDialog(
+        show = deleteTarget != null,
+        onDismissRequest = { deleteTarget = null },
+        title = { Text("删除计划任务") },
+        text = { deleteCronjobTarget?.let { Text("确定删除「${it.name}」吗？") } },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val target = deleteCronjobTarget ?: return@MiuixTextButton
+                deleteTarget = null
+                scope.launch {
+                    try { api.deleteCronjob(target.id); load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                }
+            }) { Text("删除", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+    )
 }
 
 @Composable
 private fun CronjobEditDialog(
     api: PanelApi,
+    show: Boolean,
     item: CronjobItem?,
     onDismiss: () -> Unit,
     onSaved: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var name by remember { mutableStateOf(item?.name ?: "") }
-    var spec by remember { mutableStateOf(item?.spec ?: "0 3 * * *") }
-    var script by remember { mutableStateOf(item?.script ?: "") }
+    var name by remember { mutableStateOf("") }
+    var spec by remember { mutableStateOf("0 3 * * *") }
+    var script by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
-    val isShell = item == null || item.type == "shell"
+    val displayItem = rememberLastNonNull(item)
+    val isShell = displayItem == null || displayItem.type == "shell"
+    LaunchedEffect(show, item?.id) {
+        if (show) {
+            name = item?.name ?: ""
+            spec = item?.spec ?: "0 3 * * *"
+            script = item?.script ?: ""
+            error = null
+            saving = false
+        }
+    }
 
     MiuixDialog(
+        show = show,
         onDismissRequest = onDismiss,
-        title = { Text(if (item == null) "新建计划任务" else "编辑计划任务") },
+        title = { Text(if (displayItem == null) "新建计划任务" else "编辑计划任务") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 MiuixTextField(value = name, onValueChange = { name = it }, label = "任务名称")
@@ -361,7 +374,7 @@ private fun CronjobEditDialog(
         },
         confirmButton = {
             MiuixTextButton(enabled = !saving, onClick = {
-                if (name.trim().isEmpty() || spec.trim().isEmpty() || (item == null && script.trim().isEmpty())) {
+                if (name.trim().isEmpty() || spec.trim().isEmpty() || (displayItem == null && script.trim().isEmpty())) {
                     error = "请填写名称、Cron 表达式和脚本"
                     return@MiuixTextButton
                 }
@@ -372,7 +385,7 @@ private fun CronjobEditDialog(
                             id = item?.id,
                             name = name.trim(),
                             spec = spec.trim(),
-                            script = if (isShell) script else (item?.script ?: ""),
+                            script = if (isShell) script else displayItem.script,
                             type = item?.type ?: "shell",
                             originalRaw = item?.raw ?: "",
                         )
@@ -387,8 +400,6 @@ private fun CronjobEditDialog(
             }
         },
         dismissButton = { MiuixTextButton(onClick = onDismiss) { Text("取消") } },
-        containerColor = Color.White,
-        shape = RoundedCornerShape(28.dp),
     )
 }
 
@@ -492,24 +503,22 @@ private fun CronjobRecordsView(api: PanelApi, job: CronjobItem, onBack: () -> Un
         }
     }
 
-    logTitle?.let { title ->
-        MiuixDialog(
-            onDismissRequest = { logGate.next(); logTitle = null },
-            title = { Text(title) },
-            text = {
-                if (logLoading) {
-                    Box(Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
-                        MiuixSpinner(size = 26.dp, strokeWidth = 2.dp)
-                    }
-                } else {
-                    LogPanel(text = logText, maxHeight = 320)
+    val logDialogTitle = rememberLastNonNull(logTitle)
+    MiuixDialog(
+        show = logTitle != null,
+        onDismissRequest = { logGate.next(); logTitle = null },
+        title = { logDialogTitle?.let { Text(it) } },
+        text = {
+            if (logLoading) {
+                Box(Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
+                    MiuixSpinner(size = 26.dp, strokeWidth = 2.dp)
                 }
-            },
-            confirmButton = { MiuixTextButton(onClick = { logGate.next(); logTitle = null }) { Text("关闭") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+            } else {
+                LogPanel(text = logText, maxHeight = 320)
+            }
+        },
+        confirmButton = { MiuixTextButton(onClick = { logGate.next(); logTitle = null }) { Text("关闭") } },
+    )
 }
 
 @Composable
@@ -674,85 +683,98 @@ fun DatabasesScreen(api: PanelApi, onBack: () -> Unit) {
         }
     }
 
-    if (showCreate && selected != null) {
-        var name by remember { mutableStateOf("") }
-        var password by remember { mutableStateOf(randomPassword(16)) }
-        var err by remember { mutableStateOf<String?>(null) }
-        MiuixDialog(
-            onDismissRequest = { showCreate = false },
-            title = { Text("新建数据库") },
-            text = {
-                Column {
-                    MiuixTextField(value = name, onValueChange = { name = it }, label = "数据库名")
-                    Spacer(Modifier.height(10.dp))
-                    MiuixTextField(value = password, onValueChange = { password = it }, label = "用户密码")
-                    err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+    var newDbName by remember { mutableStateOf("") }
+    var newDbPassword by remember { mutableStateOf("") }
+    var newDbError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(showCreate) {
+        if (showCreate) {
+            newDbName = ""
+            newDbPassword = randomPassword(16)
+            newDbError = null
+        }
+    }
+    MiuixDialog(
+        show = showCreate && selected != null,
+        onDismissRequest = { showCreate = false },
+        title = { Text("新建数据库") },
+        text = {
+            Column {
+                MiuixTextField(value = newDbName, onValueChange = { newDbName = it }, label = "数据库名")
+                Spacer(Modifier.height(10.dp))
+                MiuixTextField(value = newDbPassword, onValueChange = { newDbPassword = it }, label = "用户密码")
+                newDbError?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+            }
+        },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                if (newDbName.trim().isEmpty() || newDbPassword.isEmpty()) {
+                    newDbError = "名称和密码不能为空"
+                    return@MiuixTextButton
                 }
-            },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    if (name.trim().isEmpty() || password.isEmpty()) { err = "名称和密码不能为空"; return@MiuixTextButton }
-                    scope.launch {
-                        try {
-                            api.createDatabase(engine, selected!!, name.trim(), password)
-                            showCreate = false
-                            loadEntries()
-                        } catch (e: Exception) { err = e.message ?: "创建失败" }
-                    }
-                }) { Text("创建") }
-            },
-            dismissButton = { MiuixTextButton(onClick = { showCreate = false }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+                val conn = selected ?: return@MiuixTextButton
+                scope.launch {
+                    try {
+                        api.createDatabase(engine, conn, newDbName.trim(), newDbPassword)
+                        showCreate = false
+                        loadEntries()
+                    } catch (e: Exception) { newDbError = e.message ?: "创建失败" }
+                }
+            }) { Text("创建") }
+        },
+        dismissButton = { MiuixTextButton(onClick = { showCreate = false }) { Text("取消") } },
+    )
 
-    passwordTarget?.let { target ->
-        var password by remember { mutableStateOf(randomPassword(16)) }
-        MiuixDialog(
-            onDismissRequest = { passwordTarget = null },
-            title = { Text("修改 ${target.name} 的密码") },
-            text = { MiuixTextField(value = password, onValueChange = { password = it }, label = "新密码") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    val conn = selected ?: return@MiuixTextButton
-                    scope.launch {
-                        try {
-                            api.changeDatabasePassword(engine, conn, target.id, password)
-                            passwordTarget = null
-                            loadEntries()
-                        } catch (e: Exception) { error = e.message ?: "修改失败" }
-                    }
-                }) { Text("修改") }
-            },
-            dismissButton = { MiuixTextButton(onClick = { passwordTarget = null }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
+    var changedPassword by remember { mutableStateOf("") }
+    LaunchedEffect(passwordTarget) {
+        if (passwordTarget != null) changedPassword = randomPassword(16)
     }
+    val passwordDb = rememberLastNonNull(passwordTarget)
+    MiuixDialog(
+        show = passwordTarget != null,
+        onDismissRequest = { passwordTarget = null },
+        title = { passwordDb?.let { Text("修改 ${it.name} 的密码") } },
+        text = { MiuixTextField(value = changedPassword, onValueChange = { changedPassword = it }, label = "新密码") },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val conn = selected ?: return@MiuixTextButton
+                val target = passwordDb ?: return@MiuixTextButton
+                scope.launch {
+                    try {
+                        api.changeDatabasePassword(engine, conn, target.id, changedPassword)
+                        passwordTarget = null
+                        loadEntries()
+                    } catch (e: Exception) { error = e.message ?: "修改失败" }
+                }
+            }) { Text("修改") }
+        },
+        dismissButton = { MiuixTextButton(onClick = { passwordTarget = null }) { Text("取消") } },
+    )
 
-    deleteTarget?.let { target ->
-        MiuixDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("删除数据库") },
-            text = { Text("确定删除数据库「${target.name}」吗？\n仅删除数据库，备份文件默认保留。") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    val conn = selected ?: return@MiuixTextButton
-                    scope.launch {
-                        try {
-                            api.deleteDatabase(engine, conn, target.id)
-                            deleteTarget = null
-                            loadEntries()
-                        } catch (e: Exception) { error = e.message ?: "删除失败" }
-                    }
-                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+    val deleteDatabaseTarget = rememberLastNonNull(deleteTarget)
+    MiuixDialog(
+        show = deleteTarget != null,
+        onDismissRequest = { deleteTarget = null },
+        title = { Text("删除数据库") },
+        text = {
+            deleteDatabaseTarget?.let {
+                Text("确定删除数据库「${it.name}」吗？\n仅删除数据库，备份文件默认保留。")
+            }
+        },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val conn = selected ?: return@MiuixTextButton
+                val target = deleteDatabaseTarget ?: return@MiuixTextButton
+                scope.launch {
+                    try {
+                        api.deleteDatabase(engine, conn, target.id)
+                        deleteTarget = null
+                        loadEntries()
+                    } catch (e: Exception) { error = e.message ?: "删除失败" }
+                }
+            }) { Text("删除", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+    )
 }
 
 @Composable
@@ -869,7 +891,7 @@ fun FirewallScreen(api: PanelApi, onBack: () -> Unit) {
                                 )
                             }
                             if (filteredRules.isEmpty()) item { EmptyCard(if (rules.isEmpty()) "暂无防火墙规则" else "没有匹配的规则") }
-                            items(filteredRules) { rule ->
+                            itemsIndexed(filteredRules, key = { index, rule -> "${rule.protocol}|${rule.destinationPort}|${rule.sourceAddress}|${rule.description}|$index" }) { _, rule ->
                                 val actionColor = if (rule.isAllow) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.error
                                 MiuixCard(modifier = Modifier.fillMaxWidth(), padding = PaddingValues(12.dp)) {
                                     Row(verticalAlignment = Alignment.Top) {
@@ -932,20 +954,31 @@ fun FirewallScreen(api: PanelApi, onBack: () -> Unit) {
         }
     }
 
-    if (showAdd && base != null) {
-        var ports by remember { mutableStateOf("") }
-        var protocol by remember { mutableStateOf("tcp") }
-        var action by remember { mutableStateOf("accept") }
-        var source by remember { mutableStateOf("") }
-        var description by remember { mutableStateOf("") }
-        var family by remember { mutableStateOf("auto") }
-        var err by remember { mutableStateOf<String?>(null) }
-        MiuixDialog(
-            onDismissRequest = { showAdd = false },
-            title = { Text("添加防火墙规则") },
+    var rulePorts by remember { mutableStateOf("") }
+    var ruleProtocol by remember { mutableStateOf("tcp") }
+    var ruleAction by remember { mutableStateOf("accept") }
+    var ruleSource by remember { mutableStateOf("") }
+    var ruleDescription by remember { mutableStateOf("") }
+    var ruleFamily by remember { mutableStateOf("auto") }
+    var ruleError by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(showAdd) {
+        if (showAdd) {
+            rulePorts = ""
+            ruleProtocol = "tcp"
+            ruleAction = "accept"
+            ruleSource = ""
+            ruleDescription = ""
+            ruleFamily = "auto"
+            ruleError = null
+        }
+    }
+    MiuixDialog(
+        show = showAdd && base != null,
+        onDismissRequest = { showAdd = false },
+        title = { Text("添加防火墙规则") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    MiuixTextField(value = ports, onValueChange = { ports = it }, label = "端口", placeholder = "例如 8080 或 8000-8010，多端口用逗号分隔")
+                    MiuixTextField(value = rulePorts, onValueChange = { rulePorts = it }, label = "端口", placeholder = "例如 8080 或 8000-8010，多端口用逗号分隔")
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "支持单个端口、端口段（如 8000-8010），多个用逗号分隔",
@@ -954,74 +987,71 @@ fun FirewallScreen(api: PanelApi, onBack: () -> Unit) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Text("协议", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                    ChipRow(listOf("tcp" to "TCP", "udp" to "UDP"), protocol) { protocol = it }
+                    ChipRow(listOf("tcp" to "TCP", "udp" to "UDP"), ruleProtocol) { ruleProtocol = it }
                     Spacer(Modifier.height(8.dp))
                     Text("动作", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                    ChipRow(listOf("accept" to "允许", "drop" to "拒绝"), action) { action = it }
+                    ChipRow(listOf("accept" to "允许", "drop" to "拒绝"), ruleAction) { ruleAction = it }
                     Spacer(Modifier.height(8.dp))
                     Text("地址族", style = MiuixTheme.textStyles.footnote1.copy(color = MiuixTheme.colorScheme.onSurfaceContainerVariant))
-                    ChipRow(listOf("auto" to "自动", "ipv4" to "IPv4", "ipv6" to "IPv6"), family) { family = it }
+                    ChipRow(listOf("auto" to "自动", "ipv4" to "IPv4", "ipv6" to "IPv6"), ruleFamily) { ruleFamily = it }
                     Spacer(Modifier.height(8.dp))
-                    MiuixTextField(value = source, onValueChange = { source = it }, label = "来源 IP（可选）")
+                    MiuixTextField(value = ruleSource, onValueChange = { ruleSource = it }, label = "来源 IP（可选）")
                     Spacer(Modifier.height(8.dp))
-                    MiuixTextField(value = description, onValueChange = { description = it }, label = "备注（可选）")
-                    err?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
+                    MiuixTextField(value = ruleDescription, onValueChange = { ruleDescription = it }, label = "备注（可选）")
+                    ruleError?.let { Spacer(Modifier.height(8.dp)); ErrorBanner(it) }
                 }
             },
             confirmButton = {
                 MiuixTextButton(onClick = {
-                    val tokens = ports.split(',', '，', ';', '；', ' ', '\n').map { it.trim() }.filter { it.isNotEmpty() }
-                    if (tokens.isEmpty()) { err = "请输入至少一个端口"; return@MiuixTextButton }
+                    val tokens = rulePorts.split(',', '，', ';', '；', ' ', '\n').map { it.trim() }.filter { it.isNotEmpty() }
+                    if (tokens.isEmpty()) { ruleError = "请输入至少一个端口"; return@MiuixTextButton }
                     val normalized = mutableListOf<String>()
                     for (token in tokens) {
                         val parts = token.split(':', '-')
                         val start = parts.getOrNull(0)?.toIntOrNull()
                         val end = if (parts.size > 1) parts.getOrNull(1)?.toIntOrNull() else start
                         if (start == null || end == null || start !in 1..65535 || end !in start..65535) {
-                            err = "端口格式不正确：$token"
+                            ruleError = "端口格式不正确：$token"
                             return@MiuixTextButton
                         }
                         val value = if (start == end) "$start" else "$start-$end"
                         if (!normalized.contains(value)) normalized.add(value)
                     }
+                    val firewallBase = base ?: return@MiuixTextButton
                     scope.launch {
                         try {
-                            api.createFirewallRule(base!!, normalized, protocol, source.trim(), action, description.trim(), family)
+                            api.createFirewallRule(firewallBase, normalized, ruleProtocol, ruleSource.trim(), ruleAction, ruleDescription.trim(), ruleFamily)
                             showAdd = false
                             load()
-                        } catch (e: Exception) { err = e.message ?: "添加失败" }
+                        } catch (e: Exception) { ruleError = e.message ?: "添加失败" }
                     }
                 }) { Text("添加") }
             },
-            dismissButton = { MiuixTextButton(onClick = { showAdd = false }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+        dismissButton = { MiuixTextButton(onClick = { showAdd = false }) { Text("取消") } },
+    )
 
-    deleteTarget?.let { target ->
-        MiuixDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("删除规则") },
-            text = { Text("确定删除规则「${target.protocol}/${target.destinationPort}」吗？") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    scope.launch {
-                        try { api.deleteFirewallRule(target); deleteTarget = null; load() } catch (e: Exception) { error = e.message ?: "删除失败" }
-                    }
-                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+    val deleteRuleTarget = rememberLastNonNull(deleteTarget)
+    MiuixDialog(
+        show = deleteTarget != null,
+        onDismissRequest = { deleteTarget = null },
+        title = { Text("删除规则") },
+        text = { deleteRuleTarget?.let { Text("确定删除规则「${it.protocol}/${it.destinationPort}」吗？") } },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val target = deleteRuleTarget ?: return@MiuixTextButton
+                scope.launch {
+                    try { api.deleteFirewallRule(target); deleteTarget = null; load() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                }
+            }) { Text("删除", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+    )
 }
 
 @Composable
 fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     var tab by remember { mutableStateOf("accounts") }
     var accounts by remember { mutableStateOf<List<BackupAccountItem>>(emptyList()) }
     var records by remember { mutableStateOf<List<BackupRecordItem>>(emptyList()) }
@@ -1254,55 +1284,61 @@ fun BackupsScreen(api: PanelApi, onBack: () -> Unit) {
         }
     }
 
-    downloadUrl?.let { url ->
-        MiuixDialog(
-            onDismissRequest = { downloadUrl = null },
-            title = { Text("备份下载地址") },
-            text = {
-                Column {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MiuixTheme.colorScheme.secondaryContainer,
-                    ) {
-                        Text(
-                            text = url.ifEmpty { "没有获取到下载地址" },
-                            style = MiuixTheme.textStyles.footnote1.copy(fontFamily = FontFamily.Monospace, color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                        )
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text("复制链接后可在浏览器中下载备份文件。", style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+    val backupUrl = rememberLastNonNull(downloadUrl)
+    MiuixDialog(
+        show = downloadUrl != null,
+        onDismissRequest = { downloadUrl = null },
+        title = { Text("备份下载地址") },
+        text = {
+            Column {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = MiuixTheme.colorScheme.secondaryContainer,
+                ) {
+                    Text(
+                        text = backupUrl?.ifEmpty { "没有获取到下载地址" } ?: "",
+                        style = MiuixTheme.textStyles.footnote1.copy(fontFamily = FontFamily.Monospace, color = MiuixTheme.colorScheme.onSurfaceContainerVariant),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    )
                 }
-            },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    if (url.isNotEmpty()) clipboard.setText(AnnotatedString(url))
-                    downloadUrl = null
-                }) { Text("复制") }
-            },
-            dismissButton = { MiuixTextButton(onClick = { downloadUrl = null }) { Text("关闭") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
-
-    deleteTarget?.let { target ->
-        MiuixDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text("删除备份记录") },
-            text = { Text("确定删除「${target.fileName}」的备份记录吗？\n仅删除记录，不会删除备份文件本身。") },
-            confirmButton = {
-                MiuixTextButton(onClick = {
-                    deleteTarget = null
+                Spacer(Modifier.height(6.dp))
+                Text("复制链接后可在浏览器中下载备份文件。", style = MiuixTheme.textStyles.footnote2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant)
+            }
+        },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val url = backupUrl
+                if (!url.isNullOrEmpty()) {
                     scope.launch {
-                        try { api.deleteBackupRecord(target.id); loadRecords() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("backup-url", url)))
                     }
-                }) { Text("删除", color = MiuixTheme.colorScheme.error) }
-            },
-            dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
-            containerColor = Color.White,
-            shape = RoundedCornerShape(28.dp),
-        )
-    }
+                }
+                downloadUrl = null
+            }) { Text("复制") }
+        },
+        dismissButton = { MiuixTextButton(onClick = { downloadUrl = null }) { Text("关闭") } },
+    )
+
+    val deleteRecordTarget = rememberLastNonNull(deleteTarget)
+    MiuixDialog(
+        show = deleteTarget != null,
+        onDismissRequest = { deleteTarget = null },
+        title = { Text("删除备份记录") },
+        text = {
+            deleteRecordTarget?.let {
+                Text("确定删除「${it.fileName}」的备份记录吗？\n仅删除记录，不会删除备份文件本身。")
+            }
+        },
+        confirmButton = {
+            MiuixTextButton(onClick = {
+                val target = deleteRecordTarget ?: return@MiuixTextButton
+                deleteTarget = null
+                scope.launch {
+                    try { api.deleteBackupRecord(target.id); loadRecords() } catch (e: Exception) { error = e.message ?: "删除失败" }
+                }
+            }) { Text("删除", color = MiuixTheme.colorScheme.error) }
+        },
+        dismissButton = { MiuixTextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+    )
 }

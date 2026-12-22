@@ -20,12 +20,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Login
+import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import top.yukonga.miuix.kmp.basic.Button
@@ -36,8 +36,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,6 +58,7 @@ import com.panelpilot.android.ui.components.MiuixCard
 import com.panelpilot.android.ui.components.MiuixIconBadge
 import com.panelpilot.android.ui.components.MiuixSpinner
 import com.panelpilot.android.ui.components.MiuixTextField
+import com.panelpilot.android.ui.theme.PanelPilotColors
 import com.panelpilot.android.ui.components.MiuixTextButton
 import androidx.compose.foundation.text.KeyboardOptions
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -73,8 +74,8 @@ fun SetupScreen(
     onSaved: (() -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
 ) {
-    val state by viewModel.setupState.collectAsState()
-    val updateState by viewModel.updateState.collectAsState()
+    val state by viewModel.setupState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     var showUpdateDialog by remember { mutableStateOf(false) }
     var panelName by remember { mutableStateOf(initialName) }
     var url by remember { mutableStateOf(initialBaseUrl) }
@@ -111,7 +112,7 @@ fun SetupScreen(
                     .padding(8.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.ArrowBack,
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "返回",
                     tint = MiuixTheme.colorScheme.onSurface,
                 )
@@ -130,8 +131,8 @@ fun SetupScreen(
                 modifier = Modifier.shadow(
                     elevation = 12.dp,
                     shape = RoundedCornerShape(21.dp),
-                    ambientColor = Color(0xFF3482FF).copy(alpha = 0.25f),
-                    spotColor = Color(0xFF3482FF).copy(alpha = 0.25f),
+                    ambientColor = PanelPilotColors.BrandBlue.copy(alpha = 0.25f),
+                    spotColor = PanelPilotColors.BrandBlue.copy(alpha = 0.25f),
                 ),
             )
             Spacer(Modifier.height(22.dp))
@@ -250,14 +251,14 @@ fun SetupScreen(
                         if (state.loading) {
                             MiuixSpinner(
                                 size = 18.dp,
-                                color = Color.White,
+                                color = MiuixTheme.colorScheme.onPrimary,
                                 strokeWidth = 2.dp,
                             )
                             Spacer(Modifier.width(10.dp))
                             Text("正在验证…")
                         } else {
                             Icon(
-                                imageVector = Icons.Rounded.Login,
+                                imageVector = Icons.AutoMirrored.Rounded.Login,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                             )
@@ -299,7 +300,9 @@ fun SetupScreen(
         }
     }
 
-    if (showUpdateDialog) {
-        UpdateDialog(viewModel = viewModel, onDismiss = { showUpdateDialog = false })
-    }
+    UpdateDialog(
+        viewModel = viewModel,
+        show = showUpdateDialog,
+        onDismiss = { showUpdateDialog = false },
+    )
 }

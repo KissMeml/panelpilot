@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import com.panelpilot.android.data.PanelApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -76,6 +77,9 @@ internal object AppIconLoader {
             }
             deferred.complete(bitmap)
             return bitmap
+        } catch (e: CancellationException) {
+            deferred.complete(null)
+            throw e
         } catch (_: Exception) {
             deferred.complete(null)
             return null
